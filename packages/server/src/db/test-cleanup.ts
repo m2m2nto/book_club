@@ -20,23 +20,23 @@ import {
 
 const disposableDatabases = ['test.db', 'e2e.db'];
 
-export const resetDatabase = () => {
+export const resetDatabase = async () => {
   if (!disposableDatabases.includes(path.basename(databaseFilePath))) {
     throw new Error(`Refusing to erase non-test database: ${databaseFilePath}`);
   }
 
-  db.delete(reminderDeliveriesTable).run();
-  db.delete(authTokensTable).run();
-  db.delete(rsvpsTable).run();
-  db.delete(dateSurveyVotesTable).run();
-  db.delete(dateSurveyOptionsTable).run();
-  db.delete(dateSurveysTable).run();
-  db.delete(meetingsTable).run();
-  db.delete(bookSurveyVotesTable).run();
-  db.delete(bookSurveyOptionsTable).run();
-  db.delete(bookSurveysTable).run();
-  db.delete(commentsTable).run();
-  db.delete(ratingsTable).run();
-  db.delete(booksTable).run();
-  db.delete(usersTable).run();
+  await db.delete(reminderDeliveriesTable).run();
+  await db.delete(authTokensTable).run();
+  await db.delete(rsvpsTable).run();
+  await db.delete(dateSurveyVotesTable).run();
+  await db.delete(dateSurveyOptionsTable).run();
+  await db.delete(dateSurveysTable).run();
+  await db.delete(meetingsTable).run();
+  await db.delete(bookSurveyVotesTable).run();
+  await db.delete(bookSurveyOptionsTable).run();
+  await db.delete(bookSurveysTable).run();
+  await db.delete(commentsTable).run();
+  await db.delete(ratingsTable).run();
+  await db.delete(booksTable).run();
+  await db.delete(usersTable).run();
 };

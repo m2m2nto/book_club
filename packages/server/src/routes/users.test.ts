@@ -35,12 +35,12 @@ const createAdminApp = (adminId = 1) => {
 };
 
 describe('usersRouter', () => {
-  beforeEach(() => {
-    resetDatabase();
+  beforeEach(async () => {
+    await resetDatabase();
   });
 
   it('creates and lists users for an admin', async () => {
-    const admin = db
+    const admin = await db
       .insert(usersTable)
       .values({
         email: 'admin@example.com',
@@ -74,7 +74,7 @@ describe('usersRouter', () => {
   });
 
   it('soft deletes a user and keeps the row present', async () => {
-    const admin = db
+    const admin = await db
       .insert(usersTable)
       .values({
         email: 'admin@example.com',
@@ -85,7 +85,7 @@ describe('usersRouter', () => {
       .returning()
       .get();
 
-    const inserted = db
+    const inserted = await db
       .insert(usersTable)
       .values({
         email: 'member@example.com',
@@ -101,7 +101,7 @@ describe('usersRouter', () => {
 
     expect(response.status).toBe(200);
 
-    const row = db
+    const row = await db
       .select()
       .from(usersTable)
       .where(eq(usersTable.email, 'member@example.com'))

@@ -13,7 +13,7 @@ const hashRawToken = (rawToken: string) => {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 };
 
-export const createAuthToken = ({
+export const createAuthToken = async ({
   userId,
   type,
   createdByUserId,
@@ -26,7 +26,8 @@ export const createAuthToken = ({
   const tokenHash = hashRawToken(rawToken);
   const expiresAt = new Date(Date.now() + AUTH_TOKEN_TTL_MS).toISOString();
 
-  db.delete(authTokensTable)
+  await db
+    .delete(authTokensTable)
     .where(
       and(
         eq(authTokensTable.userId, userId),
@@ -36,7 +37,8 @@ export const createAuthToken = ({
     )
     .run();
 
-  db.insert(authTokensTable)
+  await db
+    .insert(authTokensTable)
     .values({
       userId,
       type,
@@ -52,7 +54,7 @@ export const createAuthToken = ({
   };
 };
 
-export const getActiveAuthToken = ({
+export const getActiveAuthToken = async ({
   rawToken,
   type,
 }: {
@@ -62,7 +64,7 @@ export const getActiveAuthToken = ({
   const tokenHash = hashRawToken(rawToken);
   const now = new Date().toISOString();
 
-  return db
+  return await db
     .select({
       id: authTokensTable.id,
       userId: authTokensTable.userId,
@@ -87,21 +89,23 @@ export const getActiveAuthToken = ({
     .get();
 };
 
-export const consumeAuthToken = (tokenId: number) => {
-  db.update(authTokensTable)
+export const consumeAuthToken = async (tokenId: number) => {
+  await db
+    .update(authTokensTable)
     .set({ consumedAt: new Date().toISOString() })
     .where(eq(authTokensTable.id, tokenId))
     .run();
 };
 
-export const revokeActiveAuthTokensForUser = ({
+export const revokeActiveAuthTokensForUser = async ({
   userId,
   types,
 }: {
   userId: number;
   types: Array<'invite' | 'password-reset'>;
 }) => {
-  db.delete(authTokensTable)
+  await db
+    .delete(authTokensTable)
     .where(
       and(
         eq(authTokensTable.userId, userId),

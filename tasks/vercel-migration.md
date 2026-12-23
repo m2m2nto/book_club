@@ -31,19 +31,19 @@ Plan and task list are both in this file. `tasks/plan.md` and `tasks/todo.md` be
 
 Tasks 2 to 5 add `await` to the code and its tests, with no change in behavior.
 
-- [ ] **Task 2: Sign-in code** (M)
+- [x] **Task 2: Sign-in code** (M)
   - Done when: every database call in these files is awaited, and all existing tests pass.
   - Files: `auth/passport.ts`, `auth/password-auth.ts`, `auth/reset-tokens.ts`, `routes/auth.ts`, and their tests
   - Depends on: Task 1
-- [ ] **Task 3: Books, wishlist, dashboard and stats** (M)
+- [x] **Task 3: Books, wishlist, dashboard and stats** (M)
   - Done when: as Task 2.
   - Files: `routes/books.ts`, `wishlist.ts`, `dashboard.ts`, `stats.ts`, and their tests
   - Depends on: Task 1
-- [ ] **Task 4: Surveys and meetings** (M)
+- [x] **Task 4: Surveys and meetings** (M)
   - Done when: as Task 2.
   - Files: `routes/book-surveys.ts`, `date-surveys.ts`, `meetings.ts`, and their tests
   - Depends on: Task 1
-- [ ] **Task 5: Users, reminders and seeds** (M)
+- [x] **Task 5: Users, reminders and seeds** (M)
   - Done when: as Task 2.
   - Files: `routes/users.ts`, `services/reminders.ts`, `db/seed.ts`, `db/seed-e2e.ts`, `db/smoke.ts`, `db/test-cleanup.ts`, and their tests
   - Depends on: Task 1

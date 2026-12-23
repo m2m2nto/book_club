@@ -77,7 +77,7 @@ router.post('/login', async (req, res, next) => {
 
   try {
     const email = parsedBody.data.email.toLowerCase();
-    const user = getLoginUserByEmail(email);
+    const user = await getLoginUserByEmail(email);
 
     if (
       !user ||
@@ -116,7 +116,7 @@ router.post('/forgot-password', async (req, res, next) => {
 
   try {
     const email = parsedBody.data.email.toLowerCase();
-    const user = db
+    const user = await db
       .select({
         id: usersTable.id,
         email: usersTable.email,
@@ -129,7 +129,7 @@ router.post('/forgot-password', async (req, res, next) => {
       .get();
 
     if (user && user.active && !user.deletedAt) {
-      const token = createAuthToken({
+      const token = await createAuthToken({
         userId: user.id,
         type: 'password-reset',
       });
@@ -178,24 +178,30 @@ router.post('/reset-password', async (req, res, next) => {
 
   try {
     const token =
-      getActiveAuthToken({
+      (await getActiveAuthToken({
         rawToken: parsedBody.data.token,
         type: 'password-reset',
-      }) ??
-      getActiveAuthToken({
+      })) ??
+      (await getActiveAuthToken({
         rawToken: parsedBody.data.token,
         type: 'invite',
-      });
+      }));
 
     if (!token || !token.userActive || token.userDeletedAt) {
-      sendError(res, 400, 'RESET_TOKEN_INVALID', 'Reset link is invalid or expired.');
+      sendError(
+        res,
+        400,
+        'RESET_TOKEN_INVALID',
+        'Reset link is invalid or expired.',
+      );
       return;
     }
 
     const passwordHash = await hashPassword(parsedBody.data.password);
     const now = new Date().toISOString();
 
-    db.update(usersTable)
+    await db
+      .update(usersTable)
       .set({
         passwordHash,
         passwordSetAt: now,
@@ -203,8 +209,8 @@ router.post('/reset-password', async (req, res, next) => {
       .where(eq(usersTable.id, token.userId))
       .run();
 
-    consumeAuthToken(token.id);
-    revokeActiveAuthTokensForUser({
+    await consumeAuthToken(token.id);
+    await revokeActiveAuthTokensForUser({
       userId: token.userId,
       types: ['invite', 'password-reset'],
     });

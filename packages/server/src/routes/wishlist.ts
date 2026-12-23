@@ -11,15 +11,21 @@ const router = Router();
 const createWishlistBookSchema = z.object({
   title: z.string().trim().min(1).max(200),
   author: z.string().trim().min(1).max(200),
-  description: z.union([z.string().trim().max(5000), z.literal(''), z.null()]).optional(),
-  coverUrl: z.union([z.string().trim().url(), z.literal(''), z.null()]).optional(),
-  openLibraryId: z.union([z.string().trim().max(200), z.literal(''), z.null()]).optional(),
+  description: z
+    .union([z.string().trim().max(5000), z.literal(''), z.null()])
+    .optional(),
+  coverUrl: z
+    .union([z.string().trim().url(), z.literal(''), z.null()])
+    .optional(),
+  openLibraryId: z
+    .union([z.string().trim().max(200), z.literal(''), z.null()])
+    .optional(),
 });
 
 router.use(requireAuth);
 
-router.get('/', (_req, res) => {
-  const books = db
+router.get('/', async (_req, res) => {
+  const books = await db
     .select()
     .from(booksTable)
     .where(eq(booksTable.status, 'wishlist'))
@@ -28,7 +34,7 @@ router.get('/', (_req, res) => {
   res.json({ data: books, error: null });
 });
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const parsedBody = createWishlistBookSchema.safeParse(req.body);
 
   if (!parsedBody.success) {
@@ -42,7 +48,7 @@ router.post('/', (req, res) => {
     return;
   }
 
-  const created = db
+  const created = await db
     .insert(booksTable)
     .values({
       title: parsedBody.data.title,

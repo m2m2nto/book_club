@@ -4,13 +4,13 @@ import { db, sqlite } from './client.js';
 import { booksTable, usersTable } from './schema.js';
 
 const run = async () => {
-  resetDatabase();
+  await resetDatabase();
 
   const adminPasswordHash = await hashPassword('AdminPass123!');
   const memberPasswordHash = await hashPassword('MemberPass123!');
   const now = new Date().toISOString();
 
-  const users = db
+  const users = await db
     .insert(usersTable)
     .values([
       {
@@ -37,7 +37,8 @@ const run = async () => {
 
   const admin = users[0]!;
 
-  db.insert(booksTable)
+  await db
+    .insert(booksTable)
     .values([
       {
         title: 'Foundation',

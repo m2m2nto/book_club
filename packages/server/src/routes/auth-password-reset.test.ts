@@ -17,8 +17,8 @@ const loginAsAdmin = async (agent: ReturnType<typeof request.agent>) => {
 };
 
 describe('password reset and invite flows', () => {
-  beforeEach(() => {
-    resetDatabase();
+  beforeEach(async () => {
+    await resetDatabase();
   });
 
   afterEach(() => {
@@ -27,7 +27,7 @@ describe('password reset and invite flows', () => {
   });
 
   it('works in production without SMTP', async () => {
-    const users = db
+    const users = await db
       .insert(usersTable)
       .values([
         { email: 'admin@example.com', name: 'Admin', role: 'admin' },
@@ -60,7 +60,7 @@ describe('password reset and invite flows', () => {
   });
 
   it('allows an admin to send an invite link', async () => {
-    const admin = db
+    const admin = await db
       .insert(usersTable)
       .values({
         email: 'admin@example.com',
@@ -71,7 +71,7 @@ describe('password reset and invite flows', () => {
       .returning()
       .get();
 
-    const member = db
+    const member = await db
       .insert(usersTable)
       .values({
         email: 'member@example.com',
@@ -95,7 +95,7 @@ describe('password reset and invite flows', () => {
     expect(response.body.data.success).toBe(true);
     expect(response.body.data.resetUrl).toMatch(/reset-password\?token=/);
 
-    const token = db
+    const token = await db
       .select()
       .from(authTokensTable)
       .where(
@@ -112,7 +112,8 @@ describe('password reset and invite flows', () => {
   it('returns a generic forgot-password response without enumerating accounts', async () => {
     const app = createApp();
 
-    db.insert(usersTable)
+    await db
+      .insert(usersTable)
       .values({
         email: 'member@example.com',
         name: 'Member',
@@ -139,15 +140,17 @@ describe('password reset and invite flows', () => {
       .send({ email: 'missing@example.com' });
 
     expect(missingResponse.status).toBe(200);
-    expect(missingResponse.body.data.message).toMatch(/if that account exists/i);
+    expect(missingResponse.body.data.message).toMatch(
+      /if that account exists/i,
+    );
 
-    const tokens = db.select().from(authTokensTable).all();
+    const tokens = await db.select().from(authTokensTable).all();
     expect(tokens).toHaveLength(1);
     expect(tokens[0]?.type).toBe('password-reset');
   });
 
   it('resets a password from an invite token and consumes the token', async () => {
-    const user = db
+    const user = await db
       .insert(usersTable)
       .values({
         email: 'member@example.com',
@@ -157,7 +160,7 @@ describe('password reset and invite flows', () => {
       .returning()
       .get();
 
-    const token = createAuthToken({ userId: user.id, type: 'invite' });
+    const token = await createAuthToken({ userId: user.id, type: 'invite' });
     const app = createApp();
     const agent = request.agent(app);
     const csrfResponse = await agent.get('/auth/csrf');
@@ -169,18 +172,18 @@ describe('password reset and invite flows', () => {
 
     expect(response.status).toBe(200);
 
-    const updatedUser = db
+    const updatedUser = await db
       .select()
       .from(usersTable)
       .where(eq(usersTable.id, user.id))
       .get();
 
     expect(updatedUser?.passwordHash).toBeTruthy();
-    expect(await verifyPassword('fresh-pass-22', updatedUser!.passwordHash!)).toBe(
-      true,
-    );
+    expect(
+      await verifyPassword('fresh-pass-22', updatedUser!.passwordHash!),
+    ).toBe(true);
 
-    const storedToken = db
+    const storedToken = await db
       .select()
       .from(authTokensTable)
       .where(eq(authTokensTable.userId, user.id))
@@ -189,7 +192,7 @@ describe('password reset and invite flows', () => {
   });
 
   it('rejects expired and reused reset tokens', async () => {
-    const user = db
+    const user = await db
       .insert(usersTable)
       .values({
         email: 'member@example.com',
@@ -199,16 +202,20 @@ describe('password reset and invite flows', () => {
       .returning()
       .get();
 
-    const expiredToken = createAuthToken({
+    const expiredToken = await createAuthToken({
       userId: user.id,
       type: 'password-reset',
     });
-    db.update(authTokensTable)
+    await db
+      .update(authTokensTable)
       .set({ expiresAt: '2000-01-01T00:00:00.000Z' })
       .where(eq(authTokensTable.userId, user.id))
       .run();
 
-    const validToken = createAuthToken({ userId: user.id, type: 'password-reset' });
+    const validToken = await createAuthToken({
+      userId: user.id,
+      type: 'password-reset',
+    });
     const app = createApp();
 
     const expiredAgent = request.agent(app);

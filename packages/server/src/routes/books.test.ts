@@ -31,10 +31,10 @@ describe('booksRouter', () => {
   let memberOne: Express.User;
   let memberTwo: Express.User;
 
-  beforeEach(() => {
-    resetDatabase();
+  beforeEach(async () => {
+    await resetDatabase();
 
-    const inserted = db
+    const inserted = await db
       .insert(usersTable)
       .values([
         {

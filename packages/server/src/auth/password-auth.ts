@@ -97,8 +97,8 @@ export const verifyPassword = async (
   return crypto.timingSafeEqual(derivedKey, expectedKey);
 };
 
-export const getLoginUserByEmail = (email: string) => {
-  return db
+export const getLoginUserByEmail = async (email: string) => {
+  return await db
     .select({
       id: usersTable.id,
       email: usersTable.email,

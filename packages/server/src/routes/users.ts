@@ -70,8 +70,8 @@ const serializeAdminUser = (
 
 router.use(requireAdmin);
 
-router.get('/', (_req, res) => {
-  const users = db
+router.get('/', async (_req, res) => {
+  const users = await db
     .select({
       id: usersTable.id,
       email: usersTable.email,
@@ -100,7 +100,7 @@ const sendAuthLinkResponse = async ({
   type: 'invite' | 'password-reset';
   createdByUserId: number;
 }) => {
-  const user = db
+  const user = await db
     .select({
       id: usersTable.id,
       email: usersTable.email,
@@ -122,7 +122,7 @@ const sendAuthLinkResponse = async ({
     };
   }
 
-  const token = createAuthToken({
+  const token = await createAuthToken({
     userId: user.id,
     type,
     createdByUserId,
@@ -170,7 +170,7 @@ const sendAuthLinkResponse = async ({
   };
 };
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const parsedBody = createUserSchema.safeParse(req.body);
 
   if (!parsedBody.success) {
@@ -187,7 +187,7 @@ router.post('/', (req, res) => {
   const email = parsedBody.data.email.toLowerCase();
   const { name, role } = parsedBody.data;
 
-  const existing = db
+  const existing = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.email, email))
@@ -205,7 +205,8 @@ router.post('/', (req, res) => {
   }
 
   if (existing?.deletedAt) {
-    db.update(usersTable)
+    await db
+      .update(usersTable)
       .set({
         name,
         role,
@@ -215,7 +216,7 @@ router.post('/', (req, res) => {
       .where(eq(usersTable.id, existing.id))
       .run();
 
-    const user = db
+    const user = await db
       .select()
       .from(usersTable)
       .where(eq(usersTable.id, existing.id))
@@ -227,7 +228,7 @@ router.post('/', (req, res) => {
     return;
   }
 
-  const created = db
+  const created = await db
     .insert(usersTable)
     .values({
       email,
@@ -241,7 +242,7 @@ router.post('/', (req, res) => {
   res.status(201).json({ data: serializeAdminUser(created), error: null });
 });
 
-router.patch('/:id', (req, res) => {
+router.patch('/:id', async (req, res) => {
   const parsedParams = userIdParamsSchema.safeParse(req.params);
   const parsedBody = updateUserSchema.safeParse(req.body);
 
@@ -273,7 +274,7 @@ router.patch('/:id', (req, res) => {
     updates.active = parsedBody.data.active;
   }
 
-  const target = db
+  const target = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, id))
@@ -286,8 +287,8 @@ router.patch('/:id', (req, res) => {
     return;
   }
 
-  db.update(usersTable).set(updates).where(eq(usersTable.id, id)).run();
-  const updated = db
+  await db.update(usersTable).set(updates).where(eq(usersTable.id, id)).run();
+  const updated = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, id))
@@ -296,7 +297,7 @@ router.patch('/:id', (req, res) => {
   res.json({ data: updated ? serializeAdminUser(updated) : null, error: null });
 });
 
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const parsedParams = userIdParamsSchema.safeParse(req.params);
 
   if (!parsedParams.success) {
@@ -308,7 +309,7 @@ router.delete('/:id', (req, res) => {
   }
 
   const { id } = parsedParams.data;
-  const target = db
+  const target = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, id))
@@ -321,7 +322,8 @@ router.delete('/:id', (req, res) => {
     return;
   }
 
-  db.update(usersTable)
+  await db
+    .update(usersTable)
     .set({
       active: false,
       deletedAt: new Date().toISOString(),
@@ -400,7 +402,7 @@ router.post('/:id/send-password-reset', async (req, res, next) => {
   }
 });
 
-router.post('/:id/reactivate', (req, res) => {
+router.post('/:id/reactivate', async (req, res) => {
   const parsedParams = userIdParamsSchema.safeParse(req.params);
 
   if (!parsedParams.success) {
@@ -412,7 +414,7 @@ router.post('/:id/reactivate', (req, res) => {
   }
 
   const { id } = parsedParams.data;
-  const target = db
+  const target = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, id))
@@ -425,7 +427,8 @@ router.post('/:id/reactivate', (req, res) => {
     return;
   }
 
-  db.update(usersTable)
+  await db
+    .update(usersTable)
     .set({
       active: true,
       deletedAt: null,
@@ -433,7 +436,7 @@ router.post('/:id/reactivate', (req, res) => {
     .where(eq(usersTable.id, id))
     .run();
 
-  const updated = db
+  const updated = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, id))

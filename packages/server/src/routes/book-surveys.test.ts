@@ -34,10 +34,10 @@ describe('wishlist and book surveys', () => {
   let memberUser: Express.User;
   let memberTwo: Express.User;
 
-  beforeEach(() => {
-    resetDatabase();
+  beforeEach(async () => {
+    await resetDatabase();
 
-    const inserted = db
+    const inserted = await db
       .insert(usersTable)
       .values([
         {
@@ -151,7 +151,7 @@ describe('wishlist and book surveys', () => {
     expect(closeResponse.status).toBe(200);
     expect(closeResponse.body.data.status).toBe('closed');
 
-    const updatedBook = db
+    const updatedBook = await db
       .select()
       .from(booksTable)
       .where(eq(booksTable.id, dune.id))

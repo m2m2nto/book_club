@@ -33,7 +33,7 @@ describe('statsRouter', () => {
   beforeEach(() => resetDatabase());
 
   it('returns club and personal stats', async () => {
-    const [member] = db
+    const [member] = await db
       .insert(usersTable)
       .values([
         {
@@ -45,7 +45,7 @@ describe('statsRouter', () => {
       ])
       .returning()
       .all();
-    const dune = db
+    const dune = await db
       .insert(booksTable)
       .values({
         title: 'Dune',
@@ -55,7 +55,7 @@ describe('statsRouter', () => {
       })
       .returning()
       .get();
-    const leftHand = db
+    const leftHand = await db
       .insert(booksTable)
       .values({
         title: 'Left Hand',
@@ -65,13 +65,15 @@ describe('statsRouter', () => {
       })
       .returning()
       .get();
-    db.insert(ratingsTable)
+    await db
+      .insert(ratingsTable)
       .values([
         { bookId: dune.id, userId: member!.id, score: 5 },
         { bookId: leftHand.id, userId: member!.id, score: 4 },
       ])
       .run();
-    db.insert(commentsTable)
+    await db
+      .insert(commentsTable)
       .values({
         bookId: dune.id,
         userId: member!.id,

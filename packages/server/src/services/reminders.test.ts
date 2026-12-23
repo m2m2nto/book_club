@@ -13,13 +13,13 @@ import * as emailService from './email.js';
 import { sendReminderBatchForDate } from './reminders.js';
 
 describe('reminder scheduling', () => {
-  beforeEach(() => {
-    resetDatabase();
-    db.delete(reminderDeliveriesTable).run();
+  beforeEach(async () => {
+    await resetDatabase();
+    await db.delete(reminderDeliveriesTable).run();
   });
 
   it('sends 7-day reminders once and respects opt-out', async () => {
-    const users = db
+    const users = await db
       .insert(usersTable)
       .values([
         {
@@ -47,12 +47,13 @@ describe('reminder scheduling', () => {
       .returning()
       .all();
 
-    const book = db
+    const book = await db
       .insert(booksTable)
       .values({ title: 'Dune', author: 'Frank Herbert', status: 'reading' })
       .returning()
       .get();
-    db.insert(meetingsTable)
+    await db
+      .insert(meetingsTable)
       .values({
         date: '2099-12-08',
         time: '19:00',
@@ -70,20 +71,24 @@ describe('reminder scheduling', () => {
     await sendReminderBatchForDate('2099-12-01');
 
     expect(sendSpy).toHaveBeenCalledTimes(2);
-    expect(db.select().from(reminderDeliveriesTable).all()).toHaveLength(2);
+    expect(await db.select().from(reminderDeliveriesTable).all()).toHaveLength(
+      2,
+    );
     expect(users).toHaveLength(3);
 
     sendSpy.mockRestore();
   });
 
   it('keeps going when an email fails and only records sent ones', async () => {
-    db.insert(usersTable)
+    await db
+      .insert(usersTable)
       .values([
         { email: 'one@example.com', name: 'One' },
         { email: 'two@example.com', name: 'Two' },
       ])
       .run();
-    db.insert(meetingsTable)
+    await db
+      .insert(meetingsTable)
       .values({ date: '2099-12-08', time: '19:00', location: 'Library' })
       .run();
 
@@ -98,14 +103,16 @@ describe('reminder scheduling', () => {
     await sendReminderBatchForDate('2099-12-01');
 
     expect(sendSpy).toHaveBeenCalledTimes(2);
-    expect(db.select().from(reminderDeliveriesTable).all()).toHaveLength(1);
+    expect(await db.select().from(reminderDeliveriesTable).all()).toHaveLength(
+      1,
+    );
 
     sendSpy.mockRestore();
     errorSpy.mockRestore();
   });
 
   it('sends 1-day follow-up only to members without RSVP', async () => {
-    const users = db
+    const users = await db
       .insert(usersTable)
       .values([
         {
@@ -126,7 +133,7 @@ describe('reminder scheduling', () => {
       .returning()
       .all();
 
-    const meeting = db
+    const meeting = await db
       .insert(meetingsTable)
       .values({
         date: '2099-12-02',
@@ -138,7 +145,8 @@ describe('reminder scheduling', () => {
       .returning()
       .get();
 
-    db.insert(rsvpsTable)
+    await db
+      .insert(rsvpsTable)
       .values({
         meetingId: meeting.id,
         userId: users[0]!.id,

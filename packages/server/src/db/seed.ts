@@ -10,7 +10,7 @@ const run = async () => {
     throw new Error('ADMIN_EMAIL is required to seed the initial admin user.');
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.email, env.adminEmail))
@@ -29,7 +29,8 @@ const run = async () => {
   const now = new Date().toISOString();
 
   if (existing) {
-    db.update(usersTable)
+    await db
+      .update(usersTable)
       .set({
         name: env.adminName,
         role: 'admin',
@@ -43,7 +44,8 @@ const run = async () => {
 
     console.log(`Ensured admin user exists for ${env.adminEmail}`);
   } else {
-    db.insert(usersTable)
+    await db
+      .insert(usersTable)
       .values({
         email: env.adminEmail,
         name: env.adminName,

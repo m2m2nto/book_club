@@ -32,15 +32,15 @@ const closeDateSurveySchema = z.object({
   optionId: z.coerce.number().int().positive(),
 });
 
-const mapDateSurvey = (surveyId: number) => {
-  const survey = db
+const mapDateSurvey = async (surveyId: number) => {
+  const survey = await db
     .select()
     .from(dateSurveysTable)
     .where(eq(dateSurveysTable.id, surveyId))
     .get();
   if (!survey) return null;
 
-  const options = db
+  const options = await db
     .select({
       id: dateSurveyOptionsTable.id,
       dateSurveyId: dateSurveyOptionsTable.dateSurveyId,
@@ -57,7 +57,7 @@ const mapDateSurvey = (surveyId: number) => {
     .orderBy(asc(dateSurveyOptionsTable.proposedDate))
     .all();
 
-  const votes = db
+  const votes = await db
     .select()
     .from(dateSurveyVotesTable)
     .where(eq(dateSurveyVotesTable.dateSurveyId, surveyId))
@@ -66,17 +66,19 @@ const mapDateSurvey = (surveyId: number) => {
   return { ...survey, options, votes };
 };
 
-router.get('/', requireAuth, (_req, res) => {
-  const surveys = db
+router.get('/', requireAuth, async (_req, res) => {
+  const rows = await db
     .select()
     .from(dateSurveysTable)
     .orderBy(desc(dateSurveysTable.createdAt))
-    .all()
-    .map((survey) => mapDateSurvey(survey.id));
+    .all();
+  const surveys = await Promise.all(
+    rows.map((survey) => mapDateSurvey(survey.id)),
+  );
   res.json({ data: surveys.filter(Boolean), error: null });
 });
 
-router.get('/:id', requireAuth, (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -86,7 +88,7 @@ router.get('/:id', requireAuth, (req, res) => {
     return;
   }
 
-  const survey = mapDateSurvey(parsedParams.data.id);
+  const survey = await mapDateSurvey(parsedParams.data.id);
   if (!survey) {
     res.status(404).json({
       data: null,
@@ -97,7 +99,7 @@ router.get('/:id', requireAuth, (req, res) => {
   res.json({ data: survey, error: null });
 });
 
-router.post('/', requireAdmin, (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const parsedBody = createDateSurveySchema.safeParse(req.body);
 
   if (!parsedBody.success) {
@@ -128,7 +130,7 @@ router.post('/', requireAdmin, (req, res) => {
   }
 
   if (bookId !== null) {
-    const book = db
+    const book = await db
       .select()
       .from(booksTable)
       .where(eq(booksTable.id, bookId))
@@ -142,7 +144,7 @@ router.post('/', requireAdmin, (req, res) => {
     }
   }
 
-  const survey = db
+  const survey = await db
     .insert(dateSurveysTable)
     .values({
       title,
@@ -156,7 +158,8 @@ router.post('/', requireAdmin, (req, res) => {
     .returning()
     .get();
 
-  db.insert(dateSurveyOptionsTable)
+  await db
+    .insert(dateSurveyOptionsTable)
     .values(
       dates.map((proposedDate) => ({
         dateSurveyId: survey.id,
@@ -165,10 +168,10 @@ router.post('/', requireAdmin, (req, res) => {
     )
     .run();
 
-  res.status(201).json({ data: mapDateSurvey(survey.id), error: null });
+  res.status(201).json({ data: await mapDateSurvey(survey.id), error: null });
 });
 
-router.post('/:id/vote', requireAuth, (req, res) => {
+router.post('/:id/vote', requireAuth, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   const parsedBody = voteDateSurveySchema.safeParse(req.body);
 
@@ -197,7 +200,7 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     return;
   }
 
-  const survey = db
+  const survey = await db
     .select()
     .from(dateSurveysTable)
     .where(eq(dateSurveysTable.id, id))
@@ -224,12 +227,13 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     return;
   }
 
-  const validOptionIds = db
-    .select({ id: dateSurveyOptionsTable.id })
-    .from(dateSurveyOptionsTable)
-    .where(eq(dateSurveyOptionsTable.dateSurveyId, id))
-    .all()
-    .map((row) => row.id);
+  const validOptionIds = (
+    await db
+      .select({ id: dateSurveyOptionsTable.id })
+      .from(dateSurveyOptionsTable)
+      .where(eq(dateSurveyOptionsTable.dateSurveyId, id))
+      .all()
+  ).map((row) => row.id);
 
   if (optionIds.some((optionId) => !validOptionIds.includes(optionId))) {
     res.status(422).json({
@@ -242,7 +246,8 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     return;
   }
 
-  db.delete(dateSurveyVotesTable)
+  await db
+    .delete(dateSurveyVotesTable)
     .where(
       and(
         eq(dateSurveyVotesTable.dateSurveyId, id),
@@ -251,7 +256,8 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     )
     .run();
 
-  db.insert(dateSurveyVotesTable)
+  await db
+    .insert(dateSurveyVotesTable)
     .values(
       optionIds.map((optionId) => ({
         dateSurveyId: id,
@@ -261,10 +267,10 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     )
     .run();
 
-  res.status(201).json({ data: mapDateSurvey(id), error: null });
+  res.status(201).json({ data: await mapDateSurvey(id), error: null });
 });
 
-router.patch('/:id/close', requireAdmin, (req, res) => {
+router.patch('/:id/close', requireAdmin, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   const parsedBody = closeDateSurveySchema.safeParse(req.body);
 
@@ -282,7 +288,7 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
   const id = parsedParams.data.id;
   const selectedOptionId = parsedBody.data.optionId;
 
-  const survey = mapDateSurvey(id);
+  const survey = await mapDateSurvey(id);
   if (!survey) {
     res.status(404).json({
       data: null,
@@ -305,7 +311,7 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
     return;
   }
 
-  const meeting = db
+  const meeting = await db
     .insert(meetingsTable)
     .values({
       date: selectedOption.proposedDate,
@@ -318,13 +324,15 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
     .get();
 
   if (survey.bookId !== null) {
-    db.update(booksTable)
+    await db
+      .update(booksTable)
       .set({ status: 'reading' })
       .where(eq(booksTable.id, survey.bookId))
       .run();
   }
 
-  db.update(dateSurveysTable)
+  await db
+    .update(dateSurveysTable)
     .set({
       status: 'closed',
       meetingId: meeting.id,
@@ -333,7 +341,7 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
     .where(eq(dateSurveysTable.id, id))
     .run();
 
-  res.json({ data: mapDateSurvey(id), error: null });
+  res.json({ data: await mapDateSurvey(id), error: null });
 });
 
 export const dateSurveysRouter = router;

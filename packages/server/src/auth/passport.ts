@@ -13,9 +13,9 @@ passport.serializeUser((user, done) => {
   done(null, user.id);
 });
 
-passport.deserializeUser((id: number, done) => {
+passport.deserializeUser(async (id: number, done) => {
   try {
-    const user = db
+    const user = await db
       .select({
         id: usersTable.id,
         email: usersTable.email,

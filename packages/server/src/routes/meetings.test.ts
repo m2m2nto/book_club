@@ -34,10 +34,10 @@ describe('meetings and date surveys', () => {
   let memberTwo: Express.User;
   let bookId: number;
 
-  beforeEach(() => {
-    resetDatabase();
+  beforeEach(async () => {
+    await resetDatabase();
 
-    const insertedUsers = db
+    const insertedUsers = await db
       .insert(usersTable)
       .values([
         {
@@ -66,7 +66,7 @@ describe('meetings and date surveys', () => {
     memberUser = { ...insertedUsers[1]! };
     memberTwo = { ...insertedUsers[2]! };
 
-    const book = db
+    const book = await db
       .insert(booksTable)
       .values({
         title: 'Dune',

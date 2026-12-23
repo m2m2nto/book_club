@@ -34,7 +34,7 @@ describe('dashboardRouter', () => {
   beforeEach(() => resetDatabase());
 
   it('returns dashboard data for a member', async () => {
-    const [admin, member] = db
+    const [admin, member] = await db
       .insert(usersTable)
       .values([
         {
@@ -53,12 +53,12 @@ describe('dashboardRouter', () => {
       .returning()
       .all();
 
-    const book = db
+    const book = await db
       .insert(booksTable)
       .values({ title: 'Dune', author: 'Frank Herbert', status: 'reading' })
       .returning()
       .get();
-    const meeting = db
+    const meeting = await db
       .insert(meetingsTable)
       .values({
         date: '2099-12-20',
@@ -69,7 +69,8 @@ describe('dashboardRouter', () => {
       })
       .returning()
       .get();
-    db.insert(bookSurveysTable)
+    await db
+      .insert(bookSurveysTable)
       .values({
         title: 'Vote',
         maxVotes: 1,
@@ -78,7 +79,8 @@ describe('dashboardRouter', () => {
         status: 'open',
       })
       .run();
-    db.insert(rsvpsTable)
+    await db
+      .insert(rsvpsTable)
       .values({
         meetingId: meeting.id,
         userId: member!.id,

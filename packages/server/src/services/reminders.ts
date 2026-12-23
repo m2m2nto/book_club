@@ -31,12 +31,12 @@ const addDays = (dateString: string, days: number) => {
   return getLuxembourgDateString(date);
 };
 
-const alreadyDelivered = (
+const alreadyDelivered = async (
   meetingId: number,
   userId: number,
   type: 'seven-day' | 'one-day',
 ) =>
-  db
+  await db
     .select()
     .from(reminderDeliveriesTable)
     .where(
@@ -48,12 +48,15 @@ const alreadyDelivered = (
     )
     .get();
 
-const recordDelivery = (
+const recordDelivery = async (
   meetingId: number,
   userId: number,
   type: 'seven-day' | 'one-day',
 ) => {
-  db.insert(reminderDeliveriesTable).values({ meetingId, userId, type }).run();
+  await db
+    .insert(reminderDeliveriesTable)
+    .values({ meetingId, userId, type })
+    .run();
 };
 
 // One failed email must not stop the rest of the batch.
@@ -68,7 +71,7 @@ const trySendEmail = async (email: Parameters<typeof sendEmail>[0]) => {
 };
 
 export const sendReminderBatchForDate = async (date: string) => {
-  const sevenDayMeetings = db
+  const sevenDayMeetings = await db
     .select()
     .from(meetingsTable)
     .where(
@@ -79,7 +82,7 @@ export const sendReminderBatchForDate = async (date: string) => {
     )
     .all();
 
-  const oneDayMeetings = db
+  const oneDayMeetings = await db
     .select()
     .from(meetingsTable)
     .where(
@@ -91,7 +94,7 @@ export const sendReminderBatchForDate = async (date: string) => {
     .all();
 
   for (const meeting of sevenDayMeetings) {
-    const recipients = db
+    const recipients = await db
       .select({
         id: usersTable.id,
         email: usersTable.email,
@@ -107,7 +110,8 @@ export const sendReminderBatchForDate = async (date: string) => {
       .all();
 
     for (const recipient of recipients) {
-      if (alreadyDelivered(meeting.id, recipient.id, 'seven-day')) continue;
+      if (await alreadyDelivered(meeting.id, recipient.id, 'seven-day'))
+        continue;
       const title = meeting.bookId ? `Book Club Meeting` : 'Book Club Meeting';
       const reminder = renderSevenDayReminder({
         meetingTitle: title,
@@ -128,19 +132,20 @@ export const sendReminderBatchForDate = async (date: string) => {
         subject: reminder.subject,
         text: `${reminder.text}\n\n${rsvpRequest.text}`,
       });
-      if (sent) recordDelivery(meeting.id, recipient.id, 'seven-day');
+      if (sent) await recordDelivery(meeting.id, recipient.id, 'seven-day');
     }
   }
 
   for (const meeting of oneDayMeetings) {
-    const respondedUserIds = db
-      .select({ userId: rsvpsTable.userId })
-      .from(rsvpsTable)
-      .where(eq(rsvpsTable.meetingId, meeting.id))
-      .all()
-      .map((row) => row.userId);
+    const respondedUserIds = (
+      await db
+        .select({ userId: rsvpsTable.userId })
+        .from(rsvpsTable)
+        .where(eq(rsvpsTable.meetingId, meeting.id))
+        .all()
+    ).map((row) => row.userId);
 
-    const recipients = db
+    const recipients = await db
       .select({
         id: usersTable.id,
         email: usersTable.email,
@@ -162,7 +167,7 @@ export const sendReminderBatchForDate = async (date: string) => {
       .all();
 
     for (const recipient of recipients) {
-      if (alreadyDelivered(meeting.id, recipient.id, 'one-day')) continue;
+      if (await alreadyDelivered(meeting.id, recipient.id, 'one-day')) continue;
       const reminder = renderOneDayFollowUp({
         meetingTitle: 'Book Club Meeting',
         date: meeting.date,
@@ -175,7 +180,7 @@ export const sendReminderBatchForDate = async (date: string) => {
         subject: reminder.subject,
         text: reminder.text,
       });
-      if (sent) recordDelivery(meeting.id, recipient.id, 'one-day');
+      if (sent) await recordDelivery(meeting.id, recipient.id, 'one-day');
     }
   }
 };

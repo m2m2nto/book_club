@@ -27,10 +27,18 @@ const createBookSchema = z.object({
   title: z.string().trim().min(1).max(200),
   author: z.string().trim().min(1).max(200),
   status: bookStatusSchema,
-  coverUrl: z.union([z.string().trim().url(), z.literal(''), z.null()]).optional(),
-  description: z.union([z.string().trim().max(5000), z.literal(''), z.null()]).optional(),
-  openLibraryId: z.union([z.string().trim().max(200), z.literal(''), z.null()]).optional(),
-  dateRead: z.union([z.string().trim().max(50), z.literal(''), z.null()]).optional(),
+  coverUrl: z
+    .union([z.string().trim().url(), z.literal(''), z.null()])
+    .optional(),
+  description: z
+    .union([z.string().trim().max(5000), z.literal(''), z.null()])
+    .optional(),
+  openLibraryId: z
+    .union([z.string().trim().max(200), z.literal(''), z.null()])
+    .optional(),
+  dateRead: z
+    .union([z.string().trim().max(50), z.literal(''), z.null()])
+    .optional(),
 });
 const ratingBodySchema = z.object({
   score: z.number().int().min(1).max(5),
@@ -40,8 +48,8 @@ const commentBodySchema = z.object({
   isPrivate: z.boolean().optional().default(false),
 });
 
-const mapBookDetail = (bookId: number, viewerId: number) => {
-  const book = db
+const mapBookDetail = async (bookId: number, viewerId: number) => {
+  const book = await db
     .select({
       id: booksTable.id,
       title: booksTable.title,
@@ -66,7 +74,7 @@ const mapBookDetail = (bookId: number, viewerId: number) => {
     return null;
   }
 
-  const ratings = db
+  const ratings = await db
     .select({
       id: ratingsTable.id,
       bookId: ratingsTable.bookId,
@@ -82,7 +90,7 @@ const mapBookDetail = (bookId: number, viewerId: number) => {
     .orderBy(desc(ratingsTable.updatedAt))
     .all();
 
-  const comments = db
+  const comments = await db
     .select({
       id: commentsTable.id,
       bookId: commentsTable.bookId,
@@ -112,7 +120,7 @@ const mapBookDetail = (bookId: number, viewerId: number) => {
   };
 };
 
-router.get('/', requireAuth, (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   const parsedQuery = statusQuerySchema.safeParse(req.query);
 
   if (!parsedQuery.success) {
@@ -145,8 +153,8 @@ router.get('/', requireAuth, (req, res) => {
     .orderBy(desc(booksTable.dateRead), desc(booksTable.createdAt));
 
   const books = status
-    ? query.where(eq(booksTable.status, status)).all()
-    : query.all();
+    ? await query.where(eq(booksTable.status, status)).all()
+    : await query.all();
 
   res.json({
     data: books.map((book) => ({
@@ -221,7 +229,7 @@ router.get('/search', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/:id', requireAuth, (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const parsedParams = bookIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -231,7 +239,7 @@ router.get('/:id', requireAuth, (req, res) => {
     return;
   }
 
-  const book = mapBookDetail(parsedParams.data.id, req.user!.id);
+  const book = await mapBookDetail(parsedParams.data.id, req.user!.id);
   if (!book) {
     res.status(404).json({
       data: null,
@@ -243,7 +251,7 @@ router.get('/:id', requireAuth, (req, res) => {
   res.json({ data: book, error: null });
 });
 
-router.post('/', requireAdmin, (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const parsedBody = createBookSchema.safeParse(req.body);
 
   if (!parsedBody.success) {
@@ -257,7 +265,7 @@ router.post('/', requireAdmin, (req, res) => {
     return;
   }
 
-  const created = db
+  const created = await db
     .insert(booksTable)
     .values({
       title: parsedBody.data.title,
@@ -275,7 +283,7 @@ router.post('/', requireAdmin, (req, res) => {
   res.status(201).json({ data: created, error: null });
 });
 
-router.patch('/:id', requireAdmin, (req, res) => {
+router.patch('/:id', requireAdmin, async (req, res) => {
   const parsedParams = bookIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -322,7 +330,7 @@ router.patch('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(booksTable)
     .where(eq(booksTable.id, id))
@@ -335,8 +343,8 @@ router.patch('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  db.update(booksTable).set(updates).where(eq(booksTable.id, id)).run();
-  const updated = db
+  await db.update(booksTable).set(updates).where(eq(booksTable.id, id)).run();
+  const updated = await db
     .select()
     .from(booksTable)
     .where(eq(booksTable.id, id))
@@ -344,7 +352,7 @@ router.patch('/:id', requireAdmin, (req, res) => {
   res.json({ data: updated, error: null });
 });
 
-router.delete('/:id', requireAdmin, (req, res) => {
+router.delete('/:id', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(422).json({
@@ -354,7 +362,7 @@ router.delete('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(booksTable)
     .where(eq(booksTable.id, id))
@@ -367,16 +375,18 @@ router.delete('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  db.delete(commentsTable).where(eq(commentsTable.bookId, id)).run();
-  db.delete(ratingsTable).where(eq(ratingsTable.bookId, id)).run();
-  db.delete(booksTable).where(eq(booksTable.id, id)).run();
+  await db.delete(commentsTable).where(eq(commentsTable.bookId, id)).run();
+  await db.delete(ratingsTable).where(eq(ratingsTable.bookId, id)).run();
+  await db.delete(booksTable).where(eq(booksTable.id, id)).run();
 
   res.json({ data: { success: true }, error: null });
 });
 
-router.put('/:id/rating', requireAuth, (req, res) => {
+router.put('/:id/rating', requireAuth, async (req, res) => {
   const parsedParams = bookIdParamsSchema.safeParse(req.params);
-  const parsedBody = ratingBodySchema.safeParse({ score: Number(req.body.score) });
+  const parsedBody = ratingBodySchema.safeParse({
+    score: Number(req.body.score),
+  });
 
   if (!parsedParams.success || !parsedBody.success) {
     res.status(422).json({
@@ -392,7 +402,11 @@ router.put('/:id/rating', requireAuth, (req, res) => {
   const id = parsedParams.data.id;
   const score = parsedBody.data.score;
 
-  const book = db.select().from(booksTable).where(eq(booksTable.id, id)).get();
+  const book = await db
+    .select()
+    .from(booksTable)
+    .where(eq(booksTable.id, id))
+    .get();
   if (!book) {
     res.status(404).json({
       data: null,
@@ -401,7 +415,7 @@ router.put('/:id/rating', requireAuth, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(ratingsTable)
     .where(
@@ -410,17 +424,19 @@ router.put('/:id/rating', requireAuth, (req, res) => {
     .get();
 
   if (existing) {
-    db.update(ratingsTable)
+    await db
+      .update(ratingsTable)
       .set({ score, updatedAt: new Date().toISOString() })
       .where(eq(ratingsTable.id, existing.id))
       .run();
   } else {
-    db.insert(ratingsTable)
+    await db
+      .insert(ratingsTable)
       .values({ bookId: id, userId: req.user!.id, score })
       .run();
   }
 
-  const rating = db
+  const rating = await db
     .select()
     .from(ratingsTable)
     .where(
@@ -431,7 +447,7 @@ router.put('/:id/rating', requireAuth, (req, res) => {
   res.json({ data: rating, error: null });
 });
 
-router.get('/:id/ratings', requireAuth, (req, res) => {
+router.get('/:id/ratings', requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(422).json({
@@ -441,7 +457,7 @@ router.get('/:id/ratings', requireAuth, (req, res) => {
     return;
   }
 
-  const ratings = db
+  const ratings = await db
     .select({
       id: ratingsTable.id,
       bookId: ratingsTable.bookId,
@@ -460,7 +476,7 @@ router.get('/:id/ratings', requireAuth, (req, res) => {
   res.json({ data: ratings, error: null });
 });
 
-router.post('/:id/comments', requireAuth, (req, res) => {
+router.post('/:id/comments', requireAuth, async (req, res) => {
   const parsedParams = bookIdParamsSchema.safeParse(req.params);
   const parsedBody = commentBodySchema.safeParse(req.body);
 
@@ -478,7 +494,11 @@ router.post('/:id/comments', requireAuth, (req, res) => {
   const id = parsedParams.data.id;
   const { text, isPrivate } = parsedBody.data;
 
-  const book = db.select().from(booksTable).where(eq(booksTable.id, id)).get();
+  const book = await db
+    .select()
+    .from(booksTable)
+    .where(eq(booksTable.id, id))
+    .get();
   if (!book) {
     res.status(404).json({
       data: null,
@@ -487,7 +507,7 @@ router.post('/:id/comments', requireAuth, (req, res) => {
     return;
   }
 
-  const created = db
+  const created = await db
     .insert(commentsTable)
     .values({
       bookId: id,
@@ -501,7 +521,7 @@ router.post('/:id/comments', requireAuth, (req, res) => {
   res.status(201).json({ data: created, error: null });
 });
 
-router.get('/:id/comments', requireAuth, (req, res) => {
+router.get('/:id/comments', requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(422).json({
@@ -511,7 +531,7 @@ router.get('/:id/comments', requireAuth, (req, res) => {
     return;
   }
 
-  const comments = db
+  const comments = await db
     .select({
       id: commentsTable.id,
       bookId: commentsTable.bookId,
@@ -536,7 +556,7 @@ router.get('/:id/comments', requireAuth, (req, res) => {
   res.json({ data: comments, error: null });
 });
 
-router.patch('/:id/comments/:commentId', requireAuth, (req, res) => {
+router.patch('/:id/comments/:commentId', requireAuth, async (req, res) => {
   const commentId = Number(req.params.commentId);
   const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
 
@@ -551,7 +571,7 @@ router.patch('/:id/comments/:commentId', requireAuth, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(commentsTable)
     .where(eq(commentsTable.id, commentId))
@@ -575,12 +595,13 @@ router.patch('/:id/comments/:commentId', requireAuth, (req, res) => {
     return;
   }
 
-  db.update(commentsTable)
+  await db
+    .update(commentsTable)
     .set({ text, updatedAt: new Date().toISOString() })
     .where(eq(commentsTable.id, commentId))
     .run();
 
-  const updated = db
+  const updated = await db
     .select()
     .from(commentsTable)
     .where(eq(commentsTable.id, commentId))
@@ -588,7 +609,7 @@ router.patch('/:id/comments/:commentId', requireAuth, (req, res) => {
   res.json({ data: updated, error: null });
 });
 
-router.delete('/:id/comments/:commentId', requireAuth, (req, res) => {
+router.delete('/:id/comments/:commentId', requireAuth, async (req, res) => {
   const commentId = Number(req.params.commentId);
   if (!Number.isInteger(commentId)) {
     res.status(422).json({
@@ -598,7 +619,7 @@ router.delete('/:id/comments/:commentId', requireAuth, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(commentsTable)
     .where(eq(commentsTable.id, commentId))
@@ -622,7 +643,7 @@ router.delete('/:id/comments/:commentId', requireAuth, (req, res) => {
     return;
   }
 
-  db.delete(commentsTable).where(eq(commentsTable.id, commentId)).run();
+  await db.delete(commentsTable).where(eq(commentsTable.id, commentId)).run();
   res.json({ data: { success: true }, error: null });
 });
 

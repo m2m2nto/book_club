@@ -26,8 +26,8 @@ const rsvpBodySchema = z.object({
   status: z.enum(['yes', 'no', 'maybe']),
 });
 
-const mapMeeting = (meetingId: number) => {
-  const meeting = db
+const mapMeeting = async (meetingId: number) => {
+  const meeting = await db
     .select({
       id: meetingsTable.id,
       date: meetingsTable.date,
@@ -49,7 +49,7 @@ const mapMeeting = (meetingId: number) => {
 
   if (!meeting) return null;
 
-  const rsvps = db
+  const rsvps = await db
     .select({
       id: rsvpsTable.id,
       meetingId: rsvpsTable.meetingId,
@@ -76,8 +76,8 @@ const mapMeeting = (meetingId: number) => {
   };
 };
 
-router.get('/', requireAuth, (_req, res) => {
-  const meetings = db
+router.get('/', requireAuth, async (_req, res) => {
+  const meetings = await db
     .select({
       id: meetingsTable.id,
       date: meetingsTable.date,
@@ -103,7 +103,7 @@ router.get('/', requireAuth, (_req, res) => {
   res.json({ data: meetings, error: null });
 });
 
-router.get('/:id', requireAuth, (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const parsedParams = meetingIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -113,7 +113,7 @@ router.get('/:id', requireAuth, (req, res) => {
     return;
   }
 
-  const meeting = mapMeeting(parsedParams.data.id);
+  const meeting = await mapMeeting(parsedParams.data.id);
   if (!meeting) {
     res.status(404).json({
       data: null,
@@ -125,7 +125,7 @@ router.get('/:id', requireAuth, (req, res) => {
   res.json({ data: meeting, error: null });
 });
 
-router.post('/', requireAdmin, (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const parsedBody = createMeetingSchema.safeParse(req.body);
 
   if (!parsedBody.success) {
@@ -143,8 +143,7 @@ router.post('/', requireAdmin, (req, res) => {
   const bookId = parsedBody.data.bookId ?? null;
 
   if (bookId !== null) {
-
-    const book = db
+    const book = await db
       .select()
       .from(booksTable)
       .where(eq(booksTable.id, bookId))
@@ -157,7 +156,7 @@ router.post('/', requireAdmin, (req, res) => {
       return;
     }
 
-    const existingMeeting = db
+    const existingMeeting = await db
       .select()
       .from(meetingsTable)
       .where(eq(meetingsTable.bookId, bookId))
@@ -174,23 +173,24 @@ router.post('/', requireAdmin, (req, res) => {
     }
   }
 
-  const created = db
+  const created = await db
     .insert(meetingsTable)
     .values({ date, time, location, bookId, status: 'scheduled' })
     .returning()
     .get();
 
   if (bookId !== null) {
-    db.update(booksTable)
+    await db
+      .update(booksTable)
       .set({ status: 'reading' })
       .where(eq(booksTable.id, bookId))
       .run();
   }
 
-  res.status(201).json({ data: mapMeeting(created.id), error: null });
+  res.status(201).json({ data: await mapMeeting(created.id), error: null });
 });
 
-router.patch('/:id', requireAdmin, (req, res) => {
+router.patch('/:id', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(422).json({
@@ -200,7 +200,7 @@ router.patch('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(meetingsTable)
     .where(eq(meetingsTable.id, id))
@@ -235,7 +235,7 @@ router.patch('/:id', requireAdmin, (req, res) => {
       return;
     }
     if (bookId !== null) {
-      const book = db
+      const book = await db
         .select()
         .from(booksTable)
         .where(eq(booksTable.id, bookId))
@@ -247,7 +247,7 @@ router.patch('/:id', requireAdmin, (req, res) => {
         });
         return;
       }
-      const anotherMeeting = db
+      const anotherMeeting = await db
         .select()
         .from(meetingsTable)
         .where(
@@ -269,7 +269,8 @@ router.patch('/:id', requireAdmin, (req, res) => {
       }
       updates.bookId = bookId;
       updates.status = req.body.status ?? existing.status;
-      db.update(booksTable)
+      await db
+        .update(booksTable)
         .set({ status: 'reading' })
         .where(eq(booksTable.id, bookId))
         .run();
@@ -289,11 +290,15 @@ router.patch('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  db.update(meetingsTable).set(updates).where(eq(meetingsTable.id, id)).run();
-  res.json({ data: mapMeeting(id), error: null });
+  await db
+    .update(meetingsTable)
+    .set(updates)
+    .where(eq(meetingsTable.id, id))
+    .run();
+  res.json({ data: await mapMeeting(id), error: null });
 });
 
-router.delete('/:id', requireAdmin, (req, res) => {
+router.delete('/:id', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(422).json({
@@ -303,7 +308,7 @@ router.delete('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(meetingsTable)
     .where(eq(meetingsTable.id, id))
@@ -316,14 +321,15 @@ router.delete('/:id', requireAdmin, (req, res) => {
     return;
   }
 
-  db.update(meetingsTable)
+  await db
+    .update(meetingsTable)
     .set({ status: 'cancelled' })
     .where(eq(meetingsTable.id, id))
     .run();
-  res.json({ data: mapMeeting(id), error: null });
+  res.json({ data: await mapMeeting(id), error: null });
 });
 
-router.put('/:id/rsvp', requireAuth, (req, res) => {
+router.put('/:id/rsvp', requireAuth, async (req, res) => {
   const parsedParams = meetingIdParamsSchema.safeParse(req.params);
   const parsedBody = rsvpBodySchema.safeParse(req.body);
 
@@ -341,7 +347,7 @@ router.put('/:id/rsvp', requireAuth, (req, res) => {
   const id = parsedParams.data.id;
   const { status } = parsedBody.data;
 
-  const meeting = db
+  const meeting = await db
     .select()
     .from(meetingsTable)
     .where(eq(meetingsTable.id, id))
@@ -379,7 +385,7 @@ router.put('/:id/rsvp', requireAuth, (req, res) => {
     return;
   }
 
-  const existing = db
+  const existing = await db
     .select()
     .from(rsvpsTable)
     .where(
@@ -388,7 +394,8 @@ router.put('/:id/rsvp', requireAuth, (req, res) => {
     .get();
 
   if (existing) {
-    db.update(rsvpsTable)
+    await db
+      .update(rsvpsTable)
       .set({
         status,
         updatedAt: new Date().toISOString(),
@@ -397,7 +404,8 @@ router.put('/:id/rsvp', requireAuth, (req, res) => {
       .where(eq(rsvpsTable.id, existing.id))
       .run();
   } else {
-    db.insert(rsvpsTable)
+    await db
+      .insert(rsvpsTable)
       .values({
         meetingId: id,
         userId: req.user!.id,
@@ -407,7 +415,7 @@ router.put('/:id/rsvp', requireAuth, (req, res) => {
       .run();
   }
 
-  const rsvp = db
+  const rsvp = await db
     .select()
     .from(rsvpsTable)
     .where(
@@ -418,7 +426,7 @@ router.put('/:id/rsvp', requireAuth, (req, res) => {
   res.json({ data: rsvp, error: null });
 });
 
-router.get('/:id/rsvps', requireAuth, (req, res) => {
+router.get('/:id/rsvps', requireAuth, async (req, res) => {
   const parsedParams = meetingIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -430,7 +438,7 @@ router.get('/:id/rsvps', requireAuth, (req, res) => {
 
   const id = parsedParams.data.id;
 
-  const rows = db
+  const rows = await db
     .select({
       id: rsvpsTable.id,
       meetingId: rsvpsTable.meetingId,

@@ -31,7 +31,7 @@ describe('adminRouter', () => {
   beforeEach(() => resetDatabase());
 
   it('exports the database file for admins after confirmation', async () => {
-    const [admin] = db
+    const [admin] = await db
       .insert(usersTable)
       .values([
         {
@@ -58,7 +58,9 @@ describe('adminRouter', () => {
       '/api/admin/export-db?token=',
     );
 
-    const response = await agent.get(confirmationResponse.body.data.downloadUrl);
+    const response = await agent.get(
+      confirmationResponse.body.data.downloadUrl,
+    );
     expect(response.status).toBe(200);
     expect(response.headers['content-disposition']).toContain('.db');
   });

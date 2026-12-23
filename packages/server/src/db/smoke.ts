@@ -5,7 +5,7 @@ import { usersTable } from './schema.js';
 
 const email = `smoke-${Date.now()}@example.com`;
 
-const insertResult = db
+const insertResult = await db
   .insert(usersTable)
   .values({
     email,
@@ -19,7 +19,7 @@ if (!insertResult.changes) {
   throw new Error('Failed to insert smoke test user.');
 }
 
-const selectedUser = db
+const selectedUser = await db
   .select()
   .from(usersTable)
   .where(eq(usersTable.email, email))

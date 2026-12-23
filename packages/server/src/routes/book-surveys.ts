@@ -36,8 +36,8 @@ const resolveTieSchema = z.object({
   bookId: z.coerce.number().int().positive(),
 });
 
-const mapSurvey = (surveyId: number) => {
-  const survey = db
+const mapSurvey = async (surveyId: number) => {
+  const survey = await db
     .select()
     .from(bookSurveysTable)
     .where(eq(bookSurveysTable.id, surveyId))
@@ -45,7 +45,7 @@ const mapSurvey = (surveyId: number) => {
 
   if (!survey) return null;
 
-  const options = db
+  const options = await db
     .select({
       id: bookSurveyOptionsTable.id,
       surveyId: bookSurveyOptionsTable.surveyId,
@@ -60,7 +60,7 @@ const mapSurvey = (surveyId: number) => {
     .where(eq(bookSurveyOptionsTable.surveyId, surveyId))
     .all();
 
-  const votes = db
+  const votes = await db
     .select()
     .from(bookSurveyVotesTable)
     .where(eq(bookSurveyVotesTable.surveyId, surveyId))
@@ -86,18 +86,18 @@ const mapSurvey = (surveyId: number) => {
   };
 };
 
-router.get('/', requireAuth, (_req, res) => {
-  const surveys = db
+router.get('/', requireAuth, async (_req, res) => {
+  const rows = await db
     .select()
     .from(bookSurveysTable)
     .orderBy(desc(bookSurveysTable.createdAt))
-    .all()
-    .map((survey) => mapSurvey(survey.id));
+    .all();
+  const surveys = await Promise.all(rows.map((survey) => mapSurvey(survey.id)));
 
   res.json({ data: surveys.filter(Boolean), error: null });
 });
 
-router.get('/:id', requireAuth, (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -107,7 +107,7 @@ router.get('/:id', requireAuth, (req, res) => {
     return;
   }
 
-  const survey = mapSurvey(parsedParams.data.id);
+  const survey = await mapSurvey(parsedParams.data.id);
   if (!survey) {
     res.status(404).json({
       data: null,
@@ -119,7 +119,7 @@ router.get('/:id', requireAuth, (req, res) => {
   res.json({ data: survey, error: null });
 });
 
-router.post('/', requireAdmin, (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const parsedBody = createBookSurveySchema.safeParse(req.body);
 
   if (!parsedBody.success) {
@@ -146,7 +146,7 @@ router.post('/', requireAdmin, (req, res) => {
     return;
   }
 
-  const availableBooks = db
+  const availableBooks = await db
     .select()
     .from(booksTable)
     .where(
@@ -165,7 +165,7 @@ router.post('/', requireAdmin, (req, res) => {
     return;
   }
 
-  const survey = db
+  const survey = await db
     .insert(bookSurveysTable)
     .values({
       title,
@@ -177,14 +177,15 @@ router.post('/', requireAdmin, (req, res) => {
     .returning()
     .get();
 
-  db.insert(bookSurveyOptionsTable)
+  await db
+    .insert(bookSurveyOptionsTable)
     .values(bookIds.map((bookId) => ({ surveyId: survey.id, bookId })))
     .run();
 
-  res.status(201).json({ data: mapSurvey(survey.id), error: null });
+  res.status(201).json({ data: await mapSurvey(survey.id), error: null });
 });
 
-router.post('/:id/vote', requireAuth, (req, res) => {
+router.post('/:id/vote', requireAuth, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   const parsedBody = surveyVoteSchema.safeParse(req.body);
 
@@ -202,7 +203,7 @@ router.post('/:id/vote', requireAuth, (req, res) => {
   const id = parsedParams.data.id;
   const votes = parsedBody.data.votes;
 
-  const survey = db
+  const survey = await db
     .select()
     .from(bookSurveysTable)
     .where(eq(bookSurveysTable.id, id))
@@ -255,7 +256,7 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     seenOptionIds.add(vote.optionId);
   }
 
-  const priorVote = db
+  const priorVote = await db
     .select()
     .from(bookSurveyVotesTable)
     .where(
@@ -276,12 +277,13 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     return;
   }
 
-  const optionIds = db
-    .select({ id: bookSurveyOptionsTable.id })
-    .from(bookSurveyOptionsTable)
-    .where(eq(bookSurveyOptionsTable.surveyId, id))
-    .all()
-    .map((row) => row.id);
+  const optionIds = (
+    await db
+      .select({ id: bookSurveyOptionsTable.id })
+      .from(bookSurveyOptionsTable)
+      .where(eq(bookSurveyOptionsTable.surveyId, id))
+      .all()
+  ).map((row) => row.id);
 
   const seenRanks = new Set<number>();
   for (const vote of votes) {
@@ -303,7 +305,8 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     seenRanks.add(vote.rank);
   }
 
-  db.insert(bookSurveyVotesTable)
+  await db
+    .insert(bookSurveyVotesTable)
     .values(
       votes.map((vote) => ({
         surveyId: id,
@@ -314,10 +317,10 @@ router.post('/:id/vote', requireAuth, (req, res) => {
     )
     .run();
 
-  res.status(201).json({ data: mapSurvey(id), error: null });
+  res.status(201).json({ data: await mapSurvey(id), error: null });
 });
 
-router.patch('/:id/close', requireAdmin, (req, res) => {
+router.patch('/:id/close', requireAdmin, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
     res.status(422).json({
@@ -328,7 +331,7 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
   }
 
   const id = parsedParams.data.id;
-  const survey = mapSurvey(id);
+  const survey = await mapSurvey(id);
   if (!survey) {
     res.status(404).json({
       data: null,
@@ -343,16 +346,18 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
   );
 
   if (tied.length > 1) {
-    db.update(bookSurveysTable)
+    await db
+      .update(bookSurveysTable)
       .set({ status: 'tie-break-required' })
       .where(eq(bookSurveysTable.id, id))
       .run();
 
-    res.json({ data: mapSurvey(id), error: null });
+    res.json({ data: await mapSurvey(id), error: null });
     return;
   }
 
-  db.update(bookSurveysTable)
+  await db
+    .update(bookSurveysTable)
     .set({
       status: 'closed',
       resolvedBookId: survey.options[0]?.bookId ?? null,
@@ -362,16 +367,17 @@ router.patch('/:id/close', requireAdmin, (req, res) => {
     .run();
 
   if (survey.options[0]) {
-    db.update(booksTable)
+    await db
+      .update(booksTable)
       .set({ status: 'pipeline' })
       .where(eq(booksTable.id, survey.options[0].bookId))
       .run();
   }
 
-  res.json({ data: mapSurvey(id), error: null });
+  res.json({ data: await mapSurvey(id), error: null });
 });
 
-router.patch('/:id/resolve-tie', requireAdmin, (req, res) => {
+router.patch('/:id/resolve-tie', requireAdmin, async (req, res) => {
   const parsedParams = surveyIdParamsSchema.safeParse(req.params);
   const parsedBody = resolveTieSchema.safeParse(req.body);
 
@@ -389,7 +395,7 @@ router.patch('/:id/resolve-tie', requireAdmin, (req, res) => {
   const id = parsedParams.data.id;
   const winningBookId = parsedBody.data.bookId;
 
-  const survey = mapSurvey(id);
+  const survey = await mapSurvey(id);
   if (!survey) {
     res.status(404).json({
       data: null,
@@ -413,7 +419,8 @@ router.patch('/:id/resolve-tie', requireAdmin, (req, res) => {
     return;
   }
 
-  db.update(bookSurveysTable)
+  await db
+    .update(bookSurveysTable)
     .set({
       status: 'closed',
       resolvedBookId: winningBookId,
@@ -422,12 +429,13 @@ router.patch('/:id/resolve-tie', requireAdmin, (req, res) => {
     .where(eq(bookSurveysTable.id, id))
     .run();
 
-  db.update(booksTable)
+  await db
+    .update(booksTable)
     .set({ status: 'pipeline' })
     .where(eq(booksTable.id, winningBookId))
     .run();
 
-  res.json({ data: mapSurvey(id), error: null });
+  res.json({ data: await mapSurvey(id), error: null });
 });
 
 export const bookSurveysRouter = router;

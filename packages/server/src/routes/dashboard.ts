@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, notInArray } from 'drizzle-orm';
 import { Router } from 'express';
 
 import { db } from '../db/client.js';
@@ -12,10 +12,10 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
-router.get('/', requireAuth, (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
 
-  const currentBook = db
+  const currentBook = await db
     .select({
       id: meetingsTable.id,
       date: meetingsTable.date,
@@ -30,7 +30,7 @@ router.get('/', requireAuth, (req, res) => {
     .orderBy(asc(meetingsTable.date), asc(meetingsTable.time))
     .get();
 
-  const nextMeeting = db
+  const nextMeeting = await db
     .select()
     .from(meetingsTable)
     .where(
@@ -40,7 +40,7 @@ router.get('/', requireAuth, (req, res) => {
     .get();
 
   const myRsvp = nextMeeting
-    ? db
+    ? await db
         .select()
         .from(rsvpsTable)
         .where(
@@ -52,14 +52,22 @@ router.get('/', requireAuth, (req, res) => {
         .get()
     : null;
 
-  const openSurveys = db
+  const openSurveys = await db
     .select()
     .from(bookSurveysTable)
     .where(eq(bookSurveysTable.status, 'open'))
     .orderBy(desc(bookSurveysTable.createdAt))
     .all();
 
-  const pendingRsvps = db
+  const answeredMeetingIds = (
+    await db
+      .select({ meetingId: rsvpsTable.meetingId })
+      .from(rsvpsTable)
+      .where(eq(rsvpsTable.userId, req.user!.id))
+      .all()
+  ).map((row) => row.meetingId);
+
+  const pendingRsvps = await db
     .select({
       id: meetingsTable.id,
       date: meetingsTable.date,
@@ -73,37 +81,32 @@ router.get('/', requireAuth, (req, res) => {
     })
     .from(meetingsTable)
     .where(
-      and(eq(meetingsTable.status, 'scheduled'), gt(meetingsTable.date, today)),
+      and(
+        eq(meetingsTable.status, 'scheduled'),
+        gt(meetingsTable.date, today),
+        notInArray(meetingsTable.id, answeredMeetingIds),
+      ),
     )
     .orderBy(asc(meetingsTable.date))
-    .all()
-    .filter(
-      (meeting) =>
-        !db
-          .select()
-          .from(rsvpsTable)
-          .where(
-            and(
-              eq(rsvpsTable.meetingId, meeting.id),
-              eq(rsvpsTable.userId, req.user!.id),
-            ),
-          )
-          .get(),
-    );
+    .all();
 
   const adminSummary =
     req.user!.role === 'admin'
       ? {
           users:
-            db
-              .select({ value: count(usersTable.id) })
-              .from(usersTable)
-              .get()?.value ?? 0,
+            (
+              await db
+                .select({ value: count(usersTable.id) })
+                .from(usersTable)
+                .get()
+            )?.value ?? 0,
           meetings:
-            db
-              .select({ value: count(meetingsTable.id) })
-              .from(meetingsTable)
-              .get()?.value ?? 0,
+            (
+              await db
+                .select({ value: count(meetingsTable.id) })
+                .from(meetingsTable)
+                .get()
+            )?.value ?? 0,
           openSurveys: openSurveys.length,
         }
       : null;

@@ -10,8 +10,8 @@ import { resetDatabase } from './db/test-cleanup.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 
 describe('createApp', () => {
-  beforeEach(() => {
-    resetDatabase();
+  beforeEach(async () => {
+    await resetDatabase();
   });
 
   it('returns a healthy response from /api/health', async () => {
@@ -61,7 +61,8 @@ describe('createApp', () => {
   });
 
   it('creates a session through /auth/login for an active user with a password', async () => {
-    db.insert(usersTable)
+    await db
+      .insert(usersTable)
       .values({
         email: 'member@example.com',
         name: 'Member',
@@ -103,7 +104,8 @@ describe('createApp', () => {
   it('rejects invalid credentials and blocked accounts from /auth/login', async () => {
     const passwordHash = await hashPassword('hunter22!');
 
-    db.insert(usersTable)
+    await db
+      .insert(usersTable)
       .values([
         {
           email: 'member@example.com',
@@ -164,7 +166,8 @@ describe('createApp', () => {
   });
 
   it('rejects state-changing requests without a CSRF token', async () => {
-    db.insert(usersTable)
+    await db
+      .insert(usersTable)
       .values({
         email: 'member@example.com',
         name: 'Member',
