@@ -9,6 +9,7 @@ export default [
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
+      '**/.vercel/**',
     ],
   },
   js.configs.recommended,
@@ -23,6 +24,25 @@ export default [
     },
     rules: {
       'no-console': 'off',
+    },
+  },
+  {
+    // Vercel compiles the shared package to .js but its exports point to .ts,
+    // so importing a value from it crashes the deployed function.
+    files: ['api/**/*.ts', 'packages/server/src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@book-club/shared',
+              allowTypeImports: true,
+              message: 'Import only types from the shared package here.',
+            },
+          ],
+        },
+      ],
     },
   },
 ];

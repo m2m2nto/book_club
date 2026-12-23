@@ -20,9 +20,9 @@ Plan and task list are both in this file. `tasks/plan.md` and `tasks/todo.md` be
 ## Phase A: Prove hosting
 
 - [ ] **Task 1: Minimal deployment** (S) **Needs Danilo: Vercel project**
-  - Done when: a deployment serves the client, `/api/health` answers from an Express function that imports the shared package, and reloading `/books` returns the client. No database and no secrets.
+  - Done when: a deployment serves the client, `/api/health` answers from an Express function that imports server code, and reloading `/books` returns the client. No database and no secrets.
   - Verify: request all three addresses on the deployed URL.
-  - Files: `vercel.json`, `api/index.ts`
+  - Files: `vercel.json`, `api/index.ts`, `eslint.config.mjs`, `.npmrc`, `package-lock.json`
   - Depends on: none
 
 **Checkpoint A:** the layout works. If it doesn't, change the hosting part of the spec before going on.
@@ -56,7 +56,7 @@ Tasks 2 to 5 add `await` to the code and its tests, with no change in behavior.
   - Done when: the app, migrations and tests use the new driver on local files, `better-sqlite3` is removed, and the two promise lint rules report no errors. `resetDatabase()` refuses every remote address.
   - Tests: the reset guard, with a remote address whose name ends in `test.db`.
   - Verify: also open a copy of the local development database and sign in.
-  - Files: `db/client.ts`, `db/migrate.ts`, `db/test-global-setup.ts`, `db/test-cleanup.ts`, `eslint.config.js`, `package.json`
+  - Files: `db/client.ts`, `db/migrate.ts`, `db/test-global-setup.ts`, `db/test-cleanup.ts`, `eslint.config.mjs`, `package.json`
   - Depends on: Tasks 2 to 6
 - [ ] **Task 8: Safe links and votes** (M)
   - Done when: a link works once even if used twice at the same moment, and a failed vote leaves nothing behind.
