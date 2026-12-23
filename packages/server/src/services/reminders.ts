@@ -9,6 +9,7 @@ import {
   usersTable,
 } from '../db/schema.js';
 import {
+  isEmailConfigured,
   renderOneDayFollowUp,
   renderRsvpRequest,
   renderSevenDayReminder,
@@ -53,6 +54,17 @@ const recordDelivery = (
   type: 'seven-day' | 'one-day',
 ) => {
   db.insert(reminderDeliveriesTable).values({ meetingId, userId, type }).run();
+};
+
+// One failed email must not stop the rest of the batch.
+const trySendEmail = async (email: Parameters<typeof sendEmail>[0]) => {
+  try {
+    await sendEmail(email);
+    return true;
+  } catch (error) {
+    console.error('[reminders] Failed to send email', error);
+    return false;
+  }
 };
 
 export const sendReminderBatchForDate = async (date: string) => {
@@ -111,12 +123,12 @@ export const sendReminderBatchForDate = async (date: string) => {
         location: meeting.location,
         meetingId: meeting.id,
       });
-      await sendEmail({
+      const sent = await trySendEmail({
         to: recipient.email,
         subject: reminder.subject,
         text: `${reminder.text}\n\n${rsvpRequest.text}`,
       });
-      recordDelivery(meeting.id, recipient.id, 'seven-day');
+      if (sent) recordDelivery(meeting.id, recipient.id, 'seven-day');
     }
   }
 
@@ -158,17 +170,22 @@ export const sendReminderBatchForDate = async (date: string) => {
         location: meeting.location,
         meetingId: meeting.id,
       });
-      await sendEmail({
+      const sent = await trySendEmail({
         to: recipient.email,
         subject: reminder.subject,
         text: reminder.text,
       });
-      recordDelivery(meeting.id, recipient.id, 'one-day');
+      if (sent) recordDelivery(meeting.id, recipient.id, 'one-day');
     }
   }
 };
 
 export const runReminderJob = async () => {
+  if (!isEmailConfigured()) {
+    console.warn('[reminders] Skipped: SMTP is not configured.');
+    return;
+  }
+
   await sendReminderBatchForDate(getLuxembourgDateString(new Date()));
 };
 
@@ -176,7 +193,9 @@ export const startReminderScheduler = () => {
   cron.schedule(
     '0 8 * * *',
     () => {
-      void runReminderJob();
+      runReminderJob().catch((error) => {
+        console.error('[reminders] Job failed', error);
+      });
     },
     {
       timezone: 'Europe/Luxembourg',

@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAuthToken } from '../auth/reset-tokens.js';
 import { verifyPassword } from '../auth/password-auth.js';
@@ -8,6 +8,7 @@ import { createApp } from '../app.js';
 import { db } from '../db/client.js';
 import { authTokensTable, usersTable } from '../db/schema.js';
 import { resetDatabase } from '../db/test-cleanup.js';
+import { env } from '../env.js';
 
 const loginAsAdmin = async (agent: ReturnType<typeof request.agent>) => {
   await agent.get('/auth/test-login?email=admin@example.com');
@@ -18,6 +19,44 @@ const loginAsAdmin = async (agent: ReturnType<typeof request.agent>) => {
 describe('password reset and invite flows', () => {
   beforeEach(() => {
     resetDatabase();
+  });
+
+  afterEach(() => {
+    env.nodeEnv = 'test';
+    vi.restoreAllMocks();
+  });
+
+  it('works in production without SMTP', async () => {
+    const users = db
+      .insert(usersTable)
+      .values([
+        { email: 'admin@example.com', name: 'Admin', role: 'admin' },
+        { email: 'member@example.com', name: 'Member', role: 'user' },
+      ])
+      .returning()
+      .all();
+    const agent = request.agent(createApp());
+    const csrfToken = await loginAsAdmin(agent);
+
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    env.nodeEnv = 'production';
+    const smtpHost = env.smtpHost;
+    env.smtpHost = undefined;
+
+    const invite = await agent
+      .post(`/api/users/${users[1]!.id}/send-invite`)
+      .set('x-csrf-token', csrfToken)
+      .send({});
+    const forgot = await agent
+      .post('/auth/forgot-password')
+      .set('x-csrf-token', csrfToken)
+      .send({ email: 'member@example.com' });
+    env.smtpHost = smtpHost;
+
+    expect(invite.status).toBe(200);
+    expect(invite.body.data.deliveryMode).toBe('manual');
+    expect(invite.body.data.resetUrl).toMatch(/reset-password\?token=/);
+    expect(forgot.status).toBe(200);
   });
 
   it('allows an admin to send an invite link', async () => {

@@ -22,7 +22,7 @@ type AdminUser = {
 type AuthLinkResponse = {
   success: boolean;
   expiresAt: string;
-  deliveryMode: 'smtp' | 'dev-log';
+  deliveryMode: 'smtp' | 'dev-log' | 'manual';
   resetUrl: string | null;
 };
 
@@ -37,6 +37,8 @@ export const AdminUsersPage = () => {
     name: '',
     role: 'user' as 'admin' | 'user',
   });
+
+  const [authLink, setAuthLink] = useState<string | null>(null);
 
   const usersQuery = useQuery({
     queryKey: usersQueryKey,
@@ -98,11 +100,12 @@ export const AdminUsersPage = () => {
         method: 'POST',
       }),
     onSuccess: async (result) => {
+      setAuthLink(result.resetUrl);
       showToast({
-        title: 'Invite link sent.',
-        description:
-          result.resetUrl ??
-          'The user can now open the link from their email to set a password.',
+        title: result.resetUrl ? 'Invite link ready.' : 'Invite link sent.',
+        description: result.resetUrl
+          ? 'Copy the link shown above the user list and share it.'
+          : 'The user can now open the link from their email to set a password.',
         variant: 'success',
       });
       await refreshUsers();
@@ -115,11 +118,14 @@ export const AdminUsersPage = () => {
         method: 'POST',
       }),
     onSuccess: async (result) => {
+      setAuthLink(result.resetUrl);
       showToast({
-        title: 'Password reset sent.',
-        description:
-          result.resetUrl ??
-          'The user can now open the reset link from their email.',
+        title: result.resetUrl
+          ? 'Password reset link ready.'
+          : 'Password reset sent.',
+        description: result.resetUrl
+          ? 'Copy the link shown above the user list and share it.'
+          : 'The user can now open the reset link from their email.',
         variant: 'success',
       });
       await refreshUsers();
@@ -266,6 +272,18 @@ export const AdminUsersPage = () => {
               Refresh
             </button>
           </div>
+
+          {authLink ? (
+            <div className="surface-tint mb-5 px-4 py-4 text-sm" role="status">
+              <p className="text-[color:var(--color-text-secondary)]">
+                Share this link privately. It works once and expires in 24
+                hours.
+              </p>
+              <p className="mt-2 select-all break-all font-medium text-[color:var(--color-text-primary)]">
+                {authLink}
+              </p>
+            </div>
+          ) : null}
 
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm text-[color:var(--color-text-secondary)]">

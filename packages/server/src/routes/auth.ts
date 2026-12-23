@@ -135,14 +135,19 @@ router.post('/forgot-password', async (req, res, next) => {
       });
       const resetUrl = buildResetPasswordUrl(token.rawToken);
 
-      await sendEmail({
-        to: user.email,
-        ...renderPasswordResetEmail({
-          name: user.name,
-          resetUrl,
-          expiresAt: token.expiresAt,
-        }),
-      });
+      try {
+        await sendEmail({
+          to: user.email,
+          ...renderPasswordResetEmail({
+            name: user.name,
+            resetUrl,
+            expiresAt: token.expiresAt,
+          }),
+        });
+      } catch (error) {
+        // An error response here would reveal that the account exists.
+        console.error('[auth] Failed to send password reset email', error);
+      }
     }
 
     res.status(200).json({

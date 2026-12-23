@@ -76,6 +76,34 @@ describe('reminder scheduling', () => {
     sendSpy.mockRestore();
   });
 
+  it('keeps going when an email fails and only records sent ones', async () => {
+    db.insert(usersTable)
+      .values([
+        { email: 'one@example.com', name: 'One' },
+        { email: 'two@example.com', name: 'Two' },
+      ])
+      .run();
+    db.insert(meetingsTable)
+      .values({ date: '2099-12-08', time: '19:00', location: 'Library' })
+      .run();
+
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const sendSpy = vi
+      .spyOn(emailService, 'sendEmail')
+      .mockRejectedValueOnce(new Error('SMTP down'))
+      .mockResolvedValue({ delivered: true, mode: 'smtp' });
+
+    await sendReminderBatchForDate('2099-12-01');
+
+    expect(sendSpy).toHaveBeenCalledTimes(2);
+    expect(db.select().from(reminderDeliveriesTable).all()).toHaveLength(1);
+
+    sendSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
   it('sends 1-day follow-up only to members without RSVP', async () => {
     const users = db
       .insert(usersTable)

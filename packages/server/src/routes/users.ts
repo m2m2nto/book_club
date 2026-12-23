@@ -8,8 +8,10 @@ import {
 } from '../auth/reset-tokens.js';
 import { db } from '../db/client.js';
 import { usersTable } from '../db/schema.js';
+import { env } from '../env.js';
 import { requireAdmin } from '../middleware/auth.js';
 import {
+  isEmailConfigured,
   renderInviteEmail,
   renderPasswordResetEmail,
   sendEmail,
@@ -139,10 +141,16 @@ const sendAuthLinkResponse = async ({
           expiresAt: token.expiresAt,
         });
 
-  await sendEmail({
-    to: user.email,
-    ...template,
-  });
+  // Without SMTP the admin gets the link back and shares it by hand.
+  const emailConfigured = isEmailConfigured();
+  if (emailConfigured) {
+    await sendEmail({
+      to: user.email,
+      ...template,
+    });
+  }
+
+  const isProduction = env.nodeEnv === 'production';
 
   return {
     status: 200 as const,
@@ -150,8 +158,12 @@ const sendAuthLinkResponse = async ({
       data: {
         success: true,
         expiresAt: token.expiresAt,
-        deliveryMode: process.env.NODE_ENV === 'production' ? 'smtp' : 'dev-log',
-        resetUrl: process.env.NODE_ENV === 'production' ? null : resetUrl,
+        deliveryMode: !emailConfigured
+          ? 'manual'
+          : isProduction
+            ? 'smtp'
+            : 'dev-log',
+        resetUrl: isProduction && emailConfigured ? null : resetUrl,
       },
       error: null,
     },

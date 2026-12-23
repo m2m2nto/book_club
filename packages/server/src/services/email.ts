@@ -113,6 +113,16 @@ export const renderPasswordResetEmail = ({
   ].join('\n'),
 });
 
+export const isEmailConfigured = () =>
+  env.nodeEnv !== 'production' ||
+  Boolean(
+    env.smtpHost &&
+      env.smtpPort &&
+      env.smtpUser &&
+      env.smtpPass &&
+      env.smtpFrom,
+  );
+
 const createTransporter = () => {
   if (!env.smtpHost || !env.smtpPort || !env.smtpUser || !env.smtpPass) {
     return null;
