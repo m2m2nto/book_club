@@ -1,23 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { createClient } from '@libsql/client';
+import { drizzle } from 'drizzle-orm/libsql';
+import { migrate } from 'drizzle-orm/libsql/migrator';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const testDatabasePath = path.resolve(__dirname, '../../data/test.db');
 
-export default () => {
+export default async () => {
   fs.mkdirSync(path.dirname(testDatabasePath), { recursive: true });
   for (const suffix of ['', '-wal', '-shm', '-journal']) {
     fs.rmSync(`${testDatabasePath}${suffix}`, { force: true });
   }
 
-  const sqlite = new Database(testDatabasePath);
-  migrate(drizzle(sqlite), {
+  const client = createClient({ url: pathToFileURL(testDatabasePath).href });
+  await migrate(drizzle(client), {
     migrationsFolder: path.resolve(__dirname, './migrations'),
   });
-  sqlite.close();
+  client.close();
 };

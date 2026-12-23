@@ -13,6 +13,8 @@ passport.serializeUser((user, done) => {
   done(null, user.id);
 });
 
+// Every path below ends in done(), so the returned promise can't be missed.
+// eslint-disable-next-line @typescript-eslint/no-misused-promises
 passport.deserializeUser(async (id: number, done) => {
   try {
     const user = await db

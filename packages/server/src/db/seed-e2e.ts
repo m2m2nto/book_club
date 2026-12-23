@@ -1,6 +1,6 @@
 import { hashPassword } from '../auth/password-auth.js';
 import { resetDatabase } from './test-cleanup.js';
-import { db, sqlite } from './client.js';
+import { client, db } from './client.js';
 import { booksTable, usersTable } from './schema.js';
 
 const run = async () => {
@@ -59,7 +59,7 @@ const run = async () => {
 };
 
 run()
-  .finally(() => sqlite.close())
+  .finally(() => client.close())
   .catch((error) => {
     console.error(error);
     process.exitCode = 1;

@@ -47,29 +47,29 @@ Tasks 2 to 5 add `await` to the code and its tests, with no change in behavior.
   - Done when: as Task 2.
   - Files: `routes/users.ts`, `services/reminders.ts`, `db/seed.ts`, `db/seed-e2e.ts`, `db/smoke.ts`, `db/test-cleanup.ts`, and their tests
   - Depends on: Task 1
-- [ ] **Task 6: Sessions through Drizzle** (S)
+- [x] **Task 6: Sessions through Drizzle** (S)
   - Done when: the sessions table comes from a migration that also works on a database that already has it. Expired sessions are deleted at sign-in. Sign-in lasts 30 days.
   - Tests: expired session refused; expired rows removed at sign-in; cookie lasts 30 days.
   - Files: `auth/session.ts`, `auth/sqlite-session-store.ts`, `db/schema.ts`, new migration
   - Depends on: Task 2
-- [ ] **Task 7: Change to `@libsql/client`** (M)
+- [x] **Task 7: Change to `@libsql/client`** (M)
   - Done when: the app, migrations and tests use the new driver on local files, `better-sqlite3` is removed, and the two promise lint rules report no errors. `resetDatabase()` refuses every remote address.
   - Tests: the reset guard, with a remote address whose name ends in `test.db`.
   - Verify: also open a copy of the local development database and sign in.
   - Files: `db/client.ts`, `db/migrate.ts`, `db/test-global-setup.ts`, `db/test-cleanup.ts`, `eslint.config.mjs`, `package.json`
   - Depends on: Tasks 2 to 6
-- [ ] **Task 8: Safe links and votes** (M)
+- [x] **Task 8: Safe links and votes** (M)
   - Done when: a link works once even if used twice at the same moment, and a failed vote leaves nothing behind.
   - Tests: two simultaneous uses of one link; a vote that fails halfway.
   - Files: `auth/reset-tokens.ts`, `routes/auth.ts`, `routes/book-surveys.ts`, `routes/date-surveys.ts`
   - Depends on: Task 7
-- [ ] **Task 9: Safe meetings, survey closing and book deletion** (M)
+- [x] **Task 9: Safe meetings, survey closing and book deletion** (M)
   - Done when: each of these fully succeeds or changes nothing.
   - Tests: a forced failure in each one.
   - Files: `routes/meetings.ts`, `routes/book-surveys.ts`, `routes/date-surveys.ts`, `routes/books.ts`
   - Depends on: Task 7
 
-**Checkpoint B:** the whole app works locally on the new driver, and e2e passes.
+**Checkpoint B:** passed 2026-12-23.
 
 ## Phase C: Ready for members
 
@@ -89,7 +89,7 @@ Tasks 2 to 5 add `await` to the code and its tests, with no change in behavior.
   - Done when: invites last 7 days, resets 24 hours, and any text that mentions the time matches.
   - Tests: both lifetimes.
   - Files: `auth/reset-tokens.ts`, `services/email.ts`, `admin-users-page.tsx`
-- [ ] **Task 14: Database export** (M)
+- [x] **Task 14: Database export** (M)
   - Done when: the download is a working SQLite file, built on request, without sessions or tokens.
   - Tests: open the file, compare row counts, confirm those two tables are empty.
   - Files: `routes/admin.ts`, new `services/export.ts`, `admin.test.ts`

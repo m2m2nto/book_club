@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { hashPassword } from '../auth/password-auth.js';
 import { env } from '../env.js';
-import { db, sqlite } from './client.js';
+import { client, db } from './client.js';
 import { usersTable } from './schema.js';
 
 const run = async () => {
@@ -62,7 +62,7 @@ const run = async () => {
 
 run()
   .finally(() => {
-    sqlite.close();
+    client.close();
   })
   .catch((error) => {
     console.error(error);

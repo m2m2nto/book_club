@@ -1,19 +1,16 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { migrate } from 'drizzle-orm/libsql/migrator';
 
-import { db, databaseFilePath, sqlite } from './client.js';
+import { client, databaseLocation, db } from './client.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const migrationsFolder = path.resolve(__dirname, './migrations');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-fs.mkdirSync(path.dirname(databaseFilePath), { recursive: true });
+await migrate(db, {
+  migrationsFolder: path.resolve(__dirname, './migrations'),
+});
 
-migrate(db, { migrationsFolder });
+console.log(`Applied migrations to ${databaseLocation}`);
 
-console.log(`Applied migrations to ${databaseFilePath}`);
-
-sqlite.close();
+client.close();

@@ -173,21 +173,22 @@ router.post('/', requireAdmin, async (req, res) => {
     }
   }
 
-  const created = await db
-    .insert(meetingsTable)
-    .values({ date, time, location, bookId, status: 'scheduled' })
-    .returning()
-    .get();
+  const [[created]] = await db.batch([
+    db
+      .insert(meetingsTable)
+      .values({ date, time, location, bookId, status: 'scheduled' })
+      .returning({ id: meetingsTable.id }),
+    ...(bookId === null
+      ? []
+      : [
+          db
+            .update(booksTable)
+            .set({ status: 'reading' })
+            .where(eq(booksTable.id, bookId)),
+        ]),
+  ]);
 
-  if (bookId !== null) {
-    await db
-      .update(booksTable)
-      .set({ status: 'reading' })
-      .where(eq(booksTable.id, bookId))
-      .run();
-  }
-
-  res.status(201).json({ data: await mapMeeting(created.id), error: null });
+  res.status(201).json({ data: await mapMeeting(created!.id), error: null });
 });
 
 router.patch('/:id', requireAdmin, async (req, res) => {
@@ -214,6 +215,7 @@ router.patch('/:id', requireAdmin, async (req, res) => {
   }
 
   const updates: Record<string, unknown> = {};
+  let linkedBookId: number | null = null;
   if (typeof req.body.date === 'string') updates.date = req.body.date;
   if (typeof req.body.time === 'string') updates.time = req.body.time;
   if (typeof req.body.location === 'string' && req.body.location.trim())
@@ -269,11 +271,7 @@ router.patch('/:id', requireAdmin, async (req, res) => {
       }
       updates.bookId = bookId;
       updates.status = req.body.status ?? existing.status;
-      await db
-        .update(booksTable)
-        .set({ status: 'reading' })
-        .where(eq(booksTable.id, bookId))
-        .run();
+      linkedBookId = bookId;
     } else {
       updates.bookId = null;
     }
@@ -290,11 +288,17 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     return;
   }
 
-  await db
-    .update(meetingsTable)
-    .set(updates)
-    .where(eq(meetingsTable.id, id))
-    .run();
+  await db.batch([
+    db.update(meetingsTable).set(updates).where(eq(meetingsTable.id, id)),
+    ...(linkedBookId === null
+      ? []
+      : [
+          db
+            .update(booksTable)
+            .set({ status: 'reading' })
+            .where(eq(booksTable.id, linkedBookId)),
+        ]),
+  ]);
   res.json({ data: await mapMeeting(id), error: null });
 });
 
@@ -385,42 +389,15 @@ router.put('/:id/rsvp', requireAuth, async (req, res) => {
     return;
   }
 
-  const existing = await db
-    .select()
-    .from(rsvpsTable)
-    .where(
-      and(eq(rsvpsTable.meetingId, id), eq(rsvpsTable.userId, req.user!.id)),
-    )
-    .get();
-
-  if (existing) {
-    await db
-      .update(rsvpsTable)
-      .set({
-        status,
-        updatedAt: new Date().toISOString(),
-        respondedAt: new Date().toISOString(),
-      })
-      .where(eq(rsvpsTable.id, existing.id))
-      .run();
-  } else {
-    await db
-      .insert(rsvpsTable)
-      .values({
-        meetingId: id,
-        userId: req.user!.id,
-        status,
-        respondedAt: new Date().toISOString(),
-      })
-      .run();
-  }
-
+  const now = new Date().toISOString();
   const rsvp = await db
-    .select()
-    .from(rsvpsTable)
-    .where(
-      and(eq(rsvpsTable.meetingId, id), eq(rsvpsTable.userId, req.user!.id)),
-    )
+    .insert(rsvpsTable)
+    .values({ meetingId: id, userId: req.user!.id, status, respondedAt: now })
+    .onConflictDoUpdate({
+      target: [rsvpsTable.meetingId, rsvpsTable.userId],
+      set: { status, respondedAt: now, updatedAt: now },
+    })
+    .returning()
     .get();
 
   res.json({ data: rsvp, error: null });

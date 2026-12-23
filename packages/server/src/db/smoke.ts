@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import { db, databaseFilePath, sqlite } from './client.js';
+import { db, databaseLocation, client } from './client.js';
 import { usersTable } from './schema.js';
 
 const email = `smoke-${Date.now()}@example.com`;
@@ -15,7 +15,7 @@ const insertResult = await db
   })
   .run();
 
-if (!insertResult.changes) {
+if (!insertResult.rowsAffected) {
   throw new Error('Failed to insert smoke test user.');
 }
 
@@ -30,7 +30,7 @@ if (!selectedUser) {
 }
 
 console.log(
-  `Inserted and selected user ${selectedUser.email} in ${databaseFilePath}`,
+  `Inserted and selected user ${selectedUser.email} in ${databaseLocation}`,
 );
 
-sqlite.close();
+client.close();

@@ -5,10 +5,9 @@ import { z } from 'zod';
 
 import {
   buildResetPasswordUrl,
-  consumeAuthToken,
   createAuthToken,
   getActiveAuthToken,
-  revokeActiveAuthTokensForUser,
+  setPasswordWithToken,
 } from '../auth/reset-tokens.js';
 import {
   getLoginUserByEmail,
@@ -16,6 +15,7 @@ import {
   toAuthenticatedUser,
   verifyPassword,
 } from '../auth/password-auth.js';
+import { deleteExpiredSessions } from '../auth/session-store.js';
 import { db } from '../db/client.js';
 import { usersTable } from '../db/schema.js';
 import { env } from '../env.js';
@@ -89,6 +89,8 @@ router.post('/login', async (req, res, next) => {
       sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
       return;
     }
+
+    await deleteExpiredSessions();
 
     req.login(toAuthenticatedUser(user), (error) => {
       if (error) {
@@ -198,22 +200,21 @@ router.post('/reset-password', async (req, res, next) => {
     }
 
     const passwordHash = await hashPassword(parsedBody.data.password);
-    const now = new Date().toISOString();
-
-    await db
-      .update(usersTable)
-      .set({
-        passwordHash,
-        passwordSetAt: now,
-      })
-      .where(eq(usersTable.id, token.userId))
-      .run();
-
-    await consumeAuthToken(token.id);
-    await revokeActiveAuthTokensForUser({
+    const passwordSet = await setPasswordWithToken({
+      tokenId: token.id,
       userId: token.userId,
-      types: ['invite', 'password-reset'],
+      passwordHash,
     });
+
+    if (!passwordSet) {
+      sendError(
+        res,
+        400,
+        'RESET_TOKEN_INVALID',
+        'Reset link is invalid or expired.',
+      );
+      return;
+    }
 
     res.status(200).json({
       data: { success: true },

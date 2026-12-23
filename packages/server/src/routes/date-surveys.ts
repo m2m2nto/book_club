@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -144,31 +144,28 @@ router.post('/', requireAdmin, async (req, res) => {
     }
   }
 
-  const survey = await db
-    .insert(dateSurveysTable)
-    .values({
-      title,
-      closesAt,
-      createdByUserId: req.user!.id,
-      status: 'open',
-      time,
-      location,
-      bookId,
-    })
-    .returning()
-    .get();
-
-  await db
-    .insert(dateSurveyOptionsTable)
-    .values(
+  const [[survey]] = await db.batch([
+    db
+      .insert(dateSurveysTable)
+      .values({
+        title,
+        closesAt,
+        createdByUserId: req.user!.id,
+        status: 'open',
+        time,
+        location,
+        bookId,
+      })
+      .returning({ id: dateSurveysTable.id }),
+    db.insert(dateSurveyOptionsTable).values(
       dates.map((proposedDate) => ({
-        dateSurveyId: survey.id,
+        dateSurveyId: sql`(select max(id) from ${dateSurveysTable})`,
         proposedDate,
       })),
-    )
-    .run();
+    ),
+  ]);
 
-  res.status(201).json({ data: await mapDateSurvey(survey.id), error: null });
+  res.status(201).json({ data: await mapDateSurvey(survey!.id), error: null });
 });
 
 router.post('/:id/vote', requireAuth, async (req, res) => {
@@ -246,26 +243,23 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
     return;
   }
 
-  await db
-    .delete(dateSurveyVotesTable)
-    .where(
-      and(
-        eq(dateSurveyVotesTable.dateSurveyId, id),
-        eq(dateSurveyVotesTable.userId, req.user!.id),
+  await db.batch([
+    db
+      .delete(dateSurveyVotesTable)
+      .where(
+        and(
+          eq(dateSurveyVotesTable.dateSurveyId, id),
+          eq(dateSurveyVotesTable.userId, req.user!.id),
+        ),
       ),
-    )
-    .run();
-
-  await db
-    .insert(dateSurveyVotesTable)
-    .values(
+    db.insert(dateSurveyVotesTable).values(
       optionIds.map((optionId) => ({
         dateSurveyId: id,
         dateSurveyOptionId: optionId,
         userId: req.user!.id,
       })),
-    )
-    .run();
+    ),
+  ]);
 
   res.status(201).json({ data: await mapDateSurvey(id), error: null });
 });
@@ -297,6 +291,14 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     return;
   }
 
+  if (survey.status !== 'open') {
+    res.status(422).json({
+      data: null,
+      error: { code: 'SURVEY_CLOSED', message: 'This survey is closed.' },
+    });
+    return;
+  }
+
   const selectedOption = survey.options.find(
     (option) => option.id === selectedOptionId,
   );
@@ -311,35 +313,49 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     return;
   }
 
-  const meeting = await db
-    .insert(meetingsTable)
-    .values({
+  if (survey.bookId !== null) {
+    const existingMeeting = await db
+      .select({ id: meetingsTable.id })
+      .from(meetingsTable)
+      .where(eq(meetingsTable.bookId, survey.bookId))
+      .get();
+    if (existingMeeting) {
+      res.status(422).json({
+        data: null,
+        error: {
+          code: 'BOOK_ALREADY_SCHEDULED',
+          message: 'This book is already associated with a meeting.',
+        },
+      });
+      return;
+    }
+  }
+
+  await db.batch([
+    db.insert(meetingsTable).values({
       date: selectedOption.proposedDate,
       time: survey.time,
       location: survey.location,
       bookId: survey.bookId,
       status: 'scheduled',
-    })
-    .returning()
-    .get();
-
-  if (survey.bookId !== null) {
-    await db
-      .update(booksTable)
-      .set({ status: 'reading' })
-      .where(eq(booksTable.id, survey.bookId))
-      .run();
-  }
-
-  await db
-    .update(dateSurveysTable)
-    .set({
-      status: 'closed',
-      meetingId: meeting.id,
-      confirmedOptionId: selectedOptionId,
-    })
-    .where(eq(dateSurveysTable.id, id))
-    .run();
+    }),
+    db
+      .update(dateSurveysTable)
+      .set({
+        status: 'closed',
+        meetingId: sql`(select max(id) from ${meetingsTable})`,
+        confirmedOptionId: selectedOptionId,
+      })
+      .where(eq(dateSurveysTable.id, id)),
+    ...(survey.bookId === null
+      ? []
+      : [
+          db
+            .update(booksTable)
+            .set({ status: 'reading' })
+            .where(eq(booksTable.id, survey.bookId)),
+        ]),
+  ]);
 
   res.json({ data: await mapDateSurvey(id), error: null });
 });

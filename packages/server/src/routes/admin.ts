@@ -1,12 +1,10 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 
-import { databaseFilePath } from '../db/client.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { createDatabaseExport } from '../services/export.js';
 
 const router = Router();
 const EXPORT_CONFIRMATION_TTL_MS = 60_000;
@@ -59,7 +57,7 @@ router.post('/export-db/confirm', requireAdmin, (req, res) => {
   });
 });
 
-router.get('/export-db', requireAdmin, (req, res) => {
+router.get('/export-db', requireAdmin, async (req, res) => {
   const token = typeof req.query.token === 'string' ? req.query.token : '';
   const confirmation = req.session.adminDbExportConfirmation;
 
@@ -83,18 +81,11 @@ router.get('/export-db', requireAdmin, (req, res) => {
   delete req.session.adminDbExportConfirmation;
   logAdminExportEvent('download', req);
 
-  if (!fs.existsSync(databaseFilePath)) {
-    res.status(404).json({
-      data: null,
-      error: { code: 'NOT_FOUND', message: 'Database file not found.' },
-    });
-    return;
-  }
-
+  const file = await createDatabaseExport();
   const filename = `book-club-${new Date().toISOString().slice(0, 10)}.db`;
   res.setHeader('Content-Type', 'application/octet-stream');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-  res.sendFile(path.resolve(databaseFilePath));
+  res.send(file);
 });
 
 export const adminRouter = router;

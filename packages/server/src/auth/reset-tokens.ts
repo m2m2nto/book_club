@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, eq, exists, gt, isNull } from 'drizzle-orm';
 
 import { db } from '../db/client.js';
 import { env } from '../env.js';
@@ -26,27 +26,24 @@ export const createAuthToken = async ({
   const tokenHash = hashRawToken(rawToken);
   const expiresAt = new Date(Date.now() + AUTH_TOKEN_TTL_MS).toISOString();
 
-  await db
-    .delete(authTokensTable)
-    .where(
-      and(
-        eq(authTokensTable.userId, userId),
-        eq(authTokensTable.type, type),
-        isNull(authTokensTable.consumedAt),
+  await db.batch([
+    db
+      .delete(authTokensTable)
+      .where(
+        and(
+          eq(authTokensTable.userId, userId),
+          eq(authTokensTable.type, type),
+          isNull(authTokensTable.consumedAt),
+        ),
       ),
-    )
-    .run();
-
-  await db
-    .insert(authTokensTable)
-    .values({
+    db.insert(authTokensTable).values({
       userId,
       type,
       tokenHash,
       expiresAt,
       createdByUserId,
-    })
-    .run();
+    }),
+  ]);
 
   return {
     rawToken,
@@ -89,31 +86,52 @@ export const getActiveAuthToken = async ({
     .get();
 };
 
-export const consumeAuthToken = async (tokenId: number) => {
-  await db
-    .update(authTokensTable)
-    .set({ consumedAt: new Date().toISOString() })
-    .where(eq(authTokensTable.id, tokenId))
-    .run();
-};
-
-export const revokeActiveAuthTokensForUser = async ({
+// Sets the password and uses up the link in one step. Returns false if the
+// link was already used, including by a request running at the same moment.
+export const setPasswordWithToken = async ({
+  tokenId,
   userId,
-  types,
+  passwordHash,
 }: {
+  tokenId: number;
   userId: number;
-  types: Array<'invite' | 'password-reset'>;
+  passwordHash: string;
 }) => {
-  await db
-    .delete(authTokensTable)
+  const now = new Date().toISOString();
+  const unusedToken = db
+    .select({ id: authTokensTable.id })
+    .from(authTokensTable)
     .where(
-      and(
-        eq(authTokensTable.userId, userId),
-        inArray(authTokensTable.type, types),
-        isNull(authTokensTable.consumedAt),
+      and(eq(authTokensTable.id, tokenId), isNull(authTokensTable.consumedAt)),
+    );
+
+  const [, consumed] = await db.batch([
+    db
+      .update(usersTable)
+      .set({ passwordHash, passwordSetAt: now })
+      .where(and(eq(usersTable.id, userId), exists(unusedToken))),
+    db
+      .update(authTokensTable)
+      .set({ consumedAt: now })
+      .where(
+        and(
+          eq(authTokensTable.id, tokenId),
+          isNull(authTokensTable.consumedAt),
+        ),
+      )
+      .returning({ id: authTokensTable.id }),
+    // Any other open link for this user stops working too.
+    db
+      .delete(authTokensTable)
+      .where(
+        and(
+          eq(authTokensTable.userId, userId),
+          isNull(authTokensTable.consumedAt),
+        ),
       ),
-    )
-    .run();
+  ]);
+
+  return consumed.length > 0;
 };
 
 export const buildResetPasswordUrl = (rawToken: string) => {

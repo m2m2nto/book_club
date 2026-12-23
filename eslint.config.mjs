@@ -45,4 +45,18 @@ export default [
       ],
     },
   },
+  {
+    // A missed await on a database call can skip a check or lose a write.
+    files: ['packages/server/src/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+    },
+  },
 ];

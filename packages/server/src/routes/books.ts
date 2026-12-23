@@ -4,8 +4,11 @@ import { z } from 'zod';
 
 import { db } from '../db/client.js';
 import {
+  bookSurveyOptionsTable,
   booksTable,
   commentsTable,
+  dateSurveysTable,
+  meetingsTable,
   ratingsTable,
   usersTable,
 } from '../db/schema.js';
@@ -375,9 +378,38 @@ router.delete('/:id', requireAdmin, async (req, res) => {
     return;
   }
 
-  await db.delete(commentsTable).where(eq(commentsTable.bookId, id)).run();
-  await db.delete(ratingsTable).where(eq(ratingsTable.bookId, id)).run();
-  await db.delete(booksTable).where(eq(booksTable.id, id)).run();
+  const inUse =
+    (await db
+      .select({ id: meetingsTable.id })
+      .from(meetingsTable)
+      .where(eq(meetingsTable.bookId, id))
+      .get()) ??
+    (await db
+      .select({ id: bookSurveyOptionsTable.id })
+      .from(bookSurveyOptionsTable)
+      .where(eq(bookSurveyOptionsTable.bookId, id))
+      .get()) ??
+    (await db
+      .select({ id: dateSurveysTable.id })
+      .from(dateSurveysTable)
+      .where(eq(dateSurveysTable.bookId, id))
+      .get());
+  if (inUse) {
+    res.status(422).json({
+      data: null,
+      error: {
+        code: 'BOOK_IN_USE',
+        message: 'This book is part of a meeting or survey.',
+      },
+    });
+    return;
+  }
+
+  await db.batch([
+    db.delete(commentsTable).where(eq(commentsTable.bookId, id)),
+    db.delete(ratingsTable).where(eq(ratingsTable.bookId, id)),
+    db.delete(booksTable).where(eq(booksTable.id, id)),
+  ]);
 
   res.json({ data: { success: true }, error: null });
 });
@@ -415,33 +447,14 @@ router.put('/:id/rating', requireAuth, async (req, res) => {
     return;
   }
 
-  const existing = await db
-    .select()
-    .from(ratingsTable)
-    .where(
-      and(eq(ratingsTable.bookId, id), eq(ratingsTable.userId, req.user!.id)),
-    )
-    .get();
-
-  if (existing) {
-    await db
-      .update(ratingsTable)
-      .set({ score, updatedAt: new Date().toISOString() })
-      .where(eq(ratingsTable.id, existing.id))
-      .run();
-  } else {
-    await db
-      .insert(ratingsTable)
-      .values({ bookId: id, userId: req.user!.id, score })
-      .run();
-  }
-
   const rating = await db
-    .select()
-    .from(ratingsTable)
-    .where(
-      and(eq(ratingsTable.bookId, id), eq(ratingsTable.userId, req.user!.id)),
-    )
+    .insert(ratingsTable)
+    .values({ bookId: id, userId: req.user!.id, score })
+    .onConflictDoUpdate({
+      target: [ratingsTable.bookId, ratingsTable.userId],
+      set: { score, updatedAt: new Date().toISOString() },
+    })
+    .returning()
     .get();
 
   res.json({ data: rating, error: null });

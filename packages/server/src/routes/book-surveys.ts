@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -86,6 +86,31 @@ const mapSurvey = async (surveyId: number) => {
   };
 };
 
+const closeSurvey = async (
+  surveyId: number,
+  winningBookId: number | null,
+  adminId: number,
+) => {
+  await db.batch([
+    db
+      .update(bookSurveysTable)
+      .set({
+        status: 'closed',
+        resolvedBookId: winningBookId,
+        resolvedByUserId: adminId,
+      })
+      .where(eq(bookSurveysTable.id, surveyId)),
+    ...(winningBookId === null
+      ? []
+      : [
+          db
+            .update(booksTable)
+            .set({ status: 'pipeline' })
+            .where(eq(booksTable.id, winningBookId)),
+        ]),
+  ]);
+};
+
 router.get('/', requireAuth, async (_req, res) => {
   const rows = await db
     .select()
@@ -165,24 +190,26 @@ router.post('/', requireAdmin, async (req, res) => {
     return;
   }
 
-  const survey = await db
-    .insert(bookSurveysTable)
-    .values({
-      title,
-      maxVotes,
-      closesAt,
-      createdByUserId: req.user!.id,
-      status: 'open',
-    })
-    .returning()
-    .get();
+  const [[survey]] = await db.batch([
+    db
+      .insert(bookSurveysTable)
+      .values({
+        title,
+        maxVotes,
+        closesAt,
+        createdByUserId: req.user!.id,
+        status: 'open',
+      })
+      .returning({ id: bookSurveysTable.id }),
+    db.insert(bookSurveyOptionsTable).values(
+      bookIds.map((bookId) => ({
+        surveyId: sql`(select max(id) from ${bookSurveysTable})`,
+        bookId,
+      })),
+    ),
+  ]);
 
-  await db
-    .insert(bookSurveyOptionsTable)
-    .values(bookIds.map((bookId) => ({ surveyId: survey.id, bookId })))
-    .run();
-
-  res.status(201).json({ data: await mapSurvey(survey.id), error: null });
+  res.status(201).json({ data: await mapSurvey(survey!.id), error: null });
 });
 
 router.post('/:id/vote', requireAuth, async (req, res) => {
@@ -256,27 +283,6 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
     seenOptionIds.add(vote.optionId);
   }
 
-  const priorVote = await db
-    .select()
-    .from(bookSurveyVotesTable)
-    .where(
-      and(
-        eq(bookSurveyVotesTable.surveyId, id),
-        eq(bookSurveyVotesTable.userId, req.user!.id),
-      ),
-    )
-    .get();
-  if (priorVote) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VOTE_LOCKED',
-        message: 'Votes cannot be changed after submission.',
-      },
-    });
-    return;
-  }
-
   const optionIds = (
     await db
       .select({ id: bookSurveyOptionsTable.id })
@@ -305,17 +311,30 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
     seenRanks.add(vote.rank);
   }
 
-  await db
-    .insert(bookSurveyVotesTable)
-    .values(
-      votes.map((vote) => ({
-        surveyId: id,
-        surveyOptionId: vote.optionId,
-        userId: req.user!.id,
-        rank: vote.rank,
-      })),
+  // One statement checks for an earlier vote and saves this one, so two
+  // requests at the same moment can't both be counted.
+  const userId = req.user!.id;
+  const newVotes = sql.join(
+    votes.map((vote) => sql`(${vote.optionId}, ${vote.rank})`),
+    sql`, `,
+  );
+  const inserted = await db.run(sql`
+    insert into ${bookSurveyVotesTable} (survey_id, survey_option_id, user_id, rank)
+    select ${id}, column1, ${userId}, column2 from (values ${newVotes})
+    where not exists (
+      select 1 from ${bookSurveyVotesTable} where survey_id = ${id} and user_id = ${userId}
     )
-    .run();
+  `);
+  if (inserted.rowsAffected === 0) {
+    res.status(422).json({
+      data: null,
+      error: {
+        code: 'VOTE_LOCKED',
+        message: 'Votes cannot be changed after submission.',
+      },
+    });
+    return;
+  }
 
   res.status(201).json({ data: await mapSurvey(id), error: null });
 });
@@ -356,23 +375,8 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     return;
   }
 
-  await db
-    .update(bookSurveysTable)
-    .set({
-      status: 'closed',
-      resolvedBookId: survey.options[0]?.bookId ?? null,
-      resolvedByUserId: req.user!.id,
-    })
-    .where(eq(bookSurveysTable.id, id))
-    .run();
-
-  if (survey.options[0]) {
-    await db
-      .update(booksTable)
-      .set({ status: 'pipeline' })
-      .where(eq(booksTable.id, survey.options[0].bookId))
-      .run();
-  }
+  const winner = survey.options[0];
+  await closeSurvey(id, winner?.bookId ?? null, req.user!.id);
 
   res.json({ data: await mapSurvey(id), error: null });
 });
@@ -419,21 +423,7 @@ router.patch('/:id/resolve-tie', requireAdmin, async (req, res) => {
     return;
   }
 
-  await db
-    .update(bookSurveysTable)
-    .set({
-      status: 'closed',
-      resolvedBookId: winningBookId,
-      resolvedByUserId: req.user!.id,
-    })
-    .where(eq(bookSurveysTable.id, id))
-    .run();
-
-  await db
-    .update(booksTable)
-    .set({ status: 'pipeline' })
-    .where(eq(booksTable.id, winningBookId))
-    .run();
+  await closeSurvey(id, winningBookId, req.user!.id);
 
   res.json({ data: await mapSurvey(id), error: null });
 });

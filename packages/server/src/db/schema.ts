@@ -41,7 +41,9 @@ export const authTokensTable = sqliteTable(
     tokenHash: text('token_hash').notNull(),
     expiresAt: text('expires_at').notNull(),
     consumedAt: text('consumed_at'),
-    createdByUserId: integer('created_by_user_id').references(() => usersTable.id),
+    createdByUserId: integer('created_by_user_id').references(
+      () => usersTable.id,
+    ),
     createdAt: text('created_at')
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
@@ -50,7 +52,10 @@ export const authTokensTable = sqliteTable(
     tokenHashUnique: uniqueIndex('auth_tokens_token_hash_unique').on(
       table.tokenHash,
     ),
-    userTypeIndex: index('auth_tokens_user_type_idx').on(table.userId, table.type),
+    userTypeIndex: index('auth_tokens_user_type_idx').on(
+      table.userId,
+      table.type,
+    ),
   }),
 );
 
@@ -318,6 +323,12 @@ export const reminderDeliveriesTable = sqliteTable(
     ),
   }),
 );
+
+export const sessionsTable = sqliteTable('sessions', {
+  sid: text('sid').primaryKey(),
+  sess: text('sess').notNull(),
+  expire: integer('expire').notNull(),
+});
 
 export type User = typeof usersTable.$inferSelect;
 export type NewUser = typeof usersTable.$inferInsert;

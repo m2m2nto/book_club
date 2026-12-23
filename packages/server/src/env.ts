@@ -12,7 +12,8 @@ if (!sessionSecret) {
 export const env = {
   nodeEnv,
   port: Number(process.env.PORT ?? 3000),
-  databaseUrl: process.env.DATABASE_URL,
+  databaseUrl: process.env.DATABASE_URL || undefined,
+  databaseAuthToken: process.env.DATABASE_AUTH_TOKEN || undefined,
   sessionSecret,
   clientUrl: process.env.CLIENT_URL ?? 'http://localhost:5173',
   smtpHost: process.env.SMTP_HOST,

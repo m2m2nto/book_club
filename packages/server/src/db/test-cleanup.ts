@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { db, databaseFilePath } from './client.js';
+import { db, databaseLocation, isRemoteDatabase } from './client.js';
 import {
   authTokensTable,
   bookSurveyOptionsTable,
@@ -15,14 +15,18 @@ import {
   ratingsTable,
   reminderDeliveriesTable,
   rsvpsTable,
+  sessionsTable,
   usersTable,
 } from './schema.js';
 
 const disposableDatabases = ['test.db', 'e2e.db'];
 
 export const resetDatabase = async () => {
-  if (!disposableDatabases.includes(path.basename(databaseFilePath))) {
-    throw new Error(`Refusing to erase non-test database: ${databaseFilePath}`);
+  if (
+    isRemoteDatabase ||
+    !disposableDatabases.includes(path.basename(databaseLocation))
+  ) {
+    throw new Error(`Refusing to erase non-test database: ${databaseLocation}`);
   }
 
   await db.delete(reminderDeliveriesTable).run();
@@ -39,4 +43,5 @@ export const resetDatabase = async () => {
   await db.delete(ratingsTable).run();
   await db.delete(booksTable).run();
   await db.delete(usersTable).run();
+  await db.delete(sessionsTable).run();
 };
