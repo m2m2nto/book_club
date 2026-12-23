@@ -102,7 +102,9 @@ Start the full app in a container:
 docker compose up --build -d
 ```
 
-The app is then available at `http://localhost:3000`.
+The app is then available at `http://localhost:3000`. On start the container migrates the database and creates the admin user if it doesn't exist yet.
+
+Email is optional. Set the `SMTP_*` values in `.env` to send invites, password resets, and meeting reminders. Without them, reminders are skipped and the admin gets invite and reset links to share by hand.
 
 Persistent data is stored in the named Docker volume `book-club-data`, mounted at `/data` inside the container. That means container updates won't erase the SQLite database, because the database lives outside the container filesystem.
 

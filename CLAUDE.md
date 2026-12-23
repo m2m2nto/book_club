@@ -10,4 +10,4 @@
 - Tests and the e2e seed erase their database. They use `packages/server/data/test.db` and `e2e.db`; `resetDatabase()` refuses any other file. Keep that guard.
 - `npm run e2e` starts its own servers and fails if ports 3000 or 5173 are in use.
 - `tasks/plan.md` phase 2 describes Google login. It was replaced by email/password.
-- `SPEC.md` describes the app as built. Update it with any behavior change, and remove Known Issues entries as they are fixed.
+- `SPEC.md` describes the app as built. Update it with any behavior change.

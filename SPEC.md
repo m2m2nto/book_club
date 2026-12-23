@@ -32,7 +32,7 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 - Target club size is fewer than 30 members.
 - The app should be understandable and maintainable by a non-technical club admin.
 - The app must not require paid third-party services.
-- The core workflow must work without outbound email configured (not yet true in production, see Known Issues).
+- The core workflow must work without outbound email configured.
 - Prefer manual admin workflows over automation when automation adds setup, infrastructure, or maintenance complexity.
 - Prefer fewer concepts and fewer screens over highly configurable workflows.
 - v1 should prioritize the shortest path to running book selection and meeting planning.
@@ -135,10 +135,10 @@ This section describes what the app does today.
 | # | Feature | Behavior |
 |---|---------|-------------------|
 | A1 | Email + password login | Members and admins sign in with email and password. No self-registration. |
-| A2 | Initial admin bootstrap | One initial admin is created with `npm run db:seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. |
+| A2 | Initial admin bootstrap | One initial admin is created with `npm run db:seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The Docker image migrates the database and creates this admin on start if missing. |
 | A3 | User creation | Admin creates a user with email, name, and role. The user has no password until they use an invite link. |
-| A4 | Invite and reset links | Admin can send an invite or password-reset link. Links work once and expire after 24 hours. Outside production the link is also returned to the admin. |
-| A5 | Forgot password | A user can request a reset link from the login page. |
+| A4 | Invite and reset links | Admin can send an invite or password-reset link. Links work once and expire after 24 hours. Without SMTP, and outside production, the admin gets the link to share by hand. |
+| A5 | Forgot password | A user can request a reset link by email from the login page. Without SMTP they ask the admin for one. |
 | A6 | Admin manages users | Admin can list users, edit name and role, deactivate, reactivate, and soft-delete users. |
 | A7 | Access revocation | Deactivated or soft-deleted users cannot log in and are blocked from protected API requests. |
 | A8 | Historical retention | Ratings, comments, votes, and RSVPs remain after user soft-delete. |
@@ -184,7 +184,7 @@ This section describes what the app does today.
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
-| R1 | Daily job | Runs at 08:00 Europe/Luxembourg inside the server process. |
+| R1 | Daily job | Runs at 08:00 Europe/Luxembourg inside the server process. Skipped in production without SMTP. |
 | R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting, with an RSVP request. |
 | R3 | One-day follow-up | Sent the day before to active members who have not responded. |
 | R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
@@ -206,14 +206,6 @@ This section describes what the app does today.
 |---|---------|-------------------|
 | U1 | Database export | Admin can download the full SQLite database file, including auth and session tables. |
 | U2 | Export confirmation | The download needs a confirmation step, valid for 60 seconds. |
-
-## Known Issues
-
-- A new production database has no tables until `npm run db:migrate` is run. The Docker image does not run it, or the admin seed, on start.
-- In production without SMTP, invite and reset links fail, so new members cannot set a password.
-- In production without SMTP, the reminder job stops the server process when a reminder is due.
-- `docker-compose.yml` does not pass the `SMTP_*` variables to the container, so both email issues apply to Docker even when they are set in `.env`.
-- The API error handler takes three arguments instead of the four Express needs, so unknown routes return `500` instead of `404` and errors skip the `{ data, error }` envelope.
 
 ## Not Implemented
 
@@ -481,8 +473,7 @@ The v1 app is complete when all of the following are true:
 11. The dashboard and stats pages show current club activity.
 12. Admin can export the SQLite database after a confirmation step.
 13. Core actions provide clear success or error feedback in the UI.
-14. The items under Known Issues are fixed.
-15. `npm run dev`, `npm run build`, `npm run lint`, `npm test`, and `npm run e2e` all succeed.
+14. `npm run dev`, `npm run build`, `npm run lint`, `npm test`, and `npm run e2e` all succeed.
 
 ## Open Questions
 
