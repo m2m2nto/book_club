@@ -73,19 +73,19 @@ Tasks 2 to 5 add `await` to the code and its tests, with no change in behavior.
 
 ## Phase C: Ready for members
 
-- [ ] **Task 10: Rate limits** (S)
+- [x] **Task 10: Rate limits** (S)
   - Done when: only sign-in, forgot-password and reset-password submissions count toward the limit.
   - Tests: 50 requests to `/auth/me` pass; repeated sign-in attempts are blocked.
   - Files: `app.ts`, `app.test.ts`
-- [ ] **Task 11: Survey closing times** (S)
+- [x] **Task 11: Survey closing times** (S)
   - Done when: the client sends UTC, and the server rejects a time without a zone.
   - Tests: a survey closes at the right moment with the server in UTC.
   - Files: `surveys-page.tsx`, `meetings-page.tsx`, `routes/book-surveys.ts`, `routes/date-surveys.ts`
-- [ ] **Task 12: Security headers and covers** (S)
+- [x] **Task 12: Security headers and covers** (S)
   - Done when: `https:` images are allowed, and Vercel sends the headers with the client's pages.
   - Verify: a cover loads on the deployed app with no security errors in the console.
   - Files: `app.ts`, `vercel.json`
-- [ ] **Task 13: Invites last 7 days** (S)
+- [x] **Task 13: Invites last 7 days** (S)
   - Done when: invites last 7 days, resets 24 hours, and any text that mentions the time matches.
   - Tests: both lifetimes.
   - Files: `auth/reset-tokens.ts`, `services/email.ts`, `admin-users-page.tsx`
@@ -93,7 +93,7 @@ Tasks 2 to 5 add `await` to the code and its tests, with no change in behavior.
   - Done when: the download is a working SQLite file, built on request, without sessions or tokens.
   - Tests: open the file, compare row counts, confirm those two tables are empty.
   - Files: `routes/admin.ts`, new `services/export.ts`, `admin.test.ts`
-- [ ] **Task 15: Production settings and keep-alive** (M)
+- [x] **Task 15: Production settings and keep-alive** (M)
   - Done when: production refuses to start if a required setting is missing, and `/api/cron/keep-alive` queries the database only with the right `CRON_SECRET`. The reminder timer does not start on Vercel.
   - Tests: missing settings; wrong, missing and correct secret.
   - Files: `env.ts`, `app.ts`, new `routes/cron.ts`, `vercel.json`, `.env.example`
@@ -104,7 +104,7 @@ All depend on Task 7. They don't depend on each other.
 
 ## Phase D: Go live
 
-- [ ] **Task 16: Deployment steps** (S)
+- [x] **Task 16: Deployment steps** (S)
   - Done when: a production build runs lint, type checks and unit tests, then builds, then applies migrations, and stops at the first failure. Preview builds never touch the production database.
   - Verify: run it locally against a scratch database, including with a planted failing test.
   - Files: `package.json`, `vercel.json`

@@ -19,7 +19,7 @@ const surveyIdParamsSchema = z.object({
 });
 const createDateSurveySchema = z.object({
   title: z.string().trim().min(1).max(200),
-  closesAt: z.string().trim().min(1).max(100),
+  closesAt: z.string().datetime({ offset: true }),
   dates: z.array(z.string().trim().min(1).max(50)).min(2),
   time: z.string().trim().min(1).max(50),
   location: z.string().trim().min(1).max(500),

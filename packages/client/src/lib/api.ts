@@ -45,7 +45,24 @@ const getCsrfToken = async () => {
   return csrfTokenPromise;
 };
 
-export const apiFetch = async <T>(input: string, init?: RequestInit) => {
+export const apiFetch = async <T>(
+  input: string,
+  init?: RequestInit,
+): Promise<T> => {
+  try {
+    return await sendRequest<T>(input, init);
+  } catch (error) {
+    // Signing in or out starts a new session, which makes the saved token stale.
+    if (error instanceof ApiError && error.code === 'CSRF_TOKEN_INVALID') {
+      csrfTokenPromise = null;
+      return sendRequest<T>(input, init);
+    }
+
+    throw error;
+  }
+};
+
+const sendRequest = async <T>(input: string, init?: RequestInit) => {
   const headers = new Headers(init?.headers ?? {});
 
   if (!headers.has('Content-Type')) {

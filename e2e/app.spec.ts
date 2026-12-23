@@ -77,7 +77,9 @@ test('admin can invite a user, the user sets a password, and then signs in', asy
 
 test('admin can add a book', async ({ page }) => {
   await loginAs(page, credentials.admin.email, credentials.admin.password);
-  await page.goto('/books');
+  // Follow the link instead of loading the page, so saving right after signing
+  // in is covered.
+  await page.getByRole('link', { name: 'Books Page' }).click();
   await page.getByLabel('title').fill('The Dispossessed');
   await page.getByLabel('author').fill('Ursula K. Le Guin');
   await page.getByRole('button', { name: /save book/i }).click();

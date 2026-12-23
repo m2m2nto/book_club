@@ -1,5 +1,10 @@
 import type { ApiResponse } from '@book-club/shared';
-import express, { type NextFunction, type Request, type Response } from 'express';
+import { DrizzleQueryError } from 'drizzle-orm';
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +19,7 @@ import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { bookSurveysRouter } from './routes/book-surveys.js';
 import { booksRouter } from './routes/books.js';
+import { cronRouter } from './routes/cron.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { dateSurveysRouter } from './routes/date-surveys.js';
 import { meetingsRouter } from './routes/meetings.js';
@@ -25,18 +31,29 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const clientDistPath = path.resolve(__dirname, '../../client/dist');
 
-const authRateLimit = rateLimit({
+const limitWindow = {
   windowMs: 15 * 60 * 1000,
-  max: env.nodeEnv === 'test' ? 1_000 : 20,
   standardHeaders: true,
   legacyHeaders: false,
+};
+
+// Members often share one network, so only failed attempts count here.
+const passwordRateLimit = rateLimit({
+  ...limitWindow,
+  max: () => (env.nodeEnv === 'test' ? 1_000 : 20),
+  skipSuccessfulRequests: true,
+});
+
+const forgotPasswordRateLimit = rateLimit({
+  ...limitWindow,
+  max: () => (env.nodeEnv === 'test' ? 1_000 : 20),
 });
 
 const apiRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: env.nodeEnv === 'test' ? 5_000 : 300,
-  standardHeaders: true,
-  legacyHeaders: false,
+  ...limitWindow,
+  max: () => (env.nodeEnv === 'test' ? 5_000 : 300),
+  keyGenerator: (req) =>
+    req.user ? `user:${req.user.id}` : (req.ip ?? 'unknown'),
 });
 
 export const createApp = () => {
@@ -47,20 +64,18 @@ export const createApp = () => {
   }
 
   app.use(
-    helmet(
-      env.nodeEnv === 'production'
-        ? {}
-        : {
-            contentSecurityPolicy: false,
-          },
-    ),
+    helmet({
+      contentSecurityPolicy:
+        env.nodeEnv === 'production'
+          ? {
+              directives: {
+                // Book covers come from other sites. Keep in step with vercel.json.
+                'img-src': ["'self'", 'data:', 'https:'],
+              },
+            }
+          : false,
+    }),
   );
-  app.use(express.json({ limit: '1mb' }));
-  app.use(sessionMiddleware);
-  app.use(passportInstance.initialize());
-  app.use(passportInstance.session());
-  app.use(csrfProtection);
-
   app.get('/api/health', (_req, res) => {
     const response: ApiResponse<{ status: string }> = {
       data: {
@@ -72,7 +87,17 @@ export const createApp = () => {
     res.status(200).json(response);
   });
 
-  app.use('/auth', authRateLimit, authRouter);
+  app.use('/api/cron', cronRouter);
+
+  app.use(express.json({ limit: '1mb' }));
+  app.use(sessionMiddleware);
+  app.use(passportInstance.initialize());
+  app.use(passportInstance.session());
+  app.use(csrfProtection);
+
+  app.post(['/auth/login', '/auth/reset-password'], passwordRateLimit);
+  app.post('/auth/forgot-password', forgotPasswordRateLimit);
+  app.use('/auth', authRouter);
 
   app.use('/api', apiRateLimit);
   app.use('/api/users', usersRouter);
@@ -126,7 +151,12 @@ export const createApp = () => {
           : 'Internal server error.';
 
       if (env.nodeEnv !== 'test') {
-        console.error('[server:error]', error);
+        // The query error lists its values, such as session ids and password
+        // hashes, so log only what caused it.
+        console.error(
+          '[server:error]',
+          error instanceof DrizzleQueryError ? error.cause : error,
+        );
       }
 
       const response: ApiResponse<null> = {

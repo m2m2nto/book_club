@@ -24,7 +24,6 @@ export const csrfTokenHandler: RequestHandler = (req, res) => {
 
 export const csrfProtection: RequestHandler = (req, res, next) => {
   if (SAFE_METHODS.has(req.method)) {
-    getSessionCsrfToken(req);
     next();
     return;
   }

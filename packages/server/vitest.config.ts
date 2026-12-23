@@ -11,7 +11,16 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     fileParallelism: false,
     globalSetup: ['./src/db/test-global-setup.ts'],
-    // Tests erase their database, so never let them inherit DATABASE_URL.
-    env: { DATABASE_URL: path.resolve(__dirname, 'data/test.db') },
+    setupFiles: ['./src/test-setup.ts'],
+    // Tests erase their database, so never let them inherit DATABASE_URL. The
+    // rest keeps production settings out when tests run in a Vercel build.
+    env: {
+      DATABASE_URL: path.resolve(__dirname, 'data/test.db'),
+      DATABASE_AUTH_TOKEN: '',
+      NODE_ENV: 'test',
+      CLIENT_URL: 'http://localhost:5173',
+      SMTP_HOST: '',
+      CRON_SECRET: '',
+    },
   },
 });

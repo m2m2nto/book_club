@@ -1,9 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-
-import { createClient, type InStatement } from '@libsql/client';
+import { DatabaseSync } from 'node:sqlite';
 
 import { client } from '../db/client.js';
 
@@ -29,27 +27,34 @@ export const createDatabaseExport = async () => {
     'read',
   );
 
-  const statements: InStatement[] = schema.rows.map((row) => String(row.sql));
-  contents.forEach((result, index) => {
-    const columns = result.columns.map(quote).join(', ');
-    const placeholders = result.columns.map(() => '?').join(', ');
-    for (const row of result.rows) {
-      statements.push({
-        sql: `insert into ${quote(tables[index]!)} (${columns}) values (${placeholders})`,
-        args: result.columns.map((_column, position) => row[position] ?? null),
-      });
-    }
-  });
-
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'book-club-'));
   try {
     const file = path.join(directory, 'export.db');
-    const exportClient = createClient({ url: pathToFileURL(file).href });
+    const exported = new DatabaseSync(file, {
+      enableForeignKeyConstraints: false,
+    });
     try {
-      // migrate() is a batch with foreign key checks off, so order is free.
-      await exportClient.migrate(statements);
+      exported.exec('begin');
+      for (const row of schema.rows) exported.exec(String(row.sql));
+      contents.forEach((result, index) => {
+        const columns = result.columns.map(quote).join(', ');
+        const placeholders = result.columns.map(() => '?').join(', ');
+        const insert = exported.prepare(
+          `insert into ${quote(tables[index]!)} (${columns}) values (${placeholders})`,
+        );
+        for (const row of result.rows) {
+          insert.run(
+            ...result.columns.map((_column, position) => {
+              const value = row[position] ?? null;
+              if (value instanceof ArrayBuffer) return new Uint8Array(value);
+              return typeof value === 'boolean' ? Number(value) : value;
+            }),
+          );
+        }
+      });
+      exported.exec('commit');
     } finally {
-      exportClient.close();
+      exported.close();
     }
     return await fs.readFile(file);
   } finally {

@@ -1,12 +1,23 @@
 import 'dotenv/config';
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
-const sessionSecret =
-  process.env.SESSION_SECRET ??
-  (nodeEnv === 'production' ? undefined : 'development-session-secret');
+const isProduction = nodeEnv === 'production';
 
-if (!sessionSecret) {
-  throw new Error('SESSION_SECRET must be configured in production.');
+export const findMissingSettings = (settings: NodeJS.ProcessEnv) => {
+  const required = ['DATABASE_URL', 'SESSION_SECRET', 'CLIENT_URL'];
+  if (settings.DATABASE_URL?.includes('://')) {
+    required.push('DATABASE_AUTH_TOKEN');
+  }
+  if (settings.VERCEL) required.push('CRON_SECRET');
+
+  return required.filter((name) => !settings[name]);
+};
+
+const missingSettings = isProduction ? findMissingSettings(process.env) : [];
+if (missingSettings.length) {
+  throw new Error(
+    `Missing settings required in production: ${missingSettings.join(', ')}`,
+  );
 }
 
 export const env = {
@@ -14,7 +25,8 @@ export const env = {
   port: Number(process.env.PORT ?? 3000),
   databaseUrl: process.env.DATABASE_URL || undefined,
   databaseAuthToken: process.env.DATABASE_AUTH_TOKEN || undefined,
-  sessionSecret,
+  sessionSecret: process.env.SESSION_SECRET || 'development-session-secret',
+  cronSecret: process.env.CRON_SECRET || undefined,
   clientUrl: process.env.CLIENT_URL ?? 'http://localhost:5173',
   smtpHost: process.env.SMTP_HOST,
   smtpPort: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : undefined,
@@ -24,6 +36,8 @@ export const env = {
   adminEmail: process.env.ADMIN_EMAIL?.trim().toLowerCase(),
   adminName: process.env.ADMIN_NAME?.trim() || 'Book Club Admin',
   adminPassword: process.env.ADMIN_PASSWORD,
+  // Lets anyone sign in without a password, so production always ignores it.
   enableTestAuth:
-    process.env.ENABLE_TEST_AUTH === 'true' || process.env.NODE_ENV === 'test',
+    !isProduction &&
+    (process.env.ENABLE_TEST_AUTH === 'true' || nodeEnv === 'test'),
 };

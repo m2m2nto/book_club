@@ -213,7 +213,8 @@ export const MeetingsPage = () => {
               createDateSurveyMutation.mutate(
                 {
                   title: dateSurveyForm.title,
-                  closesAt: dateSurveyForm.closesAt,
+                  // The input has no time zone, so send the exact moment.
+                  closesAt: new Date(dateSurveyForm.closesAt).toISOString(),
                   time: dateSurveyForm.time,
                   location: dateSurveyForm.location,
                   bookId: dateSurveyForm.bookId
@@ -281,6 +282,7 @@ export const MeetingsPage = () => {
               <input
                 className="mt-2 w-full rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.92)] px-3 py-2.5 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-border-strong)] focus:ring-2 focus:ring-[rgba(42,93,176,0.12)]"
                 type="datetime-local"
+                required
                 value={dateSurveyForm.closesAt}
                 onChange={(event) =>
                   setDateSurveyForm((current) => ({

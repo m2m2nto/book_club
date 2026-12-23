@@ -38,7 +38,7 @@ export const AdminUsersPage = () => {
     role: 'user' as 'admin' | 'user',
   });
 
-  const [authLink, setAuthLink] = useState<string | null>(null);
+  const [authLink, setAuthLink] = useState<AuthLinkResponse | null>(null);
 
   const usersQuery = useQuery({
     queryKey: usersQueryKey,
@@ -100,7 +100,7 @@ export const AdminUsersPage = () => {
         method: 'POST',
       }),
     onSuccess: async (result) => {
-      setAuthLink(result.resetUrl);
+      setAuthLink(result);
       showToast({
         title: result.resetUrl ? 'Invite link ready.' : 'Invite link sent.',
         description: result.resetUrl
@@ -118,7 +118,7 @@ export const AdminUsersPage = () => {
         method: 'POST',
       }),
     onSuccess: async (result) => {
-      setAuthLink(result.resetUrl);
+      setAuthLink(result);
       showToast({
         title: result.resetUrl
           ? 'Password reset link ready.'
@@ -273,14 +273,14 @@ export const AdminUsersPage = () => {
             </button>
           </div>
 
-          {authLink ? (
+          {authLink?.resetUrl ? (
             <div className="surface-tint mb-5 px-4 py-4 text-sm" role="status">
               <p className="text-[color:var(--color-text-secondary)]">
-                Share this link privately. It works once and expires in 24
-                hours.
+                Share this link privately. It works once and expires on{' '}
+                {new Date(authLink.expiresAt).toLocaleString()}.
               </p>
               <p className="mt-2 select-all break-all font-medium text-[color:var(--color-text-primary)]">
-                {authLink}
+                {authLink.resetUrl}
               </p>
             </div>
           ) : null}

@@ -7,7 +7,9 @@ import { env } from '../env.js';
 import { authTokensTable, usersTable } from '../db/schema.js';
 
 const TOKEN_BYTES = 32;
-export const AUTH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24;
+const DAY_MS = 1000 * 60 * 60 * 24;
+// People may not act on an invite sent over chat the same day.
+const TOKEN_TTL_MS = { invite: 7 * DAY_MS, 'password-reset': DAY_MS };
 
 const hashRawToken = (rawToken: string) => {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -24,7 +26,7 @@ export const createAuthToken = async ({
 }) => {
   const rawToken = crypto.randomBytes(TOKEN_BYTES).toString('hex');
   const tokenHash = hashRawToken(rawToken);
-  const expiresAt = new Date(Date.now() + AUTH_TOKEN_TTL_MS).toISOString();
+  const expiresAt = new Date(Date.now() + TOKEN_TTL_MS[type]).toISOString();
 
   await db.batch([
     db

@@ -18,7 +18,7 @@ const surveyIdParamsSchema = z.object({
 });
 const createBookSurveySchema = z.object({
   title: z.string().trim().min(1).max(200),
-  closesAt: z.string().trim().min(1).max(100),
+  closesAt: z.string().datetime({ offset: true }),
   maxVotes: z.coerce.number().int().min(1).max(3),
   bookIds: z.array(z.coerce.number().int().positive()).min(1),
 });
