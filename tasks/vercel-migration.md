@@ -19,13 +19,13 @@ Plan and task list are both in this file. `tasks/plan.md` and `tasks/todo.md` be
 
 ## Phase A: Prove hosting
 
-- [ ] **Task 1: Minimal deployment** (S) **Needs Danilo: Vercel project**
+- [x] **Task 1: Minimal deployment** (S) **Needs Danilo: Vercel project**
   - Done when: a deployment serves the client, `/api/health` answers from an Express function that imports server code, and reloading `/books` returns the client. No database and no secrets.
   - Verify: request all three addresses on the deployed URL.
   - Files: `vercel.json`, `api/index.ts`, `eslint.config.mjs`, `.npmrc`, `package-lock.json`
   - Depends on: none
 
-**Checkpoint A:** the layout works. If it doesn't, change the hosting part of the spec before going on.
+**Checkpoint A:** passed 2026-12-23. The layout works on Vercel, with the function in Dublin on Node 24.
 
 ## Phase B: Hosted database
 
