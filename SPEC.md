@@ -15,12 +15,12 @@ The product goal is not to create a polished SaaS platform. The goal is to give 
 
 Success for v1 means the club can run its core operating loop in the app:
 
-1. Admin adds members manually.
-2. Members sign in.
-3. Members suggest books.
-4. Members vote on suggested books.
-5. Admin selects the next/current book.
-6. Admin schedules a meeting.
+1. Admin adds members and sends each an invite link.
+2. Members set a password and sign in.
+3. Members suggest books on the wishlist.
+4. Admin opens a ranked survey and members vote.
+5. The winning book moves to the pipeline.
+6. Admin schedules a meeting, directly or through a date survey.
 7. Members RSVP.
 8. After the meeting, admin marks the book as read and the club keeps history.
 
@@ -32,7 +32,7 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 - Target club size is fewer than 30 members.
 - The app should be understandable and maintainable by a non-technical club admin.
 - The app must not require paid third-party services.
-- The app must work without outbound email configured.
+- The core workflow must work without outbound email configured (not yet true in production, see Known Issues).
 - Prefer manual admin workflows over automation when automation adds setup, infrastructure, or maintenance complexity.
 - Prefer fewer concepts and fewer screens over highly configurable workflows.
 - v1 should prioritize the shortest path to running book selection and meeting planning.
@@ -47,8 +47,9 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 | Database | SQLite via `better-sqlite3` |
 | ORM | Drizzle ORM |
 | Auth | Session-based email/password auth with admin-created users |
-| Email | Not required in v1 |
-| Scheduler | Not required in v1 |
+| Email | Nodemailer over SMTP (production only; logged to the console otherwise) |
+| Scheduler | `node-cron`, inside the server process |
+| Book metadata | Open Library search API (free, no account) |
 | Monorepo | npm workspaces |
 | Runtime | Node.js 20+ |
 | Timezone | Europe/Luxembourg |
@@ -59,17 +60,18 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 - Must not require paid databases, paid auth providers, paid email providers, or paid hosting.
 - SQLite is the only required persistence layer.
 - Backups are handled by downloading or copying the SQLite database file.
-- v1 should not depend on SMTP, background workers, cron jobs, or external paid APIs.
+- v1 must not depend on external paid APIs.
 
 ## Commands
 
-These are the intended repository commands to support during implementation:
+Repository commands:
 
 ```bash
 npm install
 npm run dev
 npm run build
 npm run lint
+npm run typecheck
 npm run format:check
 npm test
 npm run db:migrate
@@ -103,7 +105,6 @@ book-club/
         pages/              # Route pages
         hooks/              # Custom React hooks
         lib/                # API client, utilities
-        App.tsx
         main.tsx
       index.html
       vite.config.ts
@@ -127,179 +128,238 @@ book-club/
 
 ## V1 Scope
 
-V1 includes only the minimum required to run the book club.
+This section describes what the app does today.
 
 ### Authentication & Member Management
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| A1 | Email + password login | Members and admins can sign in with email and password. No self-registration. |
-| A2 | Initial admin bootstrap | One initial admin can be created through a seed/bootstrap flow. |
-| A3 | Manual user creation | Admin can create a member with email, name, role, and a temporary password. The admin shares credentials outside the app. |
-| A4 | Password change | A signed-in user can change their own password. |
-| A5 | Admin manages users | Admin can list users, edit name/email/role, deactivate users, reactivate users, and soft-delete users. |
-| A6 | Access revocation | Deactivated or soft-deleted users cannot log in and are blocked from protected API requests. |
-| A7 | Historical retention | Ratings, comments, votes, and RSVPs remain after user soft-delete. |
-| A8 | Role enforcement | Admin-only actions are blocked for regular users in both API and UI. |
+| A1 | Email + password login | Members and admins sign in with email and password. No self-registration. |
+| A2 | Initial admin bootstrap | One initial admin is created with `npm run db:seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. |
+| A3 | User creation | Admin creates a user with email, name, and role. The user has no password until they use an invite link. |
+| A4 | Invite and reset links | Admin can send an invite or password-reset link. Links work once and expire after 24 hours. Outside production the link is also returned to the admin. |
+| A5 | Forgot password | A user can request a reset link from the login page. |
+| A6 | Admin manages users | Admin can list users, edit name and role, deactivate, reactivate, and soft-delete users. |
+| A7 | Access revocation | Deactivated or soft-deleted users cannot log in and are blocked from protected API requests. |
+| A8 | Historical retention | Ratings, comments, votes, and RSVPs remain after user soft-delete. |
+| A9 | Role enforcement | Admin-only actions are blocked for regular users in both API and UI. |
 
 ### Books & Reading History
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| B1 | Book list | Members can view all books grouped or filtered by status. |
-| B2 | Book details | Each book page shows title, author, optional cover URL, optional description, status, date read, ratings, and comments. |
-| B3 | Book statuses | Supported statuses are `suggested`, `selected`, `reading`, and `read`. |
-| B4 | Member suggestions | Any member can suggest a book with title, author, and optional description/link/cover URL. Suggested books have status `suggested`. |
-| B5 | Admin book management | Admin can add, edit, delete, and change status for books. |
-| B6 | Current book | At most one book should be treated as the main current `reading` book in the UI, even if historical data permits more than one. |
-| B7 | Mark as read | Admin can mark a book as `read` and set `dateRead`. |
-| B8 | Per-user ratings | Each member can rate a read book from 1 to 5 once and later update the rating. |
-| B9 | Public comments | Each member can leave public comments on a book. Comments are visible to all members and ordered oldest first. |
-| B10 | Comment moderation | Members can edit/delete their own comments. Admins can delete any comment. |
+| B1 | Book list | Members can view all books and filter by status. |
+| B2 | Book details | Shows title, author, cover, description, status, date read, average rating, ratings, and comments. |
+| B3 | Book statuses | `wishlist`, `pipeline`, `reading`, and `read`. |
+| B4 | Wishlist suggestions | Any member can suggest a book with title, author, and optional description and cover URL. It starts as `wishlist`. |
+| B5 | Open Library search | Title, author, cover, and description can be filled from an Open Library search. If the lookup fails, details are entered by hand. |
+| B6 | Admin book management | Admin can add, edit, delete, and change status and `dateRead` for books. |
+| B7 | Ratings | Each member can rate a book from 1 to 5 once and later update the rating. |
+| B8 | Comments and private notes | Members can post public comments, or private notes only they can see. Oldest first. |
+| B9 | Comment moderation | Members can edit and delete their own comments. Admins can delete any comment. |
 
-### Simple Book Voting
+### Ranked Book Surveys
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| V1 | Vote on suggested books | Members can vote for suggested books they would like to read. |
-| V2 | One vote per member per book | A member can vote for or remove their vote from each suggested book. |
-| V3 | Vote counts | Members can see vote counts for suggested books. |
-| V4 | Admin selection | Admin can select a suggested book as the next book, changing its status to `selected`. |
-| V5 | Manual tie handling | If vote counts are tied or ambiguous, admin decides manually. The app does not need automated tie-breaking. |
+| V1 | Create a survey | Admin picks wishlist books, a closing time, and 1 to 3 votes per member. |
+| V2 | Ranked voting | Members rank their choices. Ranks 1, 2, and 3 score 3, 2, and 1 points. |
+| V3 | Locked votes | A submitted vote cannot be changed. Voting stops at the closing time. |
+| V4 | Close a survey | Admin closes the survey and the top book moves to `pipeline`. |
+| V5 | Tie handling | A tie sets the survey to `tie-break-required` and the admin picks one of the tied books. |
 
-### Meetings & RSVPs
+### Meetings, Date Surveys & RSVPs
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| M1 | Admin schedules a meeting | Admin sets date, time, location, and optionally associates a book. |
-| M2 | Meeting list | Members see upcoming and past meetings with date, time, location, associated book, and RSVP summary. |
-| M3 | Meeting detail | Detail page shows date, time, location, associated book, RSVP state, attendee counts, and optional recap. |
-| M4 | RSVP | Members can RSVP `yes`, `no`, or `maybe`. |
-| M5 | RSVP updates | Members can change RSVP until the meeting date. |
-| M6 | RSVP closure | RSVPs are closed on or after the meeting date. |
-| M7 | Meeting recap | After a meeting, admin can add a short text recap visible to all members. |
-| M8 | Status convenience | Admin can mark the associated book as `reading` or `read` from the meeting workflow when useful. |
+| M1 | Schedule a meeting | Admin sets date, time, location, and optionally a book. That book moves to `reading`. |
+| M2 | One meeting per book | A book can be linked to at most one meeting. |
+| M3 | Date surveys | Admin proposes two or more dates. Members select every date that suits them and can change their choice until it closes. |
+| M4 | Confirm a date | Admin closes the date survey with one option, which creates the meeting. |
+| M5 | Meeting list and detail | Members see date, time, location, book, RSVPs with counts, and recap. |
+| M6 | RSVP | Members can answer `yes`, `no`, or `maybe` and change it through the day of the meeting. RSVPs close the next day, or when the meeting is cancelled. |
+| M7 | Recap and status | Admin can edit or cancel a meeting, mark it `completed`, and add a recap. |
 
-### Home Page / Dashboard
+### Reminder Emails
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| D1 | Simple home page | Members see the current/selected book, next meeting, their RSVP state, and suggested books with votes. |
-| D2 | Member action feedback | Rating, voting, RSVPing, suggesting books, and posting comments provide visible success/error feedback. |
-| D3 | Admin shortcuts | Admins see simple links/actions for adding books, managing members, scheduling meetings, and exporting a backup. |
-| D4 | First-run guidance | Admin sees lightweight first-run guidance for creating members, adding suggested books, and scheduling the first meeting. |
+| R1 | Daily job | Runs at 08:00 Europe/Luxembourg inside the server process. |
+| R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting, with an RSVP request. |
+| R3 | One-day follow-up | Sent the day before to active members who have not responded. |
+| R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
+| R5 | Opt-out | Members flagged `emailReminderOptOut` are skipped. There is no screen to change the flag. |
 
-### Manual Reminder Helper
+### Dashboard & Stats
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| R1 | Copy reminder text | Admin can copy generated reminder text for the next meeting, including book title, date, time, location, and RSVP prompt. |
-| R2 | No automated delivery | v1 does not send emails or scheduled reminders. Admin shares reminder text manually through chat/email outside the app. |
+| D1 | Dashboard | Shows the next meeting, the member's RSVP state, pending RSVPs, and open surveys. |
+| D2 | Action feedback | Member and admin actions show visible success or error feedback. |
+| D3 | Admin panel | Admins see user, meeting, and survey counts and first-run guidance. |
+| D4 | Club stats | Books read per year and average rating per book. |
+| D5 | Personal stats | Books rated, average rating, rating distribution, and comment count. |
 
 ### Admin Utilities
 
-| # | Feature | Acceptance Criteria |
+| # | Feature | Behavior |
 |---|---------|-------------------|
-| U1 | Database export | Admin can export the full SQLite database file, including auth/session tables. |
-| U2 | Export confirmation | Export requires a confirmation step before download. |
+| U1 | Database export | Admin can download the full SQLite database file, including auth and session tables. |
+| U2 | Export confirmation | The download needs a confirmation step, valid for 60 seconds. |
 
-## Post-v1 Scope
+## Known Issues
 
-These features are intentionally deferred until the core club workflow is working and the club has proven it needs them:
+- A new production database has no tables until `npm run db:migrate` is run. The Docker image does not run it, or the admin seed, on start.
+- In production without SMTP, invite and reset links fail, so new members cannot set a password.
+- In production without SMTP, the reminder job stops the server process when a reminder is due.
+- `docker-compose.yml` does not pass the `SMTP_*` variables to the container, so both email issues apply to Docker even when they are set in `.env`.
+- The API error handler takes three arguments instead of the four Express needs, so unknown routes return `500` instead of `404` and errors skip the `{ data, error }` envelope.
 
-- Email invite links
-- Password reset emails
-- SMTP/Nodemailer setup
-- Automated reminder emails
-- Background scheduler / cron jobs
-- Reminder opt-out preferences
-- Open Library search and metadata import
-- Private personal notes
-- Personal reading stats
-- Club analytics dashboards
-- Ranked/weighted book surveys
-- Dedicated date surveys
-- Advanced tie-resolution workflows
-- Multi-club support
-- Third-party SSO providers
-- Native mobile app
-- Chat or messaging
-- File sharing
-- Reading progress tracking
+## Not Implemented
+
+Considered for v1 but not built:
+
+- Changing your own password while signed in (use a reset link)
+- Editing a user's email address
+- Copyable reminder text for sharing outside the app
+- Simple one-click votes on suggested books (ranked surveys are used instead)
+- A screen for the reminder opt-out
 
 ## Data Model
 
+`packages/server/src/db/schema.ts` is the source of truth.
+
 ```text
 User
-  id, email, passwordHash, name, role (admin|user), active, deletedAt,
-  createdAt, updatedAt
+  id, email UNIQUE, name, avatarUrl nullable, passwordHash nullable,
+  passwordSetAt nullable, role (admin|user), active, deletedAt nullable,
+  emailReminderOptOut, createdAt, updatedAt
+
+AuthToken
+  id, userId, type (invite|password-reset), tokenHash UNIQUE, expiresAt,
+  consumedAt nullable, createdByUserId nullable, createdAt
 
 Book
-  id, title, author, coverUrl nullable, description nullable, externalLink nullable,
-  status (suggested|selected|reading|read), dateRead nullable,
-  suggestedByUserId nullable, createdAt, updatedAt
-
-BookVote
-  id, bookId, userId, createdAt
-  UNIQUE(bookId, userId)
+  id, title, author, coverUrl nullable, description nullable,
+  openLibraryId nullable, status (wishlist|pipeline|reading|read),
+  dateRead nullable, suggestedByUserId nullable, createdAt, updatedAt
 
 Rating
   id, bookId, userId, score (1-5), createdAt, updatedAt
   UNIQUE(bookId, userId)
 
 Comment
-  id, bookId, userId, text, createdAt, updatedAt
+  id, bookId, userId, text, isPrivate, createdAt, updatedAt
+
+BookSurvey
+  id, title, maxVotes, closesAt, createdByUserId,
+  status (open|closed|tie-break-required), resolvedByUserId nullable,
+  resolvedBookId nullable, createdAt, updatedAt
+
+BookSurveyOption
+  id, surveyId, bookId
+
+BookSurveyVote
+  id, surveyId, surveyOptionId, userId, rank, createdAt
+  UNIQUE(surveyId, userId, rank)
 
 Meeting
-  id, date, time, location, bookId nullable,
+  id, date, time, location, bookId nullable UNIQUE,
   status (scheduled|completed|cancelled), recap nullable, createdAt, updatedAt
+
+DateSurvey
+  id, meetingId nullable, title, closesAt, createdByUserId,
+  status (open|closed), time, location, bookId nullable,
+  confirmedOptionId nullable, createdAt, updatedAt
+
+DateSurveyOption
+  id, dateSurveyId, proposedDate
+
+DateSurveyVote
+  id, dateSurveyId, dateSurveyOptionId, userId, createdAt
+  UNIQUE(dateSurveyId, dateSurveyOptionId, userId)
 
 RSVP
   id, meetingId, userId, status (yes|no|maybe), respondedAt, updatedAt
   UNIQUE(meetingId, userId)
+
+ReminderDelivery
+  id, meetingId, userId, type (seven-day|one-day), createdAt
+  UNIQUE(meetingId, userId, type)
 ```
 
 ## API Routes
 
 ```text
+Health
+  GET  /api/health
+
 Auth
   POST /auth/login
   POST /auth/logout
+  POST /auth/forgot-password
+  POST /auth/reset-password      # also accepts invite tokens
   GET  /auth/me
   GET  /auth/csrf
-  POST /auth/change-password
 
-Users
+Users (admin)
   GET    /api/users
   POST   /api/users
   PATCH  /api/users/:id
   DELETE /api/users/:id          # soft-delete
+  POST   /api/users/:id/send-invite
+  POST   /api/users/:id/send-password-reset
   POST   /api/users/:id/reactivate
 
 Books
   GET    /api/books
+  GET    /api/books/search       # Open Library
   GET    /api/books/:id
-  POST   /api/books
-  PATCH  /api/books/:id
-  DELETE /api/books/:id
-  POST   /api/books/:id/vote
-  DELETE /api/books/:id/vote
+  POST   /api/books              # admin
+  PATCH  /api/books/:id          # admin
+  DELETE /api/books/:id          # admin
   PUT    /api/books/:id/rating
+  GET    /api/books/:id/ratings
   POST   /api/books/:id/comments
+  GET    /api/books/:id/comments
   PATCH  /api/books/:id/comments/:commentId
   DELETE /api/books/:id/comments/:commentId
+
+Wishlist
+  GET    /api/wishlist
+  POST   /api/wishlist
+
+Book Surveys
+  GET    /api/book-surveys
+  GET    /api/book-surveys/:id
+  POST   /api/book-surveys                  # admin
+  POST   /api/book-surveys/:id/vote
+  PATCH  /api/book-surveys/:id/close        # admin
+  PATCH  /api/book-surveys/:id/resolve-tie  # admin
 
 Meetings
   GET    /api/meetings
   GET    /api/meetings/:id
-  POST   /api/meetings
-  PATCH  /api/meetings/:id
-  DELETE /api/meetings/:id
+  POST   /api/meetings           # admin
+  PATCH  /api/meetings/:id       # admin
+  DELETE /api/meetings/:id       # admin, marks as cancelled
   PUT    /api/meetings/:id/rsvp
   GET    /api/meetings/:id/rsvps
-  GET    /api/meetings/:id/reminder-text
+
+Date Surveys
+  GET    /api/date-surveys
+  GET    /api/date-surveys/:id
+  POST   /api/date-surveys             # admin
+  POST   /api/date-surveys/:id/vote
+  PATCH  /api/date-surveys/:id/close   # admin, creates the meeting
+
+Dashboard and Stats
+  GET    /api/dashboard
+  GET    /api/stats/club
+  GET    /api/stats/me
 
 Admin Utilities
+  POST   /api/admin/export-db/confirm
   GET    /api/admin/export-db
 ```
 
@@ -355,17 +415,18 @@ Conventions:
 | Backend unit | Vitest | Services, utilities, vote logic, password utilities |
 | Backend integration | Vitest + supertest | API routes with SQLite test database |
 | Frontend unit | Vitest + React Testing Library | Components, hooks, forms, permission-based rendering |
-| E2E | Playwright | Critical flows: login, create user, suggest book, vote, schedule meeting, RSVP |
+| E2E | Playwright | Critical flows: login, invite and reset links, add book, rate, survey vote, RSVP |
 
 Required coverage areas:
 
 - auth and role enforcement
 - deactivated/soft-deleted user access blocking
-- manual user creation and password change
-- suggested book voting
-- selecting a book from suggestions
-- ratings and public comments
+- user creation, invite links, and password reset
+- ranked survey voting, closing, and tie-breaking
+- date surveys
+- ratings, public comments, and private notes
 - RSVP creation and updates
+- reminder recipients and duplicate protection
 - database export authorization
 
 ## Boundaries
@@ -384,13 +445,13 @@ Required coverage areas:
 
 ### Ask first
 
-- Adding email sending or SMTP configuration.
-- Adding cron jobs, queues, background workers, or schedulers.
-- Adding Open Library or other third-party integrations.
+- Adding new kinds of email.
+- Adding more cron jobs, queues, or background workers.
+- Adding third-party integrations beyond Open Library.
 - Adding new roles beyond `admin` and `user`.
 - Changing the core data model or unique constraints.
 - Changing auth flow or enabling self-registration.
-- Adding ranked surveys, date surveys, stats, or private notes back into v1.
+- Removing or replacing an existing v1 feature.
 - Adding any new paid service or dependency that requires an account.
 
 ### Never
@@ -400,7 +461,7 @@ Required coverage areas:
 - Expose internal stack traces or raw internal errors to clients.
 - Physically delete user historical activity records when a user is soft-deleted.
 - Require paid services for core functionality.
-- Require email delivery for onboarding or reminders in v1.
+- Expose private notes to anyone but their author through the app.
 - Implement chat, file sharing, native mobile, multi-club support, or reading progress tracking in v1.
 
 ## Success Criteria
@@ -408,26 +469,20 @@ Required coverage areas:
 The v1 app is complete when all of the following are true:
 
 1. A seeded initial admin can sign in with email and password.
-2. Admin can manually create a member with a temporary password.
-3. A manually created member can sign in and change their password.
-4. Non-registered users cannot log in.
-5. Deactivated and soft-deleted users are blocked from protected app access.
-6. Admin can add, edit, delete, and change status for books.
-7. Members can suggest books.
-8. Members can vote for and unvote suggested books.
-9. Vote counts are visible on suggested books.
-10. Admin can manually select the next book from suggestions.
-11. Members can view the current/selected book and reading history.
-12. Members can rate read books from 1 to 5 and update their rating.
-13. Members can post public comments on books.
-14. Admin can schedule, edit, cancel, and view meetings.
-15. Members can RSVP `yes`, `no`, or `maybe` and update their RSVP until the meeting date.
-16. Admin can add a meeting recap after the meeting.
-17. The home page clearly shows current/selected book, next meeting, RSVP state, and suggested books.
-18. Admin can copy generated reminder text and share it manually outside the app.
-19. Admin can export the SQLite database after a confirmation step.
-20. Core admin and member actions provide clear success/error feedback in the UI.
-21. `npm run dev`, `npm run build`, `npm run lint`, `npm test`, and `npm run e2e` all succeed.
+2. Admin can create a member and send an invite link, and the member can set a password and sign in.
+3. A member can recover access through a reset link.
+4. Non-registered, deactivated, and soft-deleted users are blocked from the app.
+5. Admin can add, edit, delete, and change status for books.
+6. Members can suggest, rate, and comment on books.
+7. Admin can run a ranked survey, and the winner moves to the pipeline, including after a tie.
+8. Admin can schedule, edit, and cancel meetings, directly or from a date survey.
+9. Members can RSVP `yes`, `no`, or `maybe` and update it until RSVPs close.
+10. Reminder emails go out 7 days and 1 day before a meeting, once per member.
+11. The dashboard and stats pages show current club activity.
+12. Admin can export the SQLite database after a confirmation step.
+13. Core actions provide clear success or error feedback in the UI.
+14. The items under Known Issues are fixed.
+15. `npm run dev`, `npm run build`, `npm run lint`, `npm test`, and `npm run e2e` all succeed.
 
 ## Open Questions
 
@@ -435,14 +490,6 @@ None for v1 at this time.
 
 ## Out of Scope for V1
 
-- Email-based invite flow
-- Forgot-password email flow
-- Automated reminders
-- Open Library integration
-- Private notes
-- Personal stats and analytics dashboards
-- Ranked/weighted surveys
-- Date surveys
 - Third-party SSO providers
 - Chat or messaging
 - File sharing
