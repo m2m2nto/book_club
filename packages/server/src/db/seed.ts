@@ -10,18 +10,23 @@ const run = async () => {
     throw new Error('ADMIN_EMAIL is required to seed the initial admin user.');
   }
 
+  const existing = db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, env.adminEmail))
+    .get();
+
+  // Used on container start, so a restart never resets the admin's password.
+  if (existing && process.argv.includes('--if-missing')) {
+    return;
+  }
+
   if (!env.adminPassword || env.adminPassword.length < 8) {
     throw new Error('ADMIN_PASSWORD with at least 8 characters is required.');
   }
 
   const passwordHash = await hashPassword(env.adminPassword);
   const now = new Date().toISOString();
-
-  const existing = db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.email, env.adminEmail))
-    .get();
 
   if (existing) {
     db.update(usersTable)

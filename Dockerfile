@@ -17,4 +17,4 @@ COPY --from=build /app /app
 RUN mkdir -p /data && chown -R node:node /app /data
 USER node
 EXPOSE 3000
-CMD ["node", "--import", "tsx", "packages/server/src/index.ts"]
+CMD ["sh", "-c", "node --import tsx packages/server/src/db/migrate.ts && node --import tsx packages/server/src/db/seed.ts --if-missing && exec node --import tsx packages/server/src/index.ts"]
