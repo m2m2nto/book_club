@@ -1,4 +1,6 @@
-import { db } from './client.js';
+import path from 'node:path';
+
+import { db, databaseFilePath } from './client.js';
 import {
   authTokensTable,
   bookSurveyOptionsTable,
@@ -16,7 +18,13 @@ import {
   usersTable,
 } from './schema.js';
 
+const disposableDatabases = ['test.db', 'e2e.db'];
+
 export const resetDatabase = () => {
+  if (!disposableDatabases.includes(path.basename(databaseFilePath))) {
+    throw new Error(`Refusing to erase non-test database: ${databaseFilePath}`);
+  }
+
   db.delete(reminderDeliveriesTable).run();
   db.delete(authTokensTable).run();
   db.delete(rsvpsTable).run();

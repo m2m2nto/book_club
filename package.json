@@ -13,7 +13,7 @@
     "db:seed": "npm run db:seed --workspace @book-club/server",
     "db:smoke": "npm run db:smoke --workspace @book-club/server",
     "dev": "concurrently \"npm run dev --workspace @book-club/server\" \"npm run dev --workspace @book-club/client\"",
-    "dev:e2e": "sh -c 'for p in 3000 5173; do lsof -ti tcp:$p | xargs kill -9 2>/dev/null || true; done; npm run db:migrate && npm run db:seed:e2e --workspace @book-club/server && concurrently \"ENABLE_TEST_AUTH=true NODE_ENV=test CLIENT_URL=http://127.0.0.1:5173 npm run dev --workspace @book-club/server\" \"npm run dev --workspace @book-club/client -- --host 127.0.0.1 --port 5173 --strictPort\"'",
+    "dev:e2e": "sh -c 'export DATABASE_URL=./data/e2e.db; for p in 3000 5173; do lsof -ti tcp:$p | xargs kill -9 2>/dev/null || true; done; npm run db:migrate && npm run db:seed:e2e --workspace @book-club/server && concurrently \"ENABLE_TEST_AUTH=true NODE_ENV=test CLIENT_URL=http://127.0.0.1:5173 npm run dev --workspace @book-club/server\" \"npm run dev --workspace @book-club/client -- --host 127.0.0.1 --port 5173 --strictPort\"'",
     "e2e": "sh -c 'npm run dev:e2e > /tmp/bookclub-e2e.log 2>&1 & PID=$!; trap \"kill $PID\" EXIT; sleep 15; npx playwright test'",
     "lint": "eslint .",
     "format": "prettier . --write",
