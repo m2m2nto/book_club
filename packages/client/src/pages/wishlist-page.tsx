@@ -132,12 +132,12 @@ export const WishlistPage = () => {
             </div>
           ) : null}
 
-          {[
+          {([
             ['title', 'Title'],
             ['author', 'Author'],
             ['coverUrl', 'Cover URL'],
             ['openLibraryId', 'Open Library ID'],
-          ].map(([field, label]) => (
+          ] as const).map(([field, label]) => (
             <label
               className="block text-sm text-[color:var(--color-text-secondary)]"
               key={field}

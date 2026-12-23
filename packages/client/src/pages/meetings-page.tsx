@@ -149,11 +149,11 @@ export const MeetingsPage = () => {
                 </p>
               </div>
             </div>
-            {[
+            {([
               ['date', 'Date'],
               ['time', 'Time'],
               ['location', 'Location'],
-            ].map(([field, label]) => (
+            ] as const).map(([field, label]) => (
               <label
                 className="block text-sm text-[color:var(--color-text-secondary)]"
                 key={field}
@@ -291,10 +291,10 @@ export const MeetingsPage = () => {
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              {[
+              {([
                 ['time', 'Time'],
                 ['location', 'Location'],
-              ].map(([field, label]) => (
+              ] as const).map(([field, label]) => (
                 <label
                   className="block text-sm text-[color:var(--color-text-secondary)]"
                   key={field}

@@ -278,13 +278,13 @@ export const BooksPage = () => {
               </div>
             ) : null}
 
-            {[
+            {([
               ['title', 'Title'],
               ['author', 'Author'],
               ['coverUrl', 'Cover URL'],
               ['openLibraryId', 'Open Library ID'],
               ['dateRead', 'Date Read (YYYY-MM-DD)'],
-            ].map(([key, label]) => (
+            ] as const).map(([key, label]) => (
               <label
                 className="block text-sm text-[color:var(--color-text-secondary)]"
                 key={key}

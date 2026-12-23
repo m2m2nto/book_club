@@ -24,7 +24,7 @@ export const HomePage = () => {
     queryFn: fetchHealth,
   });
 
-  const healthStatus = healthQuery.data?.data.status ?? 'loading';
+  const healthStatus = healthQuery.data?.data?.status ?? 'loading';
 
   return (
     <div className="page-stack">
