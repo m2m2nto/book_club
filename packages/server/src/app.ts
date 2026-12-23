@@ -1,5 +1,5 @@
 import type { ApiResponse } from '@book-club/shared';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,12 +92,34 @@ export const createApp = () => {
     });
   }
 
+  app.use((_req, res) => {
+    const response: ApiResponse<null> = {
+      data: null,
+      error: { code: 'NOT_FOUND', message: 'Not found.' },
+    };
+
+    res.status(404).json(response);
+  });
+
   app.use(
-    (
-      error: unknown,
-      _req: Request,
-      res: Response,
-    ) => {
+    // Express only treats this as an error handler if it takes four arguments.
+    (error: unknown, _req: Request, res: Response, next: NextFunction) => {
+      if (res.headersSent) {
+        next(error);
+        return;
+      }
+
+      const status = (error as { status?: unknown } | null)?.status;
+      if (typeof status === 'number' && status >= 400 && status < 500) {
+        const response: ApiResponse<null> = {
+          data: null,
+          error: { code: 'BAD_REQUEST', message: 'Invalid request.' },
+        };
+
+        res.status(status).json(response);
+        return;
+      }
+
       const message =
         error instanceof Error && env.nodeEnv !== 'production'
           ? error.message

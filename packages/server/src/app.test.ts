@@ -28,6 +28,23 @@ describe('createApp', () => {
     });
   });
 
+  it('returns a JSON 404 for unknown API routes', async () => {
+    const response = await request(createApp()).get('/api/nope');
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('returns a JSON 400 for a malformed body', async () => {
+    const response = await request(createApp())
+      .post('/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('BAD_REQUEST');
+  });
+
   it('returns 401 from /auth/me when not authenticated', async () => {
     const app = createApp();
 
