@@ -424,7 +424,7 @@ Only the form, with a way to reset the password.
 In this order: what needs an answer, the next meeting with its covers and RSVP, later meetings, books for later. Answered votes and polls shrink to a link for changing them.
 
 ## 11.3 Books pages
-The reading list first, then books read by year. Covers in a grid, with the title, author, month, year and pages, and proposer below.
+The reading list first, then books read by year. Covers in a grid, with the title, author, month, and proposer below. The year, pages, and description are on the book's own page.
 
 ## 11.4 Yearly session
 One page that changes with the stage: suggesting, voting, settling a tie, result. Members vote by choosing points under a cover; a book with points turns plum. Giving a number to another book moves it. While voting, the count ("2 of 5 books chosen") and the save button stay in view.
