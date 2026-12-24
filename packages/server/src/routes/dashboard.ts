@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, ne, sql } from 'drizzle-orm';
 import { Router } from 'express';
+import { z } from 'zod';
 
 import { db } from '../db/client.js';
 import {
@@ -10,6 +11,7 @@ import {
   dateSurveyVotesTable,
   meetingsTable,
   rsvpsTable,
+  usersTable,
 } from '../db/schema.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getMeetingBooks } from '../services/meeting-books.js';
@@ -105,8 +107,15 @@ router.get('/', requireAuth, async (req, res) => {
     )
     .all();
 
+  const member = await db
+    .select({ optedOut: usersTable.emailReminderOptOut })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .get();
+
   res.json({
     data: {
+      emailsOn: !member?.optedOut,
       nextMeeting: meetings[0] ?? null,
       laterMeetings: meetings.slice(1),
       datePolls: openPolls
@@ -120,6 +129,29 @@ router.get('/', requireAuth, async (req, res) => {
     },
     error: null,
   });
+});
+
+// Whether this member gets reminders and club news. Invites and password
+// resets are always sent.
+router.put('/emails', requireAuth, async (req, res) => {
+  const body = z.object({ on: z.boolean() }).safeParse(req.body);
+  if (!body.success) {
+    res.status(422).json({
+      data: null,
+      error: { code: 'VALIDATION_ERROR', message: 'Choose on or off.' },
+    });
+    return;
+  }
+
+  await db
+    .update(usersTable)
+    .set({
+      emailReminderOptOut: !body.data.on,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(usersTable.id, req.user!.id))
+    .run();
+  res.json({ data: { emailsOn: body.data.on }, error: null });
 });
 
 export const dashboardRouter = router;

@@ -196,6 +196,14 @@ test('the club finds a date for two books and a member answers', async ({
   await expect(member.getByText('Coming (1)')).toBeVisible();
   await expect(member.getByText('Member User')).toBeVisible();
 
+  await member.goto('/');
+  const emails = member.getByLabel(/^Email me club news/);
+  await expect(emails).toBeChecked();
+  await emails.click();
+  await expect(member.getByText('You will not get club emails.')).toBeVisible();
+  await member.reload();
+  await expect(emails).not.toBeChecked();
+
   // The organizer shares it in the chat, then calls it off.
   await admin.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await admin.goto(meetingUrl);
@@ -209,7 +217,7 @@ test('the club finds a date for two books and a member answers', async ({
   await expect(admin.getByLabel('Email members about this')).toBeChecked();
   await admin.getByRole('button', { name: 'Yes, cancel it' }).click();
   await expect(admin.getByText('This meeting was cancelled.')).toBeVisible();
-  await expect(admin.getByText(/^Emailed \d+ members\.$/)).toBeVisible();
+  await expect(admin.getByText(/^Emailed \d+ members?\.$/)).toBeVisible();
 });
 
 test('admin can trigger a reset link and a member can sign in with the new password', async ({

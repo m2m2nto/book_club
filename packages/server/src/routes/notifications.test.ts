@@ -7,6 +7,7 @@ import { booksTable, usersTable } from '../db/schema.js';
 import { resetDatabase } from '../db/test-cleanup.js';
 import * as emailService from '../services/email.js';
 import { bookSurveysRouter } from './book-surveys.js';
+import { dashboardRouter } from './dashboard.js';
 import { dateSurveysRouter } from './date-surveys.js';
 import { meetingsRouter } from './meetings.js';
 
@@ -17,6 +18,7 @@ const createApp = (user: Express.User) => {
     Object.assign(req, { isAuthenticated: () => true, user });
     next();
   });
+  app.use('/dashboard', dashboardRouter);
   app.use('/meetings', meetingsRouter);
   app.use('/polls', dateSurveysRouter);
   app.use('/sessions', bookSurveysRouter);
@@ -82,6 +84,26 @@ describe('notifying members', () => {
     expect(lastEmail().text).toContain('Tue 13 January 2099, 19:00');
     expect(lastEmail().text).toContain('Books: Dune');
     expect(lastEmail().text).toContain(`/meetings/${response.body.data.id}`);
+  });
+
+  it('lets members turn their own emails off and on', async () => {
+    const emailsOn = async (app: typeof admin) =>
+      (await request(app).get('/dashboard')).body.data.emailsOn as boolean;
+    const save = (on: unknown) =>
+      request(member).put('/dashboard/emails').send({ on });
+
+    expect(await emailsOn(member)).toBe(true);
+    expect((await save('no')).status).toBe(422);
+    await save(false);
+    expect(await emailsOn(member)).toBe(false);
+    expect(await emailsOn(admin)).toBe(true);
+    await plan({ notify: true });
+    expect(lastEmail().bcc).toEqual(['admin@example.com']);
+    expect(lastEmail().text).toContain('To stop these emails');
+
+    await save(true);
+    await plan({ bookIds: [], notify: true });
+    expect(lastEmail().bcc).toHaveLength(2);
   });
 
   it('keeps the meeting and says so when the email fails', async () => {

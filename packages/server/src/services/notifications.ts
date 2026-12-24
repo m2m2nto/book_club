@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { ClubMessage } from '../../../shared/src/messages.js';
 import { db } from '../db/client.js';
 import { usersTable } from '../db/schema.js';
-import { sendEmail } from './email.js';
+import { sendEmail, withOptOutNote } from './email.js';
 
 // Emails every active member who has not opted out, in one message with hidden
 // recipients. Returns how many, or null if it failed: what the message is about
@@ -24,7 +24,7 @@ export const notifyMembers = async ({ subject, text }: ClubMessage) => {
       await sendEmail({
         bcc: members.map((member) => member.email),
         subject,
-        text,
+        text: withOptOutNote(text),
       });
     }
     return members.length;

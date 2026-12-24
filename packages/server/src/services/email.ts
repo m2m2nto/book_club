@@ -113,6 +113,10 @@ export const renderPasswordResetEmail = ({
   ].join('\n'),
 });
 
+// Ends every email that members can turn off.
+export const withOptOutNote = (text: string) =>
+  `${text}\n\n--\nTo stop these emails, untick them at the bottom of Home: ${env.clientUrl}`;
+
 export const isEmailConfigured = () =>
   env.nodeEnv !== 'production' ||
   Boolean(

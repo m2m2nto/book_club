@@ -20,6 +20,7 @@ const member: CurrentUser = {
   active: true,
 };
 const emptyHome = {
+  emailsOn: true,
   nextMeeting: null,
   laterMeetings: [],
   datePolls: [],

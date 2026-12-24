@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { BookCover } from '../components/book-cover';
 import { SuggestedMonth } from '../components/book-facts';
 import { BookGrid } from '../components/book-row';
+import { EmailSetting } from '../components/email-setting';
 import { PageStatus, Section } from '../components/page';
 import { RsvpButtons } from '../components/rsvp-buttons';
 import { useAuth } from '../hooks/use-auth';
@@ -197,6 +198,8 @@ export const DashboardPage = () => {
           ))}
         </ul>
       ) : null}
+
+      <EmailSetting on={data.emailsOn} />
     </div>
   );
 };

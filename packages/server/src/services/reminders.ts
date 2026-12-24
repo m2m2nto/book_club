@@ -14,6 +14,7 @@ import {
   renderRsvpRequest,
   renderSevenDayReminder,
   sendEmail,
+  withOptOutNote,
 } from './email.js';
 import { getMeetingBooks } from './meeting-books.js';
 
@@ -138,7 +139,7 @@ export const sendReminderBatchForDate = async (date: string) => {
       const sent = await trySendEmail({
         to: recipient.email,
         subject: reminder.subject,
-        text: `${reminder.text}\n\n${rsvpRequest.text}`,
+        text: withOptOutNote(`${reminder.text}\n\n${rsvpRequest.text}`),
       });
       if (sent) await recordDelivery(meeting.id, recipient.id, 'seven-day');
     }
@@ -186,7 +187,7 @@ export const sendReminderBatchForDate = async (date: string) => {
       const sent = await trySendEmail({
         to: recipient.email,
         subject: reminder.subject,
-        text: reminder.text,
+        text: withOptOutNote(reminder.text),
       });
       if (sent) await recordDelivery(meeting.id, recipient.id, 'one-day');
     }

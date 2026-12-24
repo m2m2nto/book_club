@@ -200,7 +200,7 @@ Called a book survey in the code and API.
 | R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting, with an RSVP request. |
 | R3 | One-day follow-up | Sent the day before to active members who have not responded. |
 | R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
-| R5 | Opt-out | Members flagged `emailReminderOptOut` are skipped. There is no screen to change the flag. |
+| R5 | Opt-out | Members can turn off reminders and club news with a checkbox at the bottom of Home, and every such email says so. Invites and password resets are always sent. |
 
 ### Home & Manage
 
@@ -226,7 +226,6 @@ Considered for v1 but not built:
 
 - Changing your own password while signed in (use a reset link)
 - Editing a user's email address
-- A screen for the reminder opt-out
 
 ## Data Model
 
@@ -366,6 +365,7 @@ The answer then has `emailed`: how many members, or null if it failed.
 
 Dashboard and Stats
   GET    /api/dashboard
+  PUT    /api/dashboard/emails   # turns your own emails on or off
   GET    /api/stats/club
   GET    /api/stats/me
 
