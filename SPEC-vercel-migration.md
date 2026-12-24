@@ -68,7 +68,7 @@ The archiving matters for a club that may not open the app for weeks. A once-a-d
 | Problem | Fix |
 |---|---|
 | Every `/auth` request, including the sign-in check on page load, counts toward 20 per 15 minutes per network address. Members sharing one Wi-Fi network would be locked out quickly. | Limit only sign-in, forgot-password and reset-password submissions. |
-| Rate limits are kept in memory, so each function instance counts separately. | Keep them as a second layer, and add Vercel's one free firewall rule: 10 failed sign-ins per address in 10 minutes. |
+| Rate limits are kept in memory, so each function instance counts separately. | Keep them as a second layer, and add Vercel's one free firewall rule: 20 sign-in attempts per address in 10 minutes. Counting only failed ones needs a paid add-on. |
 | Survey closing times are saved without a time zone. Vercel runs in UTC, so surveys would close one or two hours late. | The client sends closing times as UTC. The server rejects times without a zone. |
 | The production security policy allows images only from the app itself, so book covers are blocked. | Allow `https:` images. Set the security headers in `vercel.json`, because Vercel serves the client without going through Express. |
 
