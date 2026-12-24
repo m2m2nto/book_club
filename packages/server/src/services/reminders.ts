@@ -1,13 +1,22 @@
 import cron from 'node-cron';
 import { and, eq, notInArray } from 'drizzle-orm';
 
+import {
+  datesLastChance,
+  votingLastChance,
+} from '../../../shared/src/messages.js';
 import { db } from '../db/client.js';
 import {
+  bookSurveysTable,
+  bookSurveyVotesTable,
+  dateSurveysTable,
+  dateSurveyVotesTable,
   meetingsTable,
   reminderDeliveriesTable,
   rsvpsTable,
   usersTable,
 } from '../db/schema.js';
+import { env } from '../env.js';
 import {
   isEmailConfigured,
   renderOneDayFollowUp,
@@ -17,6 +26,7 @@ import {
   withOptOutNote,
 } from './email.js';
 import { getMeetingBooks } from './meeting-books.js';
+import { notifyMembers } from './notifications.js';
 
 export const getLuxembourgDateString = (date: Date) => {
   return new Intl.DateTimeFormat('en-CA', {
@@ -194,13 +204,54 @@ export const sendReminderBatchForDate = async (date: string) => {
   }
 };
 
+// The day before a date poll or a vote closes, reminds those who have not
+// answered. Nothing is recorded: the job runs once a day.
+export const sendLastChanceEmails = async (date: string) => {
+  const closesTomorrow = ({ closesAt }: { closesAt: string }) =>
+    getLuxembourgDateString(new Date(closesAt)) === addDays(date, 1);
+
+  const polls = await db
+    .select()
+    .from(dateSurveysTable)
+    .where(eq(dateSurveysTable.status, 'open'))
+    .all();
+  for (const poll of polls.filter(closesTomorrow)) {
+    const answered = await db
+      .selectDistinct({ userId: dateSurveyVotesTable.userId })
+      .from(dateSurveyVotesTable)
+      .where(eq(dateSurveyVotesTable.dateSurveyId, poll.id))
+      .all();
+    await notifyMembers(datesLastChance(poll, env.clientUrl), {
+      except: answered.map((row) => row.userId),
+    });
+  }
+
+  const sessions = await db
+    .select()
+    .from(bookSurveysTable)
+    .where(eq(bookSurveysTable.status, 'open'))
+    .all();
+  for (const session of sessions.filter(closesTomorrow)) {
+    const voted = await db
+      .selectDistinct({ userId: bookSurveyVotesTable.userId })
+      .from(bookSurveyVotesTable)
+      .where(eq(bookSurveyVotesTable.surveyId, session.id))
+      .all();
+    await notifyMembers(votingLastChance(session, env.clientUrl), {
+      except: voted.map((row) => row.userId),
+    });
+  }
+};
+
 export const runReminderJob = async () => {
   if (!isEmailConfigured()) {
     console.warn('[reminders] Skipped: SMTP is not configured.');
     return;
   }
 
-  await sendReminderBatchForDate(getLuxembourgDateString(new Date()));
+  const today = getLuxembourgDateString(new Date());
+  await sendReminderBatchForDate(today);
+  await sendLastChanceEmails(today);
 };
 
 export const startReminderScheduler = () => {

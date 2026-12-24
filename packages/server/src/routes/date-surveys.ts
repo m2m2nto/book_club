@@ -12,6 +12,7 @@ import {
 } from '../db/schema.js';
 import { env } from '../env.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { renderCalendar } from '../services/calendar.js';
 import {
   findBookProblem,
   getMeetingBooks,
@@ -344,19 +345,17 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
 
   const closed = (await mapDateSurvey(id))!;
   const meetingId = closed.meetingId!;
+  const meeting = {
+    id: meetingId,
+    date: selectedOption.proposedDate,
+    time: survey.time,
+    location: survey.location,
+    books: (await getMeetingBooks([meetingId])).get(meetingId) ?? [],
+  };
   const emailed = parsedBody.data.notify
-    ? await notifyMembers(
-        meetingPlanned(
-          {
-            id: meetingId,
-            date: selectedOption.proposedDate,
-            time: survey.time,
-            location: survey.location,
-            books: (await getMeetingBooks([meetingId])).get(meetingId) ?? [],
-          },
-          env.clientUrl,
-        ),
-      )
+    ? await notifyMembers(meetingPlanned(meeting, env.clientUrl), {
+        calendar: renderCalendar(meeting),
+      })
     : undefined;
   res.json({ data: { ...closed, emailed }, error: null });
 });

@@ -1,4 +1,5 @@
 import { meetingCancelled, meetingPlanned } from '@book-club/shared';
+import { CalendarPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -170,7 +171,16 @@ export const MeetingDetailPage = () => {
       )}
 
       {isScheduled && meeting.date >= today() ? (
-        <RsvpButtons answer={myAnswer} meetingId={meeting.id} />
+        <div className="space-y-4">
+          <RsvpButtons answer={myAnswer} meetingId={meeting.id} />
+          <a
+            className="text-link inline-flex min-h-11 items-center gap-2"
+            href={`/api/meetings/${meeting.id}/calendar.ics`}
+          >
+            <CalendarPlus aria-hidden className="h-5 w-5" />
+            Add to calendar
+          </a>
+        </div>
       ) : null}
 
       {meeting.status !== 'cancelled' ? (

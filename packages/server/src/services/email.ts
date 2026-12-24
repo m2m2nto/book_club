@@ -149,11 +149,13 @@ export const sendEmail = async ({
   bcc,
   subject,
   text,
+  calendar,
 }: {
   to?: string;
   bcc?: string[];
   subject: string;
   text: string;
+  calendar?: string | undefined;
 }) => {
   if (env.nodeEnv !== 'production') {
     console.log('[email:dev]', {
@@ -176,6 +178,15 @@ export const sendEmail = async ({
     bcc,
     subject,
     text,
+    attachments: calendar
+      ? [
+          {
+            filename: 'meeting.ics',
+            content: calendar,
+            contentType: 'text/calendar; charset=utf-8',
+          },
+        ]
+      : [],
   });
 
   return { delivered: true, mode: 'smtp' as const };

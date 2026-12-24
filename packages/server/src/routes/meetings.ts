@@ -17,6 +17,7 @@ import {
 } from '../db/schema.js';
 import { env } from '../env.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { renderCalendar } from '../services/calendar.js';
 import {
   findBookProblem,
   getMeetingBooks,
@@ -152,6 +153,26 @@ router.get('/:id', requireAuth, async (req, res) => {
   res.json({ data: meeting, error: null });
 });
 
+router.get('/:id/calendar.ics', requireAuth, async (req, res) => {
+  const parsedParams = meetingIdParamsSchema.safeParse(req.params);
+  const meeting = parsedParams.success
+    ? await mapMeeting(parsedParams.data.id)
+    : null;
+  if (!meeting || meeting.status === 'cancelled') {
+    res.status(404).json({
+      data: null,
+      error: { code: 'NOT_FOUND', message: 'Meeting not found.' },
+    });
+    return;
+  }
+
+  res
+    .type('text/calendar')
+    // Inline lets iPhones offer to add the event instead of saving a file.
+    .set('Content-Disposition', 'inline; filename="meeting.ics"')
+    .send(renderCalendar(meeting));
+});
+
 router.post('/', requireAdmin, async (req, res) => {
   const parsedBody = createMeetingSchema.safeParse(req.body);
 
@@ -187,7 +208,9 @@ router.post('/', requireAdmin, async (req, res) => {
 
   const meeting = (await mapMeeting(created!.id))!;
   const emailed = notify
-    ? await notifyMembers(meetingPlanned(meeting, env.clientUrl))
+    ? await notifyMembers(meetingPlanned(meeting, env.clientUrl), {
+        calendar: renderCalendar(meeting),
+      })
     : undefined;
   res.status(201).json({ data: { ...meeting, emailed }, error: null });
 });
@@ -304,7 +327,12 @@ router.patch('/:id', requireAdmin, async (req, res) => {
   const saved = (await mapMeeting(id))!;
   const emailed =
     req.body.notify === true && hasNews
-      ? await notifyMembers(meetingChanged(saved, existing.date, env.clientUrl))
+      ? await notifyMembers(
+          meetingChanged(saved, existing.date, env.clientUrl),
+          {
+            calendar: renderCalendar(saved),
+          },
+        )
       : undefined;
   res.json({ data: { ...saved, emailed }, error: null });
 });

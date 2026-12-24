@@ -196,6 +196,12 @@ test('the club finds a date for two books and a member answers', async ({
   await expect(member.getByText('Coming (1)')).toBeVisible();
   await expect(member.getByText('Member User')).toBeVisible();
 
+  const calendarLink = member.getByRole('link', { name: 'Add to calendar' });
+  const calendar = await member.request.get(
+    (await calendarLink.getAttribute('href'))!,
+  );
+  expect(await calendar.text()).toContain('LOCATION:Library');
+
   await member.goto('/');
   const emails = member.getByLabel(/^Email me club news/);
   await expect(emails).toBeChecked();

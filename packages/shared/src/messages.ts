@@ -134,3 +134,27 @@ export const booksChosen = (
     `See the result: ${siteUrl}/surveys/${session.id}`,
   ].join('\n'),
 });
+
+export const datesLastChance = (
+  poll: { id: number; closesAt: string },
+  siteUrl: string,
+): ClubMessage => ({
+  subject: 'Last chance: which dates suit you?',
+  text: [
+    "You haven't said yet which dates suit you for the next book club meeting.",
+    '',
+    `Answer by ${deadline(poll.closesAt)}: ${siteUrl}/date-surveys/${poll.id}`,
+  ].join('\n'),
+});
+
+export const votingLastChance = (
+  session: SessionInfo,
+  siteUrl: string,
+): ClubMessage => ({
+  subject: `Last chance to vote: ${session.title}`,
+  text: [
+    `${session.title}: you haven't voted yet.`,
+    '',
+    `Vote by ${deadline(session.closesAt)}: ${siteUrl}/surveys/${session.id}`,
+  ].join('\n'),
+});

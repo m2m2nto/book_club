@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../db/client.js';
 import { booksTable, usersTable } from '../db/schema.js';
 import { resetDatabase } from '../db/test-cleanup.js';
+import { sendLastChanceEmails } from '../services/reminders.js';
 import * as emailService from '../services/email.js';
 import { bookSurveysRouter } from './book-surveys.js';
 import { dashboardRouter } from './dashboard.js';
@@ -38,6 +39,7 @@ describe('notifying members', () => {
       bcc: string[];
       subject: string;
       text: string;
+      calendar?: string;
     };
 
   beforeEach(async () => {
@@ -162,6 +164,75 @@ describe('notifying members', () => {
     expect(lastEmail().text).toContain(
       `/meetings/${closed.body.data.meetingId}`,
     );
+  });
+
+  it('offers the meeting as a calendar event', async () => {
+    const { id } = (await plan({ location: 'Café; 2, rue X', notify: true }))
+      .body.data;
+    const file = await request(member).get(`/meetings/${id}/calendar.ics`);
+    expect(file.headers['content-type']).toContain('text/calendar');
+    for (const line of [
+      'DTSTART;TZID=Europe/Luxembourg:20990113T190000',
+      'SUMMARY:Book club: Dune',
+      'LOCATION:Café\\; 2\\, rue X',
+    ]) {
+      expect(file.text).toContain(`\r\n${line}\r\n`);
+      expect(lastEmail().calendar).toContain(line);
+    }
+
+    await request(admin).delete(`/meetings/${id}?notify=true`);
+    expect(lastEmail().calendar).toBeUndefined();
+    expect(
+      (await request(member).get(`/meetings/${id}/calendar.ics`)).status,
+    ).toBe(404);
+  });
+
+  it('reminds only those who have not answered, the day before it closes', async () => {
+    const poll = (
+      await request(admin)
+        .post('/polls')
+        .send({
+          title: 'Next meeting',
+          closesAt,
+          dates: ['2100-01-13', '2100-01-20'],
+          time: '19:00',
+          location: 'Library',
+        })
+    ).body.data;
+    await request(admin)
+      .post(`/polls/${poll.id}/vote`)
+      .send({ optionIds: [poll.options[0].id] });
+    const { id } = (
+      await request(admin)
+        .post('/sessions')
+        .send({ title: '2100 reading list', closesAt })
+    ).body.data;
+    await request(admin)
+      .post(`/sessions/${id}/suggestions`)
+      .send({ title: 'Piranesi', author: 'Susanna Clarke' });
+    // Still collecting suggestions, so only the poll counts.
+    await sendLastChanceEmails('2099-12-28');
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(lastEmail().bcc).toEqual(['member@example.com']);
+    expect(lastEmail().text).toContain('Answer by Tue 29 December 2099');
+
+    const session = (
+      await request(admin)
+        .patch(`/sessions/${id}/open-voting`)
+        .send({ closesAt })
+    ).body.data;
+    await request(member)
+      .post(`/sessions/${id}/vote`)
+      .send({ votes: [{ optionId: session.options[0].id, points: 5 }] });
+    sendEmail.mockClear();
+    await sendLastChanceEmails('2099-12-27');
+    await sendLastChanceEmails('2099-12-29');
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await sendLastChanceEmails('2099-12-28');
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(lastEmail().subject).toBe('Last chance to vote: 2100 reading list');
+    expect(lastEmail().bcc).toEqual(['admin@example.com']);
   });
 
   it('emails at each stage of the yearly session', async () => {

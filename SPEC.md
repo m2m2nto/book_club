@@ -191,6 +191,8 @@ Called a book survey in the code and API.
 | N3 | Nothing to tell | Saving a meeting without changing its date, time, place, or books sends nothing. Closing a vote that ends in a tie sends nothing until the tie is settled. |
 | N4 | Failure | The change is saved even if the email fails. The admin is told either way. |
 | N5 | Message for the chat | Admins can copy the same ready-made text, link included, to paste in the group chat. Works without SMTP. |
+| N6 | Last chance | The daily job emails members who have not answered a date survey, or not voted, the day before it closes. Suggestions have no such email. |
+| N7 | Add to calendar | Every member can add an upcoming meeting to their calendar from its page. Emails about a planned or changed meeting carry the same event as an attachment. Events last 2 hours, as the app does not ask when a meeting ends. |
 
 ### Reminder Emails
 
@@ -347,6 +349,7 @@ Yearly Session
 Meetings
   GET    /api/meetings
   GET    /api/meetings/:id
+  GET    /api/meetings/:id/calendar.ics
   POST   /api/meetings           # admin
   PATCH  /api/meetings/:id       # admin
   DELETE /api/meetings/:id       # admin, marks as cancelled; ?notify=true emails members
