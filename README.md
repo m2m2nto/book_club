@@ -1,6 +1,6 @@
 # Book Club Manager
 
-A self-hosted web application for running a small book club.
+A web application for running a small book club.
 
 ## Overview
 
@@ -36,7 +36,7 @@ Completed so far:
 
 - **Frontend:** React, Vite, React Router, TanStack Query, Tailwind CSS
 - **Backend:** Node.js, Express
-- **Database:** SQLite, Drizzle ORM, better-sqlite3
+- **Database:** SQLite (Turso in production), Drizzle ORM, `@libsql/client`
 - **Testing:** Vitest, Testing Library, supertest
 - **Tooling:** npm workspaces, ESLint, Prettier
 
@@ -53,7 +53,7 @@ packages/
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 24
 - npm
 
 ### Install dependencies
@@ -120,6 +120,53 @@ npm test
 ```bash
 npm run db:seed
 ```
+
+## Production
+
+The app runs at https://clubdelecture-sigma.vercel.app: Vercel project `club_de_lecture` (functions in Dublin) with a Turso database in Ireland (`aws-eu-west-1`), connected to Production only.
+
+### Deploy
+
+The Vercel project is not connected to GitHub, so pushing does not deploy. Deploy the current folder, from the branch you want live and with a clean `git status`:
+
+```bash
+npx vercel@latest deploy --prod --dry   # lists the files; no .env or .db may appear
+npx vercel@latest deploy --prod
+```
+
+The build runs lint, tests and the client build, then applies new migrations to the production database. It stops at the first failure. `.vercelignore` keeps secrets and local databases out of the upload; without it, `packages/server/.env` would also point the migrations at a local file.
+
+Download an export before deploying a new migration. Going back to an earlier deployment does not undo a migration.
+
+### Settings
+
+They are stored in Vercel, for Production only. A change takes effect at the next deployment.
+
+- `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`: set by the Turso integration. `DATABASE_URL` and `DATABASE_AUTH_TOKEN` win if set.
+- `SESSION_SECRET`: changing it signs everyone out.
+- `CRON_SECRET`: protects the daily job.
+- `CLIENT_URL`: the public address, used in email links.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: the club's Gmail account. `SMTP_PASS` is a Google app password. If Gmail answers `535 Username and Password not accepted`, create a new one.
+
+Never set `ENABLE_TEST_AUTH`.
+
+The Vercel firewall allows 20 sign-in attempts per network address in 10 minutes. After that, sign-in answers "Too Many Requests" until the 10 minutes are over.
+
+If something fails, read the logs within the hour, because the free plan does not keep them for long:
+
+```bash
+npx vercel@latest logs --environment production --since 30m
+```
+
+### Backups
+
+Download the export from the app regularly, and before every migration. It is a SQLite file with all data except sessions and invite or reset links. It contains member details and password hashes, so keep it private.
+
+To look inside one, run the app on a copy of it: `DATABASE_URL=/full/path/to/copy.db npm run dev`.
+
+### If the database is archived
+
+Turso archives a free database after 10 days without use. A daily job (`/api/cron/keep-alive`, 05:00 UTC) prevents this. If it happens anyway, the data is kept: open the database from Vercel → Storage, go to the Turso dashboard and unarchive its group. With the Turso CLI signed in to the same account, the command is `turso group unarchive <group-name>`. Then check the job under the project's Cron Jobs settings.
 
 ## Available Commands
 

@@ -109,17 +109,17 @@ All depend on Task 7. They don't depend on each other.
   - Verify: run it locally against a scratch database, including with a planted failing test.
   - Files: `package.json`, `vercel.json`
   - Depends on: Task 15
-- [ ] **Task 17: Create the database and launch** (S) **Needs Danilo: Turso account, secrets, approval to deploy**
+- [x] **Task 17: Create the database and launch** (S) **Needs Danilo: Turso account, secrets, approval to deploy**
   - Done when: the Ireland database, production settings and firewall rule exist, the app is deployed and the first admin can sign in.
   - Verify: sign in, invite a test member on a phone, reload a book page, see a cover, download the export, deploy again and confirm the data and sign-in survive.
   - Files: none
   - Depends on: Task 16
-- [ ] **Task 18: Operating notes** (S)
+- [x] **Task 18: Operating notes** (S)
   - Done when: `README.md` covers deployment, settings, backups and restoring an archived database.
   - Files: `README.md`, `CLAUDE.md`
   - Depends on: Task 17
 
-**Checkpoint D:** the current app is live. Check after 11 days that the keep-alive ran daily and the database is active.
+**Checkpoint D:** the current app is live since 2026-12-24. On 2027-01-04, check that the keep-alive ran daily and the database is active.
 
 ## Phase E: Yearly planning
 
