@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ne, sql } from 'drizzle-orm';
 import { Router } from 'express';
 
 import { db } from '../db/client.js';
@@ -94,10 +94,15 @@ router.get('/', requireAuth, async (req, res) => {
       title: booksTable.title,
       author: booksTable.author,
       coverUrl: booksTable.coverUrl,
+      plannedMonth: booksTable.plannedMonth,
     })
     .from(booksTable)
     .where(eq(booksTable.status, 'pipeline'))
-    .orderBy(asc(booksTable.title))
+    .orderBy(
+      sql`${booksTable.plannedMonth} is null`,
+      asc(booksTable.plannedMonth),
+      asc(booksTable.title),
+    )
     .all();
 
   res.json({

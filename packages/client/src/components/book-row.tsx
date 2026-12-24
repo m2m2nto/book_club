@@ -2,8 +2,15 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { BookCover, type BookSummary } from './book-cover';
+import { SuggestedMonth } from './book-facts';
 
-export const BookSummaryLine = ({ book }: { book: BookSummary }) => (
+export const BookSummaryLine = ({
+  book,
+  note,
+}: {
+  book: BookSummary;
+  note?: ReactNode;
+}) => (
   <span className="flex min-w-0 flex-1 items-center gap-3 text-left">
     <BookCover book={book} className="w-12" />
     <span className="min-w-0">
@@ -11,6 +18,7 @@ export const BookSummaryLine = ({ book }: { book: BookSummary }) => (
         {book.title}
       </span>
       <span className="block text-base">{book.author}</span>
+      {note}
     </span>
   </span>
 );
@@ -62,7 +70,7 @@ export const BookChecklist = ({
   selected,
   onChange,
 }: {
-  books: Array<BookSummary & { id: number }>;
+  books: Array<BookSummary & { id: number; plannedMonth: string | null }>;
   selected: number[];
   onChange: (bookIds: number[]) => void;
 }) => (
@@ -84,7 +92,10 @@ export const BookChecklist = ({
               }
               type="checkbox"
             />
-            <BookSummaryLine book={book} />
+            <BookSummaryLine
+              book={book}
+              note={<SuggestedMonth month={book.plannedMonth} />}
+            />
           </label>
         ))}
       </div>

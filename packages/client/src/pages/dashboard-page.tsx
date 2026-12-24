@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { BookCover } from '../components/book-cover';
+import { SuggestedMonth } from '../components/book-facts';
 import { BookGrid } from '../components/book-row';
 import { PageStatus, Section } from '../components/page';
 import { RsvpButtons } from '../components/rsvp-buttons';
@@ -177,7 +178,10 @@ export const DashboardPage = () => {
 
       {laterBooks.length ? (
         <Section title="Books for later">
-          <BookGrid books={laterBooks} />
+          <BookGrid
+            books={laterBooks}
+            note={(book) => <SuggestedMonth month={book.plannedMonth} />}
+          />
         </Section>
       ) : null}
 

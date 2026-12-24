@@ -8,6 +8,7 @@ export type MeetingBook = {
   title: string;
   author: string;
   coverUrl: string | null;
+  plannedMonth: string | null;
 };
 
 export const getMeetingBooks = async (meetingIds: number[]) => {
@@ -21,6 +22,7 @@ export const getMeetingBooks = async (meetingIds: number[]) => {
       title: booksTable.title,
       author: booksTable.author,
       coverUrl: booksTable.coverUrl,
+      plannedMonth: booksTable.plannedMonth,
     })
     .from(meetingBooksTable)
     .innerJoin(booksTable, eq(booksTable.id, meetingBooksTable.bookId))
