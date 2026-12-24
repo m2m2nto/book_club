@@ -1,124 +1,117 @@
-import { and, asc, count, desc, eq, gt, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ne } from 'drizzle-orm';
 import { Router } from 'express';
 
 import { db } from '../db/client.js';
 import {
   bookSurveysTable,
+  bookSurveyVotesTable,
+  booksTable,
+  dateSurveysTable,
+  dateSurveyVotesTable,
   meetingsTable,
   rsvpsTable,
-  usersTable,
 } from '../db/schema.js';
 import { requireAuth } from '../middleware/auth.js';
+import { getMeetingBooks } from '../services/meeting-books.js';
+import { getLuxembourgDateString } from '../services/reminders.js';
 
 const router = Router();
 
 router.get('/', requireAuth, async (req, res) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const userId = req.user!.id;
+  const today = getLuxembourgDateString(new Date());
 
-  const currentBook = await db
+  const upcoming = await db
     .select({
       id: meetingsTable.id,
       date: meetingsTable.date,
       time: meetingsTable.time,
       location: meetingsTable.location,
-      bookId: meetingsTable.bookId,
-    })
-    .from(meetingsTable)
-    .where(
-      and(eq(meetingsTable.status, 'scheduled'), gt(meetingsTable.date, today)),
-    )
-    .orderBy(asc(meetingsTable.date), asc(meetingsTable.time))
-    .get();
-
-  const nextMeeting = await db
-    .select()
-    .from(meetingsTable)
-    .where(
-      and(eq(meetingsTable.status, 'scheduled'), gt(meetingsTable.date, today)),
-    )
-    .orderBy(asc(meetingsTable.date), asc(meetingsTable.time))
-    .get();
-
-  const myRsvp = nextMeeting
-    ? await db
-        .select()
-        .from(rsvpsTable)
-        .where(
-          and(
-            eq(rsvpsTable.meetingId, nextMeeting.id),
-            eq(rsvpsTable.userId, req.user!.id),
-          ),
-        )
-        .get()
-    : null;
-
-  const openSurveys = await db
-    .select()
-    .from(bookSurveysTable)
-    .where(eq(bookSurveysTable.status, 'open'))
-    .orderBy(desc(bookSurveysTable.createdAt))
-    .all();
-
-  const answeredMeetingIds = (
-    await db
-      .select({ meetingId: rsvpsTable.meetingId })
-      .from(rsvpsTable)
-      .where(eq(rsvpsTable.userId, req.user!.id))
-      .all()
-  ).map((row) => row.meetingId);
-
-  const pendingRsvps = await db
-    .select({
-      id: meetingsTable.id,
-      date: meetingsTable.date,
-      time: meetingsTable.time,
-      location: meetingsTable.location,
-      bookId: meetingsTable.bookId,
-      status: meetingsTable.status,
-      recap: meetingsTable.recap,
-      createdAt: meetingsTable.createdAt,
-      updatedAt: meetingsTable.updatedAt,
     })
     .from(meetingsTable)
     .where(
       and(
         eq(meetingsTable.status, 'scheduled'),
-        gt(meetingsTable.date, today),
-        notInArray(meetingsTable.id, answeredMeetingIds),
+        gte(meetingsTable.date, today),
       ),
     )
-    .orderBy(asc(meetingsTable.date))
+    .orderBy(asc(meetingsTable.date), asc(meetingsTable.time))
+    .all();
+  const books = await getMeetingBooks(upcoming.map((meeting) => meeting.id));
+  const myRsvps = await db
+    .select({ meetingId: rsvpsTable.meetingId, status: rsvpsTable.status })
+    .from(rsvpsTable)
+    .where(eq(rsvpsTable.userId, userId))
+    .all();
+  const meetings = upcoming.map((meeting) => ({
+    ...meeting,
+    books: books.get(meeting.id) ?? [],
+    myRsvp:
+      myRsvps.find((rsvp) => rsvp.meetingId === meeting.id)?.status ?? null,
+  }));
+
+  const openPolls = await db
+    .select({
+      id: dateSurveysTable.id,
+      title: dateSurveysTable.title,
+      closesAt: dateSurveysTable.closesAt,
+    })
+    .from(dateSurveysTable)
+    .where(eq(dateSurveysTable.status, 'open'))
+    .orderBy(asc(dateSurveysTable.closesAt))
+    .all();
+  const answeredPolls = await db
+    .selectDistinct({ id: dateSurveyVotesTable.dateSurveyId })
+    .from(dateSurveyVotesTable)
+    .where(eq(dateSurveyVotesTable.userId, userId))
     .all();
 
-  const adminSummary =
-    req.user!.role === 'admin'
-      ? {
-          users:
-            (
-              await db
-                .select({ value: count(usersTable.id) })
-                .from(usersTable)
-                .get()
-            )?.value ?? 0,
-          meetings:
-            (
-              await db
-                .select({ value: count(meetingsTable.id) })
-                .from(meetingsTable)
-                .get()
-            )?.value ?? 0,
-          openSurveys: openSurveys.length,
-        }
-      : null;
+  const session = await db
+    .select({
+      id: bookSurveysTable.id,
+      title: bookSurveysTable.title,
+      status: bookSurveysTable.status,
+      closesAt: bookSurveysTable.closesAt,
+    })
+    .from(bookSurveysTable)
+    .where(ne(bookSurveysTable.status, 'closed'))
+    .orderBy(desc(bookSurveysTable.id))
+    .get();
+  const voted = session
+    ? await db.$count(
+        bookSurveyVotesTable,
+        and(
+          eq(bookSurveyVotesTable.surveyId, session.id),
+          eq(bookSurveyVotesTable.userId, userId),
+        ),
+      )
+    : 0;
+
+  // Chosen for the year, but not planned for a meeting yet.
+  const laterBooks = await db
+    .select({
+      id: booksTable.id,
+      title: booksTable.title,
+      author: booksTable.author,
+      coverUrl: booksTable.coverUrl,
+    })
+    .from(booksTable)
+    .where(eq(booksTable.status, 'pipeline'))
+    .orderBy(asc(booksTable.title))
+    .all();
 
   res.json({
     data: {
-      currentBook,
-      nextMeeting,
-      myRsvp,
-      openSurveys,
-      pendingRsvps,
-      adminSummary,
+      nextMeeting: meetings[0] ?? null,
+      laterMeetings: meetings.slice(1),
+      datePolls: openPolls
+        .filter((poll) => new Date(poll.closesAt).getTime() > Date.now())
+        .map((poll) => ({
+          ...poll,
+          answered: answeredPolls.some((answer) => answer.id === poll.id),
+        })),
+      session: session ? { ...session, voted: voted > 0 } : null,
+      laterBooks,
     },
     error: null,
   });

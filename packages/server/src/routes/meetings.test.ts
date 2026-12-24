@@ -83,12 +83,14 @@ describe('meetings and date surveys', () => {
     const adminApp = createApp(adminUser);
     const memberApp = createApp(memberUser);
 
-    const createResponse = await request(adminApp).post('/api/meetings').send({
-      date: '2099-12-01',
-      time: '19:30',
-      location: 'Library Room',
-      bookId,
-    });
+    const createResponse = await request(adminApp)
+      .post('/api/meetings')
+      .send({
+        date: '2099-12-01',
+        time: '19:30',
+        location: 'Library Room',
+        bookIds: [bookId],
+      });
 
     expect(createResponse.status).toBe(201);
     const meetingId = createResponse.body.data.id;
@@ -121,7 +123,6 @@ describe('meetings and date surveys', () => {
         date: '2099-12-02',
         time: '20:00',
         location: 'Cafe',
-        bookId: null,
       })
     ).body.data;
     await request(adminApp).delete(`/api/meetings/${meeting.id}`);
@@ -146,7 +147,6 @@ describe('meetings and date surveys', () => {
           dates: ['2099-12-10', '2099-12-11'],
           time: '19:00',
           location: 'Online',
-          bookId,
         })
     ).body.data;
 
@@ -162,12 +162,82 @@ describe('meetings and date surveys', () => {
 
     const closeResponse = await request(adminApp)
       .patch(`/api/date-surveys/${survey.id}/close`)
-      .send({ optionId: firstOptionId });
+      .send({ optionId: firstOptionId, bookIds: [bookId] });
     expect(closeResponse.status).toBe(200);
     expect(closeResponse.body.data.status).toBe('closed');
 
     const meetings = await request(memberApp).get('/api/meetings');
     expect(meetings.body.data).toHaveLength(1);
     expect(meetings.body.data[0].date).toBe('2099-12-10');
+    expect(meetings.body.data[0].books[0].title).toBe('Dune');
+  });
+
+  const getBooks = () =>
+    db
+      .select({ status: booksTable.status, dateRead: booksTable.dateRead })
+      .from(booksTable)
+      .orderBy(booksTable.id)
+      .all();
+
+  it('plans several books and marks them read when the meeting is done', async () => {
+    const adminApp = createApp(adminUser);
+    const second = await db
+      .insert(booksTable)
+      .values({ title: 'Emma', author: 'Jane Austen', status: 'pipeline' })
+      .returning()
+      .get();
+    const details = { date: '2099-12-01', time: '19:30', location: 'Cafe' };
+
+    const meeting = (
+      await request(adminApp)
+        .post('/api/meetings')
+        .send({ ...details, bookIds: [bookId, second.id] })
+    ).body.data;
+    expect(meeting.books.map((book: { title: string }) => book.title)).toEqual([
+      'Dune',
+      'Emma',
+    ]);
+    expect((await getBooks()).map((book) => book.status)).toEqual([
+      'reading',
+      'reading',
+    ]);
+
+    const clash = await request(adminApp)
+      .post('/api/meetings')
+      .send({ ...details, bookIds: [second.id] });
+    expect(clash.body.error.code).toBe('BOOK_ALREADY_SCHEDULED');
+
+    await request(adminApp)
+      .patch(`/api/meetings/${meeting.id}`)
+      .send({ status: 'completed' });
+    expect(await getBooks()).toEqual([
+      { status: 'read', dateRead: '2099-12-01' },
+      { status: 'read', dateRead: '2099-12-01' },
+    ]);
+    expect(
+      (await request(adminApp).delete(`/api/meetings/${meeting.id}`)).status,
+    ).toBe(422);
+  });
+
+  it('returns books to the reading list when removed or cancelled', async () => {
+    const adminApp = createApp(adminUser);
+    const details = { date: '2099-12-01', time: '19:30', location: 'Cafe' };
+    const create = async () =>
+      (
+        await request(adminApp)
+          .post('/api/meetings')
+          .send({ ...details, bookIds: [bookId] })
+      ).body.data;
+
+    const first = await create();
+    await request(adminApp)
+      .patch(`/api/meetings/${first.id}`)
+      .send({ bookIds: [] });
+    expect((await getBooks())[0]!.status).toBe('pipeline');
+
+    const second = await create();
+    await request(adminApp).delete(`/api/meetings/${second.id}`);
+    expect((await getBooks())[0]!.status).toBe('pipeline');
+    expect((await create()).books).toHaveLength(1);
   });
 });

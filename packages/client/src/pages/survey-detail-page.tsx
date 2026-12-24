@@ -1,248 +1,345 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
 
+import { BookForm } from '../components/book-form';
+import { BookRow, BookSummaryLine } from '../components/book-row';
+import { CopyLink } from '../components/copy-link';
+import { Page, PageStatus, Section } from '../components/page';
+import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
-import { useAuth } from '../hooks/use-auth';
+import { useAuth, type CurrentUser } from '../hooks/use-auth';
 import {
-  useBookSurvey,
-  useCloseSurvey,
-  useResolveSurveyTie,
-  useVoteSurvey,
+  useCloseVoting,
+  useOpenVoting,
+  useRemoveSuggestion,
+  useSession,
+  useSettleTie,
+  useSuggestBook,
+  useVote,
+  type SessionOption,
+  type YearlySession,
 } from '../hooks/use-surveys';
+import { endOfDay, formatDeadline, isPast, today } from '../lib/format';
+import { cn, sameItems } from '../lib/utils';
 
-const statusLabel = (status: string) =>
-  status.charAt(0).toUpperCase() + status.slice(1);
+type StageProps = { session: YearlySession; user: CurrentUser };
 
-export const SurveyDetailPage = () => {
-  const { id } = useParams();
-  const surveyId = Number(id);
+const listClass = 'divide-y divide-[color:var(--color-border-soft)]';
+const votes = (count: number | null) =>
+  count === 1 ? '1 vote' : `${count ?? 0} votes`;
+
+const Suggesting = ({ session, user }: StageProps) => {
   const { showToast } = useToast();
-  const authQuery = useAuth();
-  const surveyQuery = useBookSurvey(surveyId);
-  const voteMutation = useVoteSurvey(surveyId);
-  const closeMutation = useCloseSurvey(surveyId);
-  const resolveTieMutation = useResolveSurveyTie(surveyId);
-  const [selected, setSelected] = useState<number[]>([]);
-
-  const survey = surveyQuery.data;
-  const isAdmin = authQuery.data?.role === 'admin';
-  const hasVoted = useMemo(
-    () =>
-      survey?.votes.some((vote) => vote.userId === authQuery.data?.id) ?? false,
-    [authQuery.data?.id, survey?.votes],
-  );
-
-  if (!survey) {
-    return (
-      <div className="surface-base px-6 py-8 text-sm text-[color:var(--color-text-secondary)]">
-        Loading survey...
-      </div>
-    );
-  }
-
-  const submitVotes = () => {
-    const votes = selected.map((optionId, index) => ({
-      optionId,
-      rank: index + 1,
-    }));
-    voteMutation.mutate(votes, {
-      onSuccess: () => {
-        showToast({
-          title: 'Submitted your vote.',
-          description: 'Your ranked choices have been locked in.',
-          variant: 'success',
-        });
-      },
-      onError: (error) => {
-        showToast({
-          title: 'Could not submit your vote.',
-          description:
-            error instanceof Error ? error.message : 'Please try again.',
-          variant: 'error',
-        });
-      },
-    });
-  };
-
-  const topScore = survey.options[0]?.score ?? 0;
-  const tiedOptions = survey.options.filter(
-    (option) => option.score === topScore && topScore > 0,
-  );
+  const suggestBook = useSuggestBook(session.id);
+  const removeSuggestion = useRemoveSuggestion(session.id);
+  const isAdmin = user.role === 'admin';
+  const isOver = isPast(session.closesAt);
 
   return (
-    <div className="page-stack">
-      <Link
-        className="text-sm font-semibold text-[color:var(--color-text-accent)] hover:text-[color:var(--color-accent-primary-hover)]"
-        to="/surveys"
-      >
-        ← Back to surveys
-      </Link>
+    <Page
+      intro={
+        isOver
+          ? 'Suggestions are closed. Voting will open soon.'
+          : `Suggest books until ${formatDeadline(session.closesAt)}. Then everyone picks ${session.maxVotes}.`
+      }
+      title={session.title}
+    >
+      {isAdmin ? <OpenVoting session={session} /> : null}
+      {!isOver || isAdmin ? (
+        <Section title="Suggest a book">
+          <BookForm
+            isSaving={suggestBook.isPending}
+            // A new suggestion starts the form again.
+            key={session.options.length}
+            onSubmit={(book) =>
+              suggestBook.mutate(book, {
+                onSuccess: () =>
+                  showToast({
+                    title: `Suggested “${book.title}”.`,
+                    variant: 'success',
+                  }),
+              })
+            }
+            submitLabel="Suggest this book"
+          />
+        </Section>
+      ) : null}
+      <Section title={`Suggestions so far (${session.options.length})`}>
+        {session.options.length ? (
+          <ul className={listClass}>
+            {session.options.map((option) => (
+              <BookRow
+                aside={
+                  isAdmin || option.suggestedByUserId === user.id ? (
+                    <Button
+                      aria-label={`Remove ${option.title}`}
+                      onClick={() => removeSuggestion.mutate(option.id)}
+                      type="button"
+                      variant="ghost"
+                    >
+                      Remove
+                    </Button>
+                  ) : null
+                }
+                book={option}
+                bookId={option.bookId}
+                key={option.id}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p>No suggestions yet. Be the first.</p>
+        )}
+      </Section>
+    </Page>
+  );
+};
 
-      <section className="surface-tint px-7 py-7 lg:px-8 lg:py-8">
-        <div className="page-header gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="rounded-full border border-[rgba(29,78,216,0.1)] bg-[rgba(255,255,255,0.74)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-text-accent)]">
-              {statusLabel(survey.status)}
-            </span>
-            <span className="text-[color:var(--color-text-muted)]">
-              Max votes {survey.maxVotes}
-            </span>
-          </div>
-          <div className="space-y-3">
-            <h1 className="editorial-title text-balance max-w-5xl">
-              {survey.title}
-            </h1>
-            <p className="body-copy max-w-3xl text-[1rem]">
-              Closes {new Date(survey.closesAt).toLocaleString()}.
-              {survey.status === 'open'
-                ? ' Rank your choices in order of preference.'
-                : ' Results are now visible to the club.'}
-            </p>
+const OpenVoting = ({ session }: { session: YearlySession }) => {
+  const openVoting = useOpenVoting(session.id);
+  const [lastDay, setLastDay] = useState('');
+
+  return (
+    <form
+      className="surface-tint space-y-4 p-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        openVoting.mutate(endOfDay(lastDay));
+      }}
+    >
+      <h2 className="font-bold">For organizers</h2>
+      <CopyLink />
+      <label className="field-shell">
+        Last day to vote
+        <input
+          className="field-input"
+          min={today()}
+          onChange={(event) => setLastDay(event.target.value)}
+          required
+          type="date"
+          value={lastDay}
+        />
+      </label>
+      <p className="text-sm">
+        Opening the vote closes suggestions.
+        {session.options.length <= session.winnerCount
+          ? ` With ${session.winnerCount} suggestions or fewer, every book makes the list.`
+          : ` The ${session.winnerCount} most voted books make the list.`}
+      </p>
+      <Button
+        disabled={!session.options.length || openVoting.isPending}
+        type="submit"
+      >
+        Open voting
+      </Button>
+    </form>
+  );
+};
+
+const Voting = ({ session, user }: StageProps) => {
+  const { showToast } = useToast();
+  const vote = useVote(session.id);
+  const closeVoting = useCloseVoting(session.id);
+  // Null until something is tapped, so saved picks stay in view.
+  const [changed, setChanged] = useState<number[] | null>(null);
+  const picks = changed ?? session.myOptionIds;
+  const isSaved = sameItems(picks, session.myOptionIds);
+  const isFull = picks.length >= session.maxVotes;
+  const isOver = isPast(session.closesAt);
+
+  return (
+    <Page
+      intro={
+        isOver
+          ? 'Voting has ended. The results will be here soon.'
+          : `Pick up to ${session.maxVotes} books until ${formatDeadline(session.closesAt)}. You can change your picks until then.`
+      }
+      title={session.title}
+    >
+      {user.role === 'admin' ? (
+        <div className="surface-tint space-y-4 p-5">
+          <h2 className="font-bold">For organizers</h2>
+          <p className="text-sm">
+            {session.voterCount === 1
+              ? '1 member has voted.'
+              : `${session.voterCount} members have voted.`}{' '}
+            Results stay hidden until you close the vote.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <CopyLink />
+            <Button
+              disabled={closeVoting.isPending}
+              onClick={() => {
+                if (window.confirm('Close the vote? It cannot be reopened.')) {
+                  closeVoting.mutate(undefined);
+                }
+              }}
+              type="button"
+              variant="secondary"
+            >
+              Close voting
+            </Button>
           </div>
         </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {survey.options.map((option) => {
-          const selectedIndex = selected.indexOf(option.id);
+      ) : null}
+      <ul className="space-y-2">
+        {session.options.map((option) => {
+          const isPicked = picks.includes(option.id);
           return (
-            <article
-              key={option.id}
-              className="surface-base overflow-hidden"
-            >
-              <div className="aspect-[4/5] bg-[color:var(--color-canvas-subtle)]">
-                {option.coverUrl ? (
-                  <img
-                    alt={option.title}
-                    className="h-full w-full object-cover"
-                    src={option.coverUrl}
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[color:var(--color-text-muted)]">
-                    No cover image
-                  </div>
-                )}
-              </div>
-              <div className="space-y-4 p-5">
-                <div>
-                  <h2 className="text-xl font-extrabold tracking-[-0.03em] text-[color:var(--color-text-primary)]">
-                    {option.title}
-                  </h2>
-                  <p className="mt-1 text-sm text-[color:var(--color-text-secondary)]">
-                    {option.author}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-[color:var(--color-text-muted)]">
-                    Score: {option.score}
-                  </span>
-                  {selectedIndex >= 0 ? (
-                    <span className="rounded-full border border-[rgba(29,78,216,0.1)] bg-[color:var(--color-accent-primary-soft)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-text-accent)]">
-                      Rank #{selectedIndex + 1}
-                    </span>
-                  ) : null}
-                </div>
-
-                {survey.status === 'open' && !hasVoted ? (
-                  <button
-                    className="pressable w-full rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.88)] px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-primary)] hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-canvas-subtle)]"
-                    onClick={() => {
-                      setSelected((current) => {
-                        if (current.includes(option.id)) {
-                          return current.filter((id) => id !== option.id);
-                        }
-                        if (current.length >= survey.maxVotes) {
-                          return current;
-                        }
-                        return [...current, option.id];
-                      });
-                    }}
-                    type="button"
-                  >
-                    {selectedIndex >= 0 ? `Selected as #${selectedIndex + 1}` : 'Select'}
-                  </button>
-                ) : null}
-
-                {survey.status !== 'open' ? (
-                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-[color:var(--color-text-accent)]">
-                    Results visible
-                  </p>
-                ) : null}
-
-                {survey.status === 'tie-break-required' &&
-                isAdmin &&
-                tiedOptions.some((item) => item.bookId === option.bookId) ? (
-                  <button
-                    className="pressable w-full rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
-                    onClick={() =>
-                      resolveTieMutation.mutate(option.bookId, {
-                        onSuccess: () => {
-                          showToast({
-                            title: `Picked “${option.title}” as the winner.`,
-                            variant: 'success',
-                          });
-                        },
-                        onError: (error) => {
-                          showToast({
-                            title: 'Could not resolve the tie.',
-                            description:
-                              error instanceof Error
-                                ? error.message
-                                : 'Please try again.',
-                            variant: 'error',
-                          });
-                        },
-                      })
-                    }
-                    type="button"
-                  >
-                    Pick as winner
-                  </button>
-                ) : null}
-              </div>
-            </article>
+            <li key={option.id}>
+              <button
+                aria-pressed={isPicked}
+                className={cn('choice', { 'choice--on': isPicked })}
+                disabled={isOver || (isFull && !isPicked)}
+                onClick={() =>
+                  setChanged(
+                    isPicked
+                      ? picks.filter((id) => id !== option.id)
+                      : [...picks, option.id],
+                  )
+                }
+                type="button"
+              >
+                <BookSummaryLine book={option} />
+                <span className="flex-none text-sm text-[color:var(--color-text-accent)]">
+                  {isPicked ? 'Picked' : ''}
+                </span>
+              </button>
+              {option.description ? (
+                <details className="px-3 py-2 text-sm">
+                  <summary className="cursor-pointer">About this book</summary>
+                  <p className="mt-2 leading-6">{option.description}</p>
+                </details>
+              ) : null}
+            </li>
           );
         })}
-      </section>
-
-      <div className="flex flex-wrap gap-3">
-        {survey.status === 'open' && !hasVoted ? (
-          <button
-            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
-            onClick={submitVotes}
-            type="button"
-          >
-            Submit vote
-          </button>
-        ) : null}
-        {isAdmin && survey.status === 'open' ? (
-          <button
-            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.88)] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-primary)] hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-canvas-subtle)]"
+      </ul>
+      {isOver ? null : (
+        <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-[color:var(--color-border-soft)] bg-white px-1 py-3">
+          <p aria-live="polite" className="text-sm font-semibold">
+            {isSaved && picks.length
+              ? 'Your picks are saved'
+              : `${picks.length} of ${session.maxVotes} picked`}
+          </p>
+          <Button
+            disabled={isSaved || !picks.length || vote.isPending}
             onClick={() =>
-              closeMutation.mutate(undefined, {
-                onSuccess: () => {
-                  showToast({
-                    title: 'Closed the survey.',
-                    variant: 'success',
-                  });
-                },
-                onError: (error) => {
-                  showToast({
-                    title: 'Could not close the survey.',
-                    description:
-                      error instanceof Error ? error.message : 'Please try again.',
-                    variant: 'error',
-                  });
-                },
+              vote.mutate(picks, {
+                onSuccess: () =>
+                  showToast({ title: 'Saved your picks.', variant: 'success' }),
               })
             }
             type="button"
           >
-            Close survey
-          </button>
-        ) : null}
-      </div>
-    </div>
+            {vote.isPending ? 'Saving…' : 'Save my picks'}
+          </Button>
+        </div>
+      )}
+    </Page>
   );
+};
+
+const SettleTie = ({ session, user }: StageProps) => {
+  const settleTie = useSettleTie(session.id);
+  const [picked, setPicked] = useState<number[]>([]);
+  const seats = session.tieBreak?.seats ?? 0;
+  const tied = session.tieBreak?.bookIds ?? [];
+
+  if (user.role !== 'admin') {
+    return (
+      <Page
+        intro="Voting has ended with a tie for the last places. The organizer is completing the list."
+        title={session.title}
+      />
+    );
+  }
+
+  return (
+    <Page
+      intro={`These books tied for the last ${seats === 1 ? 'place' : `${seats} places`}. Choose ${seats} to complete the list.`}
+      title={session.title}
+    >
+      <ul className="space-y-2">
+        {session.options
+          .filter((option) => tied.includes(option.bookId))
+          .map((option) => {
+            const isPicked = picked.includes(option.bookId);
+            return (
+              <li key={option.id}>
+                <button
+                  aria-pressed={isPicked}
+                  className={cn('choice', { 'choice--on': isPicked })}
+                  disabled={picked.length >= seats && !isPicked}
+                  onClick={() =>
+                    setPicked(
+                      isPicked
+                        ? picked.filter((id) => id !== option.bookId)
+                        : [...picked, option.bookId],
+                    )
+                  }
+                  type="button"
+                >
+                  <BookSummaryLine book={option} />
+                  <span className="flex-none text-sm">
+                    {votes(option.score)}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+      </ul>
+      <Button
+        disabled={picked.length !== seats || settleTie.isPending}
+        onClick={() => settleTie.mutate(picked)}
+        type="button"
+      >
+        Complete the list ({picked.length} of {seats})
+      </Button>
+    </Page>
+  );
+};
+
+const Results = ({ session }: { session: YearlySession }) => {
+  const renderList = (options: SessionOption[]) => (
+    <ul className={listClass}>
+      {options.map((option) => (
+        <BookRow
+          aside={<span className="text-sm">{votes(option.score)}</span>}
+          book={option}
+          bookId={option.bookId}
+          key={option.id}
+        />
+      ))}
+    </ul>
+  );
+  const others = session.options.filter((option) => !option.chosen);
+
+  return (
+    <Page intro="Voting has ended. Here is the result." title={session.title}>
+      <Section title="On the reading list">
+        {renderList(session.options.filter((option) => option.chosen))}
+      </Section>
+      {others.length ? (
+        <Section title="Not chosen this time">{renderList(others)}</Section>
+      ) : null}
+    </Page>
+  );
+};
+
+export const SurveyDetailPage = () => {
+  const { data: session, error } = useSession(Number(useParams().id));
+  const { data: user } = useAuth();
+  if (!session || !user) return <PageStatus error={error} />;
+
+  if (session.status === 'suggesting') {
+    return <Suggesting session={session} user={user} />;
+  }
+  if (session.status === 'open') {
+    return <Voting session={session} user={user} />;
+  }
+  if (session.status === 'tie-break-required') {
+    return <SettleTie session={session} user={user} />;
+  }
+  return <Results session={session} />;
 };

@@ -25,7 +25,6 @@ import { dateSurveysRouter } from './routes/date-surveys.js';
 import { meetingsRouter } from './routes/meetings.js';
 import { statsRouter } from './routes/stats.js';
 import { usersRouter } from './routes/users.js';
-import { wishlistRouter } from './routes/wishlist.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -102,7 +101,6 @@ export const createApp = () => {
   app.use('/api', apiRateLimit);
   app.use('/api/users', usersRouter);
   app.use('/api/books', booksRouter);
-  app.use('/api/wishlist', wishlistRouter);
   app.use('/api/book-surveys', bookSurveysRouter);
   app.use('/api/meetings', meetingsRouter);
   app.use('/api/date-surveys', dateSurveysRouter);

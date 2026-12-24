@@ -1,5 +1,5 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { Router } from 'express';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 
 import { db } from '../db/client.js';
@@ -11,421 +11,521 @@ import {
 } from '../db/schema.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
+// A book survey is the club's yearly session: members suggest books, then
+// vote, and the most voted books become the reading list.
+const PICKS_PER_MEMBER = 3;
+const BOOKS_PER_YEAR = 12;
+
 const router = Router();
 
-const surveyIdParamsSchema = z.object({
-  id: z.coerce.number().int().positive(),
-});
-const createBookSurveySchema = z.object({
+const idSchema = z.coerce.number().int().positive();
+const closesAtSchema = z.string().datetime({ offset: true });
+const createSessionSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  closesAt: z.string().datetime({ offset: true }),
-  maxVotes: z.coerce.number().int().min(1).max(3),
-  bookIds: z.array(z.coerce.number().int().positive()).min(1),
+  closesAt: closesAtSchema,
+  bookIds: z.array(idSchema).optional().default([]),
 });
-const surveyVoteSchema = z.object({
-  votes: z
-    .array(
-      z.object({
-        optionId: z.coerce.number().int().positive(),
-        rank: z.coerce.number().int().min(1).max(3),
-      }),
-    )
-    .min(1),
+const openVotingSchema = z.object({ closesAt: closesAtSchema });
+const suggestionSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  author: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000).nullish(),
+  coverUrl: z.union([z.string().trim().url(), z.literal('')]).nullish(),
+  openLibraryId: z.string().trim().max(200).nullish(),
 });
-const resolveTieSchema = z.object({
-  bookId: z.coerce.number().int().positive(),
-});
+const voteSchema = z.object({ optionIds: z.array(idSchema).min(1) });
+const resolveTieSchema = z.object({ bookIds: z.array(idSchema).min(1) });
 
-const mapSurvey = async (surveyId: number) => {
+const fail = (res: Response, status: number, code: string, message: string) => {
+  res.status(status).json({ data: null, error: { code, message } });
+};
+
+const isPast = (closesAt: string) => new Date(closesAt).getTime() < Date.now();
+
+// The most voted books win. Books sharing the last places are returned as
+// tied, with the number of places left for them.
+export const countWinners = (
+  options: Array<{ bookId: number; score: number }>,
+  winnerCount: number,
+) => {
+  if (options.length <= winnerCount) {
+    return { winners: options.map((o) => o.bookId), tied: [], seats: 0 };
+  }
+
+  const ranked = [...options].sort((a, b) => b.score - a.score);
+  const cutoff = ranked[winnerCount - 1]!.score;
+  if (ranked[winnerCount]!.score < cutoff) {
+    return {
+      winners: ranked.slice(0, winnerCount).map((o) => o.bookId),
+      tied: [],
+      seats: 0,
+    };
+  }
+
+  const winners = ranked.filter((o) => o.score > cutoff).map((o) => o.bookId);
+  return {
+    winners,
+    tied: ranked.filter((o) => o.score === cutoff).map((o) => o.bookId),
+    seats: winnerCount - winners.length,
+  };
+};
+
+const loadSession = async (surveyId: number) => {
   const survey = await db
     .select()
     .from(bookSurveysTable)
     .where(eq(bookSurveysTable.id, surveyId))
     .get();
-
   if (!survey) return null;
 
   const options = await db
     .select({
       id: bookSurveyOptionsTable.id,
-      surveyId: bookSurveyOptionsTable.surveyId,
       bookId: bookSurveyOptionsTable.bookId,
+      chosen: bookSurveyOptionsTable.chosen,
       title: booksTable.title,
       author: booksTable.author,
       coverUrl: booksTable.coverUrl,
-      status: booksTable.status,
+      description: booksTable.description,
+      suggestedByUserId: booksTable.suggestedByUserId,
     })
     .from(bookSurveyOptionsTable)
     .innerJoin(booksTable, eq(booksTable.id, bookSurveyOptionsTable.bookId))
     .where(eq(bookSurveyOptionsTable.surveyId, surveyId))
     .all();
-
   const votes = await db
     .select()
     .from(bookSurveyVotesTable)
     .where(eq(bookSurveyVotesTable.surveyId, surveyId))
     .all();
 
-  const scoreByOption = new Map<number, number>();
-  for (const vote of votes) {
-    const points = vote.rank === 1 ? 3 : vote.rank === 2 ? 2 : 1;
-    scoreByOption.set(
-      vote.surveyOptionId,
-      (scoreByOption.get(vote.surveyOptionId) ?? 0) + points,
-    );
-  }
-
-  const rankedOptions = options
-    .map((option) => ({ ...option, score: scoreByOption.get(option.id) ?? 0 }))
-    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-
   return {
-    ...survey,
-    options: rankedOptions,
+    survey,
     votes,
+    options: options.map((option) => ({
+      ...option,
+      score: votes.filter((vote) => vote.surveyOptionId === option.id).length,
+    })),
   };
 };
 
-const closeSurvey = async (
+// Scores stay hidden, even from the admin, until voting is closed.
+const mapSession = async (surveyId: number, viewerId: number) => {
+  const session = await loadSession(surveyId);
+  if (!session) return null;
+
+  const { survey, votes, options } = session;
+  const showScores =
+    survey.status === 'closed' || survey.status === 'tie-break-required';
+  const { tied, seats } =
+    survey.status === 'tie-break-required'
+      ? countWinners(options, survey.winnerCount)
+      : { tied: [], seats: 0 };
+
+  return {
+    ...survey,
+    voterCount: new Set(votes.map((vote) => vote.userId)).size,
+    myOptionIds: votes
+      .filter((vote) => vote.userId === viewerId)
+      .map((vote) => vote.surveyOptionId),
+    options: options
+      .sort(
+        (a, b) =>
+          (showScores ? b.score - a.score : 0) ||
+          a.title.localeCompare(b.title),
+      )
+      .map((option) => ({
+        ...option,
+        score: showScores ? option.score : null,
+      })),
+    tieBreak: seats ? { seats, bookIds: tied } : null,
+  };
+};
+
+const closeSession = async (
   surveyId: number,
-  winningBookId: number | null,
+  winningBookIds: number[],
   adminId: number,
 ) => {
   await db.batch([
     db
       .update(bookSurveysTable)
-      .set({
-        status: 'closed',
-        resolvedBookId: winningBookId,
-        resolvedByUserId: adminId,
-      })
+      .set({ status: 'closed', resolvedByUserId: adminId })
       .where(eq(bookSurveysTable.id, surveyId)),
-    ...(winningBookId === null
-      ? []
-      : [
-          db
-            .update(booksTable)
-            .set({ status: 'pipeline' })
-            .where(eq(booksTable.id, winningBookId)),
-        ]),
+    db
+      .update(bookSurveyOptionsTable)
+      .set({ chosen: true })
+      .where(
+        and(
+          eq(bookSurveyOptionsTable.surveyId, surveyId),
+          inArray(bookSurveyOptionsTable.bookId, winningBookIds),
+        ),
+      ),
+    db
+      .update(booksTable)
+      .set({ status: 'pipeline' })
+      .where(inArray(booksTable.id, winningBookIds)),
   ]);
 };
 
-router.get('/', requireAuth, async (_req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   const rows = await db
-    .select()
+    .select({ id: bookSurveysTable.id })
     .from(bookSurveysTable)
-    .orderBy(desc(bookSurveysTable.createdAt))
+    .orderBy(desc(bookSurveysTable.id))
     .all();
-  const surveys = await Promise.all(rows.map((survey) => mapSurvey(survey.id)));
+  const sessions = await Promise.all(
+    rows.map(({ id }) => mapSession(id, req.user!.id)),
+  );
 
-  res.json({ data: surveys.filter(Boolean), error: null });
+  res.json({ data: sessions, error: null });
 });
 
 router.get('/:id', requireAuth, async (req, res) => {
-  const parsedParams = surveyIdParamsSchema.safeParse(req.params);
-  if (!parsedParams.success) {
-    res.status(422).json({
-      data: null,
-      error: { code: 'VALIDATION_ERROR', message: 'Invalid survey id.' },
-    });
+  const id = idSchema.safeParse(req.params.id);
+  const session = id.success ? await mapSession(id.data, req.user!.id) : null;
+  if (!session) {
+    fail(res, 404, 'NOT_FOUND', 'Yearly session not found.');
     return;
   }
 
-  const survey = await mapSurvey(parsedParams.data.id);
-  if (!survey) {
-    res.status(404).json({
-      data: null,
-      error: { code: 'NOT_FOUND', message: 'Survey not found.' },
-    });
-    return;
-  }
-
-  res.json({ data: survey, error: null });
+  res.json({ data: session, error: null });
 });
 
 router.post('/', requireAdmin, async (req, res) => {
-  const parsedBody = createBookSurveySchema.safeParse(req.body);
-
-  if (!parsedBody.success) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Title, closesAt, maxVotes, and bookIds are required.',
-      },
-    });
+  const body = createSessionSchema.safeParse(req.body);
+  if (!body.success) {
+    fail(res, 422, 'VALIDATION_ERROR', 'A title and a deadline are required.');
     return;
   }
 
-  const { title, closesAt, maxVotes, bookIds } = parsedBody.data;
+  const { title, closesAt } = body.data;
+  const bookIds = [...new Set(body.data.bookIds)];
 
-  if (new Set(bookIds).size !== bookIds.length) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Survey book options must be unique.',
-      },
-    });
+  const active = await db
+    .select({ id: bookSurveysTable.id })
+    .from(bookSurveysTable)
+    .where(ne(bookSurveysTable.status, 'closed'))
+    .get();
+  if (active) {
+    fail(
+      res,
+      422,
+      'SESSION_ACTIVE',
+      'Finish the current session before starting another.',
+    );
     return;
   }
 
-  const availableBooks = await db
-    .select()
-    .from(booksTable)
-    .where(
+  if (bookIds.length) {
+    const available = await db.$count(
+      booksTable,
       and(inArray(booksTable.id, bookIds), eq(booksTable.status, 'wishlist')),
-    )
-    .all();
-
-  if (availableBooks.length !== bookIds.length) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'All survey options must be wishlist books.',
-      },
-    });
-    return;
+    );
+    if (available !== bookIds.length) {
+      fail(
+        res,
+        422,
+        'VALIDATION_ERROR',
+        'Only books that were not chosen yet can be added.',
+      );
+      return;
+    }
   }
 
-  const [[survey]] = await db.batch([
+  const [[created]] = await db.batch([
     db
       .insert(bookSurveysTable)
       .values({
         title,
-        maxVotes,
         closesAt,
+        maxVotes: PICKS_PER_MEMBER,
+        winnerCount: BOOKS_PER_YEAR,
         createdByUserId: req.user!.id,
-        status: 'open',
+        status: 'suggesting',
       })
       .returning({ id: bookSurveysTable.id }),
-    db.insert(bookSurveyOptionsTable).values(
-      bookIds.map((bookId) => ({
-        surveyId: sql`(select max(id) from ${bookSurveysTable})`,
-        bookId,
+    ...(bookIds.length
+      ? [
+          db.insert(bookSurveyOptionsTable).values(
+            bookIds.map((bookId) => ({
+              surveyId: sql`(select max(id) from ${bookSurveysTable})`,
+              bookId,
+            })),
+          ),
+        ]
+      : []),
+  ]);
+
+  res
+    .status(201)
+    .json({ data: await mapSession(created!.id, req.user!.id), error: null });
+});
+
+router.post('/:id/suggestions', requireAuth, async (req, res) => {
+  const id = idSchema.safeParse(req.params.id);
+  const body = suggestionSchema.safeParse(req.body);
+  if (!id.success || !body.success) {
+    fail(res, 422, 'VALIDATION_ERROR', 'Title and author are required.');
+    return;
+  }
+
+  const session = await loadSession(id.data);
+  if (!session) {
+    fail(res, 404, 'NOT_FOUND', 'Yearly session not found.');
+    return;
+  }
+  // The admin can still add a late suggestion until voting opens.
+  if (
+    session.survey.status !== 'suggesting' ||
+    (isPast(session.survey.closesAt) && req.user!.role !== 'admin')
+  ) {
+    fail(res, 422, 'SUGGESTIONS_CLOSED', 'Suggestions are closed.');
+    return;
+  }
+
+  const { title, author } = body.data;
+  const known = await db
+    .select()
+    .from(booksTable)
+    .where(
+      and(
+        sql`lower(${booksTable.title}) = lower(${title})`,
+        sql`lower(${booksTable.author}) = lower(${author})`,
+      ),
+    )
+    .get();
+  if (known && session.options.some((option) => option.bookId === known.id)) {
+    fail(
+      res,
+      422,
+      'ALREADY_SUGGESTED',
+      'Someone has already suggested this book.',
+    );
+    return;
+  }
+  if (known && known.status !== 'wishlist') {
+    fail(
+      res,
+      422,
+      'ALREADY_CHOSEN',
+      'The club has already read or planned this book.',
+    );
+    return;
+  }
+
+  if (known) {
+    await db.batch([
+      db
+        .update(booksTable)
+        .set({ suggestedByUserId: req.user!.id })
+        .where(eq(booksTable.id, known.id)),
+      db
+        .insert(bookSurveyOptionsTable)
+        .values({ surveyId: id.data, bookId: known.id }),
+    ]);
+  } else {
+    await db.batch([
+      db.insert(booksTable).values({
+        title,
+        author,
+        description: body.data.description || null,
+        coverUrl: body.data.coverUrl || null,
+        openLibraryId: body.data.openLibraryId || null,
+        status: 'wishlist',
+        suggestedByUserId: req.user!.id,
+      }),
+      db.insert(bookSurveyOptionsTable).values({
+        surveyId: id.data,
+        bookId: sql`(select max(id) from ${booksTable})`,
+      }),
+    ]);
+  }
+
+  res
+    .status(201)
+    .json({ data: await mapSession(id.data, req.user!.id), error: null });
+});
+
+router.delete('/:id/suggestions/:optionId', requireAuth, async (req, res) => {
+  const id = idSchema.safeParse(req.params.id);
+  const optionId = idSchema.safeParse(req.params.optionId);
+  const session = id.success ? await loadSession(id.data) : null;
+  const option = session?.options.find((item) => item.id === optionId.data);
+  if (!session || !option) {
+    fail(res, 404, 'NOT_FOUND', 'Suggestion not found.');
+    return;
+  }
+  if (req.user!.role !== 'admin' && option.suggestedByUserId !== req.user!.id) {
+    fail(res, 403, 'FORBIDDEN', 'You can only remove your own suggestions.');
+    return;
+  }
+  if (session.survey.status !== 'suggesting') {
+    fail(res, 422, 'SUGGESTIONS_CLOSED', 'Suggestions are closed.');
+    return;
+  }
+
+  await db
+    .delete(bookSurveyOptionsTable)
+    .where(eq(bookSurveyOptionsTable.id, option.id))
+    .run();
+  res.json({
+    data: await mapSession(session.survey.id, req.user!.id),
+    error: null,
+  });
+});
+
+router.patch('/:id/open-voting', requireAdmin, async (req, res) => {
+  const id = idSchema.safeParse(req.params.id);
+  const body = openVotingSchema.safeParse(req.body);
+  if (!id.success || !body.success) {
+    fail(res, 422, 'VALIDATION_ERROR', 'A voting deadline is required.');
+    return;
+  }
+
+  const session = await loadSession(id.data);
+  if (!session) {
+    fail(res, 404, 'NOT_FOUND', 'Yearly session not found.');
+    return;
+  }
+  if (session.survey.status !== 'suggesting') {
+    fail(res, 422, 'VOTING_OPEN', 'Voting has already been opened.');
+    return;
+  }
+  if (!session.options.length) {
+    fail(res, 422, 'NO_SUGGESTIONS', 'Add at least one suggestion first.');
+    return;
+  }
+
+  await db
+    .update(bookSurveysTable)
+    .set({ status: 'open', closesAt: body.data.closesAt })
+    .where(eq(bookSurveysTable.id, id.data))
+    .run();
+  res.json({ data: await mapSession(id.data, req.user!.id), error: null });
+});
+
+router.post('/:id/vote', requireAuth, async (req, res) => {
+  const id = idSchema.safeParse(req.params.id);
+  const body = voteSchema.safeParse(req.body);
+  if (!id.success || !body.success) {
+    fail(res, 422, 'VALIDATION_ERROR', 'Pick at least one book.');
+    return;
+  }
+
+  const session = await loadSession(id.data);
+  if (!session) {
+    fail(res, 404, 'NOT_FOUND', 'Yearly session not found.');
+    return;
+  }
+  const { survey, options } = session;
+  if (survey.status !== 'open' || isPast(survey.closesAt)) {
+    fail(res, 422, 'SURVEY_CLOSED', 'Voting is closed.');
+    return;
+  }
+
+  const { optionIds } = body.data;
+  if (
+    optionIds.length > survey.maxVotes ||
+    new Set(optionIds).size !== optionIds.length ||
+    optionIds.some((optionId) => !options.some((o) => o.id === optionId))
+  ) {
+    fail(
+      res,
+      422,
+      'VALIDATION_ERROR',
+      `Pick up to ${survey.maxVotes} different books from the list.`,
+    );
+    return;
+  }
+
+  // Saving again replaces the earlier picks. Every pick counts the same: rank
+  // only keeps one member from having more rows than picks.
+  const userId = req.user!.id;
+  await db.batch([
+    db
+      .delete(bookSurveyVotesTable)
+      .where(
+        and(
+          eq(bookSurveyVotesTable.surveyId, id.data),
+          eq(bookSurveyVotesTable.userId, userId),
+        ),
+      ),
+    db.insert(bookSurveyVotesTable).values(
+      optionIds.map((surveyOptionId, index) => ({
+        surveyId: id.data,
+        surveyOptionId,
+        userId,
+        rank: index + 1,
       })),
     ),
   ]);
 
-  res.status(201).json({ data: await mapSurvey(survey!.id), error: null });
-});
-
-router.post('/:id/vote', requireAuth, async (req, res) => {
-  const parsedParams = surveyIdParamsSchema.safeParse(req.params);
-  const parsedBody = surveyVoteSchema.safeParse(req.body);
-
-  if (!parsedParams.success || !parsedBody.success) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Survey id and ranked votes are required.',
-      },
-    });
-    return;
-  }
-
-  const id = parsedParams.data.id;
-  const votes = parsedBody.data.votes;
-
-  const survey = await db
-    .select()
-    .from(bookSurveysTable)
-    .where(eq(bookSurveysTable.id, id))
-    .get();
-  if (!survey) {
-    res.status(404).json({
-      data: null,
-      error: { code: 'NOT_FOUND', message: 'Survey not found.' },
-    });
-    return;
-  }
-
-  if (
-    survey.status !== 'open' ||
-    new Date(survey.closesAt).getTime() < Date.now()
-  ) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'SURVEY_CLOSED',
-        message: 'Voting is closed for this survey.',
-      },
-    });
-    return;
-  }
-
-  if (votes.length > survey.maxVotes) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Too many votes submitted.',
-      },
-    });
-    return;
-  }
-
-  const seenOptionIds = new Set<number>();
-  for (const vote of votes) {
-    if (seenOptionIds.has(vote.optionId)) {
-      res.status(422).json({
-        data: null,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'Votes must not contain duplicate options.',
-        },
-      });
-      return;
-    }
-    seenOptionIds.add(vote.optionId);
-  }
-
-  const optionIds = (
-    await db
-      .select({ id: bookSurveyOptionsTable.id })
-      .from(bookSurveyOptionsTable)
-      .where(eq(bookSurveyOptionsTable.surveyId, id))
-      .all()
-  ).map((row) => row.id);
-
-  const seenRanks = new Set<number>();
-  for (const vote of votes) {
-    if (
-      !optionIds.includes(vote.optionId) ||
-      vote.rank < 1 ||
-      vote.rank > 3 ||
-      seenRanks.has(vote.rank)
-    ) {
-      res.status(422).json({
-        data: null,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'Votes must reference survey options with unique ranks.',
-        },
-      });
-      return;
-    }
-    seenRanks.add(vote.rank);
-  }
-
-  // One statement checks for an earlier vote and saves this one, so two
-  // requests at the same moment can't both be counted.
-  const userId = req.user!.id;
-  const newVotes = sql.join(
-    votes.map((vote) => sql`(${vote.optionId}, ${vote.rank})`),
-    sql`, `,
-  );
-  const inserted = await db.run(sql`
-    insert into ${bookSurveyVotesTable} (survey_id, survey_option_id, user_id, rank)
-    select ${id}, column1, ${userId}, column2 from (values ${newVotes})
-    where not exists (
-      select 1 from ${bookSurveyVotesTable} where survey_id = ${id} and user_id = ${userId}
-    )
-  `);
-  if (inserted.rowsAffected === 0) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VOTE_LOCKED',
-        message: 'Votes cannot be changed after submission.',
-      },
-    });
-    return;
-  }
-
-  res.status(201).json({ data: await mapSurvey(id), error: null });
+  res
+    .status(201)
+    .json({ data: await mapSession(id.data, userId), error: null });
 });
 
 router.patch('/:id/close', requireAdmin, async (req, res) => {
-  const parsedParams = surveyIdParamsSchema.safeParse(req.params);
-  if (!parsedParams.success) {
-    res.status(422).json({
-      data: null,
-      error: { code: 'VALIDATION_ERROR', message: 'Invalid survey id.' },
-    });
+  const id = idSchema.safeParse(req.params.id);
+  const session = id.success ? await loadSession(id.data) : null;
+  if (!session) {
+    fail(res, 404, 'NOT_FOUND', 'Yearly session not found.');
+    return;
+  }
+  const { survey, options } = session;
+  if (survey.status !== 'open') {
+    fail(res, 422, 'SURVEY_CLOSED', 'Voting is not open.');
     return;
   }
 
-  const id = parsedParams.data.id;
-  const survey = await mapSurvey(id);
-  if (!survey) {
-    res.status(404).json({
-      data: null,
-      error: { code: 'NOT_FOUND', message: 'Survey not found.' },
-    });
-    return;
-  }
-
-  const topScore = survey.options[0]?.score ?? 0;
-  const tied = survey.options.filter(
-    (option) => option.score === topScore && topScore > 0,
-  );
-
-  if (tied.length > 1) {
+  const { winners, seats } = countWinners(options, survey.winnerCount);
+  if (seats) {
     await db
       .update(bookSurveysTable)
       .set({ status: 'tie-break-required' })
-      .where(eq(bookSurveysTable.id, id))
+      .where(eq(bookSurveysTable.id, survey.id))
       .run();
-
-    res.json({ data: await mapSurvey(id), error: null });
-    return;
+  } else {
+    await closeSession(survey.id, winners, req.user!.id);
   }
 
-  const winner = survey.options[0];
-  await closeSurvey(id, winner?.bookId ?? null, req.user!.id);
-
-  res.json({ data: await mapSurvey(id), error: null });
+  res.json({ data: await mapSession(survey.id, req.user!.id), error: null });
 });
 
 router.patch('/:id/resolve-tie', requireAdmin, async (req, res) => {
-  const parsedParams = surveyIdParamsSchema.safeParse(req.params);
-  const parsedBody = resolveTieSchema.safeParse(req.body);
-
-  if (!parsedParams.success || !parsedBody.success) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Survey id and winning book id are required.',
-      },
-    });
+  const id = idSchema.safeParse(req.params.id);
+  const body = resolveTieSchema.safeParse(req.body);
+  if (!id.success || !body.success) {
+    fail(res, 422, 'VALIDATION_ERROR', 'Choose which tied books to add.');
     return;
   }
 
-  const id = parsedParams.data.id;
-  const winningBookId = parsedBody.data.bookId;
-
-  const survey = await mapSurvey(id);
-  if (!survey) {
-    res.status(404).json({
-      data: null,
-      error: { code: 'NOT_FOUND', message: 'Survey not found.' },
-    });
+  const session = await loadSession(id.data);
+  if (!session) {
+    fail(res, 404, 'NOT_FOUND', 'Yearly session not found.');
+    return;
+  }
+  const { survey, options } = session;
+  if (survey.status !== 'tie-break-required') {
+    fail(res, 422, 'NO_TIE', 'There is no tie to settle.');
     return;
   }
 
-  const topScore = survey.options[0]?.score ?? 0;
-  const tied = survey.options.filter(
-    (option) => option.score === topScore && topScore > 0,
-  );
-  if (!tied.some((option) => option.bookId === winningBookId)) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Winning book must be one of the tied options.',
-      },
-    });
+  const { winners, tied, seats } = countWinners(options, survey.winnerCount);
+  const picked = new Set(body.data.bookIds);
+  if (picked.size !== seats || [...picked].some((b) => !tied.includes(b))) {
+    fail(
+      res,
+      422,
+      'VALIDATION_ERROR',
+      `Choose exactly ${seats} of the tied books.`,
+    );
     return;
   }
 
-  await closeSurvey(id, winningBookId, req.user!.id);
-
-  res.json({ data: await mapSurvey(id), error: null });
+  await closeSession(survey.id, [...winners, ...picked], req.user!.id);
+  res.json({ data: await mapSession(survey.id, req.user!.id), error: null });
 });
 
 export const bookSurveysRouter = router;

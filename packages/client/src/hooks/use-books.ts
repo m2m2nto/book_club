@@ -1,10 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { BookStatus } from '@book-club/shared';
+import { useQuery } from '@tanstack/react-query';
 
 import { apiFetch } from '../lib/api';
+import { useSave } from './use-save';
 
-export type BookStatus = 'wishlist' | 'pipeline' | 'reading' | 'read';
+export type BookDetails = {
+  title: string;
+  author: string;
+  coverUrl: string;
+  description: string;
+  openLibraryId: string;
+};
 
-export type BookListItem = {
+export type BookInput = BookDetails & { status: BookStatus; dateRead: string };
+
+export type Book = {
   id: number;
   title: string;
   author: string;
@@ -13,35 +23,6 @@ export type BookListItem = {
   openLibraryId: string | null;
   status: BookStatus;
   dateRead: string | null;
-  createdAt: string;
-  updatedAt: string;
-  averageRating: number | null;
-};
-
-export type BookComment = {
-  id: number;
-  bookId: number;
-  userId: number;
-  text: string;
-  isPrivate: boolean;
-  createdAt: string;
-  updatedAt: string;
-  userName: string;
-};
-
-export type BookRating = {
-  id: number;
-  bookId: number;
-  userId: number;
-  score: number;
-  createdAt: string;
-  updatedAt: string;
-  userName: string;
-};
-
-export type BookDetail = BookListItem & {
-  ratings: BookRating[];
-  comments: BookComment[];
 };
 
 export type SearchResult = {
@@ -52,139 +33,52 @@ export type SearchResult = {
   description: string | null;
 };
 
-export const booksQueryKey = (status?: string) =>
-  ['books', status ?? 'all'] as const;
-export const bookDetailQueryKey = (id: number) =>
-  ['books', 'detail', id] as const;
-
-export const useBooks = (status?: string) =>
+export const useBooks = () =>
   useQuery({
-    queryKey: booksQueryKey(status),
-    queryFn: () =>
-      apiFetch<BookListItem[]>(
-        status ? `/api/books?status=${status}` : '/api/books',
-      ),
+    queryKey: ['books'],
+    queryFn: () => apiFetch<Book[]>('/api/books'),
   });
 
 export const useBook = (id: number) =>
   useQuery({
-    queryKey: bookDetailQueryKey(id),
-    queryFn: () => apiFetch<BookDetail>(`/api/books/${id}`),
-    enabled: Number.isFinite(id),
+    queryKey: ['books', id],
+    queryFn: () => apiFetch<Book>(`/api/books/${id}`),
   });
-
-export const useSaveRating = (bookId: number) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (score: number) =>
-      apiFetch(`/api/books/${bookId}/rating`, {
-        method: 'PUT',
-        body: JSON.stringify({ score }),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: bookDetailQueryKey(bookId),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-    },
-  });
-};
-
-export const useCreateComment = (bookId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: { text: string; isPrivate: boolean }) =>
-      apiFetch(`/api/books/${bookId}/comments`, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: bookDetailQueryKey(bookId),
-      });
-    },
-  });
-};
-
-export const useUpdateComment = (bookId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ commentId, text }: { commentId: number; text: string }) =>
-      apiFetch(`/api/books/${bookId}/comments/${commentId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ text }),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: bookDetailQueryKey(bookId),
-      });
-    },
-  });
-};
-
-export const useDeleteComment = (bookId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (commentId: number) =>
-      apiFetch(`/api/books/${bookId}/comments/${commentId}`, {
-        method: 'DELETE',
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: bookDetailQueryKey(bookId),
-      });
-    },
-  });
-};
 
 export const useSearchBooks = (query: string) =>
   useQuery({
-    queryKey: ['books', 'search', query],
+    queryKey: ['book-search', query],
     queryFn: () =>
       apiFetch<SearchResult[]>(
         `/api/books/search?q=${encodeURIComponent(query)}`,
       ),
-    enabled: query.trim().length >= 2,
+    enabled: query.trim().length >= 3,
+    staleTime: Infinity,
+    retry: false,
   });
 
-export const useCreateBook = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      apiFetch<BookListItem>('/api/books', {
+export const useCreateBook = () =>
+  useSave(
+    (book: BookInput) =>
+      apiFetch<Book>('/api/books', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify(book),
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-    },
-  });
-};
+    'Could not add the book.',
+  );
 
-export const useUpdateBook = (bookId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      apiFetch(`/api/books/${bookId}`, {
+export const useUpdateBook = (id: number) =>
+  useSave(
+    (book: BookInput) =>
+      apiFetch<Book>(`/api/books/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify(payload),
+        body: JSON.stringify(book),
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-      await queryClient.invalidateQueries({
-        queryKey: bookDetailQueryKey(bookId),
-      });
-    },
-  });
-};
+    'Could not save the book.',
+  );
 
-export const useDeleteBook = (bookId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => apiFetch(`/api/books/${bookId}`, { method: 'DELETE' }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-    },
-  });
-};
+export const useDeleteBook = (id: number) =>
+  useSave(
+    () => apiFetch(`/api/books/${id}`, { method: 'DELETE' }),
+    'Could not delete the book.',
+  );

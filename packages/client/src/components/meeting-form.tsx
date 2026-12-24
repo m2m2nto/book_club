@@ -1,0 +1,106 @@
+import { useState } from 'react';
+
+import { useBooks } from '../hooks/use-books';
+import type { MeetingBook, MeetingInput } from '../hooks/use-meetings';
+import { BookChecklist } from './book-row';
+import { Button } from './ui/button';
+
+type MeetingFormProps = {
+  initial?: MeetingInput;
+  plannedBooks?: MeetingBook[];
+  submitLabel: string;
+  isSaving: boolean;
+  onSubmit: (meeting: MeetingInput) => void;
+  onCancel?: () => void;
+};
+
+export const TimeAndPlace = ({
+  time,
+  location,
+  onChange,
+}: {
+  time: string;
+  location: string;
+  onChange: (change: { time?: string; location?: string }) => void;
+}) => (
+  <>
+    <label className="field-shell">
+      Time
+      <input
+        className="field-input"
+        onChange={(event) => onChange({ time: event.target.value })}
+        required
+        type="time"
+        value={time}
+      />
+    </label>
+    <label className="field-shell">
+      Place
+      <input
+        className="field-input"
+        onChange={(event) => onChange({ location: event.target.value })}
+        required
+        value={location}
+      />
+    </label>
+  </>
+);
+
+export const MeetingForm = ({
+  initial,
+  plannedBooks = [],
+  submitLabel,
+  isSaving,
+  onSubmit,
+  onCancel,
+}: MeetingFormProps) => {
+  const [meeting, setMeeting] = useState<MeetingInput>(
+    initial ?? { date: '', time: '', location: '', bookIds: [] },
+  );
+  const waiting = (useBooks().data ?? []).filter(
+    (book) => book.status === 'pipeline',
+  );
+  const change = (changes: Partial<MeetingInput>) =>
+    setMeeting((current) => ({ ...current, ...changes }));
+
+  return (
+    <form
+      className="surface-base space-y-4 p-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(meeting);
+      }}
+    >
+      <label className="field-shell">
+        Date
+        <input
+          className="field-input"
+          onChange={(event) => change({ date: event.target.value })}
+          required
+          type="date"
+          value={meeting.date}
+        />
+      </label>
+      <TimeAndPlace
+        location={meeting.location}
+        onChange={change}
+        time={meeting.time}
+      />
+      <BookChecklist
+        books={[...plannedBooks, ...waiting]}
+        onChange={(bookIds) => change({ bookIds })}
+        selected={meeting.bookIds}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={isSaving} type="submit">
+          {isSaving ? 'Saving…' : submitLabel}
+        </Button>
+        {onCancel ? (
+          <Button onClick={onCancel} type="button" variant="ghost">
+            Back
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+};

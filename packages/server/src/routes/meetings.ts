@@ -1,30 +1,50 @@
-import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { asc, count, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
 import { db } from '../db/client.js';
 import {
   booksTable,
+  meetingBooksTable,
   meetingsTable,
   rsvpsTable,
   usersTable,
 } from '../db/schema.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import {
+  findBookProblem,
+  getMeetingBooks,
+  linkBooksToNewMeeting,
+} from '../services/meeting-books.js';
 
 const router = Router();
 
 const meetingIdParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
+const bookIdsSchema = z
+  .array(z.coerce.number().int().positive())
+  .transform((ids) => [...new Set(ids)]);
 const createMeetingSchema = z.object({
   date: z.string().trim().min(1).max(50),
   time: z.string().trim().min(1).max(50),
   location: z.string().trim().min(1).max(500),
-  bookId: z.union([z.coerce.number().int().positive(), z.null()]).optional(),
+  bookIds: bookIdsSchema.optional().default([]),
 });
 const rsvpBodySchema = z.object({
   status: z.enum(['yes', 'no', 'maybe']),
 });
+
+// Books no longer planned for a meeting go back to the reading list.
+const releaseBooks = (bookIds: number[]) => [
+  db
+    .delete(meetingBooksTable)
+    .where(inArray(meetingBooksTable.bookId, bookIds)),
+  db
+    .update(booksTable)
+    .set({ status: 'pipeline', dateRead: null })
+    .where(inArray(booksTable.id, bookIds)),
+];
 
 const mapMeeting = async (meetingId: number) => {
   const meeting = await db
@@ -33,17 +53,12 @@ const mapMeeting = async (meetingId: number) => {
       date: meetingsTable.date,
       time: meetingsTable.time,
       location: meetingsTable.location,
-      bookId: meetingsTable.bookId,
       status: meetingsTable.status,
       recap: meetingsTable.recap,
       createdAt: meetingsTable.createdAt,
       updatedAt: meetingsTable.updatedAt,
-      bookTitle: booksTable.title,
-      bookAuthor: booksTable.author,
-      bookCoverUrl: booksTable.coverUrl,
     })
     .from(meetingsTable)
-    .leftJoin(booksTable, eq(booksTable.id, meetingsTable.bookId))
     .where(eq(meetingsTable.id, meetingId))
     .get();
 
@@ -67,6 +82,7 @@ const mapMeeting = async (meetingId: number) => {
 
   return {
     ...meeting,
+    books: (await getMeetingBooks([meetingId])).get(meetingId) ?? [],
     rsvps,
     rsvpCounts: {
       yes: rsvps.filter((row) => row.status === 'yes').length,
@@ -83,24 +99,27 @@ router.get('/', requireAuth, async (_req, res) => {
       date: meetingsTable.date,
       time: meetingsTable.time,
       location: meetingsTable.location,
-      bookId: meetingsTable.bookId,
       status: meetingsTable.status,
       recap: meetingsTable.recap,
       createdAt: meetingsTable.createdAt,
       updatedAt: meetingsTable.updatedAt,
-      bookTitle: booksTable.title,
-      bookAuthor: booksTable.author,
-      bookCoverUrl: booksTable.coverUrl,
       rsvpCount: count(rsvpsTable.id),
     })
     .from(meetingsTable)
-    .leftJoin(booksTable, eq(booksTable.id, meetingsTable.bookId))
     .leftJoin(rsvpsTable, eq(rsvpsTable.meetingId, meetingsTable.id))
     .groupBy(meetingsTable.id)
     .orderBy(asc(meetingsTable.date), asc(meetingsTable.time))
     .all();
 
-  res.json({ data: meetings, error: null });
+  const books = await getMeetingBooks(meetings.map((meeting) => meeting.id));
+
+  res.json({
+    data: meetings.map((meeting) => ({
+      ...meeting,
+      books: books.get(meeting.id) ?? [],
+    })),
+    error: null,
+  });
 });
 
 router.get('/:id', requireAuth, async (req, res) => {
@@ -139,53 +158,23 @@ router.post('/', requireAdmin, async (req, res) => {
     return;
   }
 
-  const { date, time, location } = parsedBody.data;
-  const bookId = parsedBody.data.bookId ?? null;
+  const { date, time, location, bookIds } = parsedBody.data;
 
-  if (bookId !== null) {
-    const book = await db
-      .select()
-      .from(booksTable)
-      .where(eq(booksTable.id, bookId))
-      .get();
-    if (!book) {
-      res.status(404).json({
-        data: null,
-        error: { code: 'NOT_FOUND', message: 'Book not found.' },
-      });
-      return;
-    }
-
-    const existingMeeting = await db
-      .select()
-      .from(meetingsTable)
-      .where(eq(meetingsTable.bookId, bookId))
-      .get();
-    if (existingMeeting) {
-      res.status(422).json({
-        data: null,
-        error: {
-          code: 'BOOK_ALREADY_SCHEDULED',
-          message: 'This book is already associated with a meeting.',
-        },
-      });
-      return;
-    }
+  const problem = await findBookProblem(bookIds, null);
+  if (problem) {
+    res.status(problem.status).json({
+      data: null,
+      error: { code: problem.code, message: problem.message },
+    });
+    return;
   }
 
   const [[created]] = await db.batch([
     db
       .insert(meetingsTable)
-      .values({ date, time, location, bookId, status: 'scheduled' })
+      .values({ date, time, location, status: 'scheduled' })
       .returning({ id: meetingsTable.id }),
-    ...(bookId === null
-      ? []
-      : [
-          db
-            .update(booksTable)
-            .set({ status: 'reading' })
-            .where(eq(booksTable.id, bookId)),
-        ]),
+    ...linkBooksToNewMeeting(bookIds),
   ]);
 
   res.status(201).json({ data: await mapMeeting(created!.id), error: null });
@@ -214,8 +203,7 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     return;
   }
 
-  const updates: Record<string, unknown> = {};
-  let linkedBookId: number | null = null;
+  const updates: Partial<typeof existing> = {};
   if (typeof req.body.date === 'string') updates.date = req.body.date;
   if (typeof req.body.time === 'string') updates.time = req.body.time;
   if (typeof req.body.location === 'string' && req.body.location.trim())
@@ -224,60 +212,35 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     updates.recap = req.body.recap.trim() || null;
   if (
     typeof req.body.status === 'string' &&
-    ['scheduled', 'completed', 'cancelled'].includes(req.body.status)
+    ['scheduled', 'completed'].includes(req.body.status)
   )
     updates.status = req.body.status;
-  if (req.body.bookId !== undefined) {
-    const bookId = req.body.bookId === null ? null : Number(req.body.bookId);
-    if (bookId !== null && !Number.isInteger(bookId)) {
+
+  const currentBookIds = ((await getMeetingBooks([id])).get(id) ?? []).map(
+    (book) => book.id,
+  );
+  let bookIds = currentBookIds;
+  if (req.body.bookIds !== undefined) {
+    const parsedBookIds = bookIdsSchema.safeParse(req.body.bookIds);
+    if (!parsedBookIds.success) {
       res.status(422).json({
         data: null,
-        error: { code: 'VALIDATION_ERROR', message: 'Invalid book id.' },
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid books.' },
       });
       return;
     }
-    if (bookId !== null) {
-      const book = await db
-        .select()
-        .from(booksTable)
-        .where(eq(booksTable.id, bookId))
-        .get();
-      if (!book) {
-        res.status(404).json({
-          data: null,
-          error: { code: 'NOT_FOUND', message: 'Book not found.' },
-        });
-        return;
-      }
-      const anotherMeeting = await db
-        .select()
-        .from(meetingsTable)
-        .where(
-          and(
-            eq(meetingsTable.bookId, bookId),
-            sql`${meetingsTable.id} != ${id}`,
-          ),
-        )
-        .get();
-      if (anotherMeeting) {
-        res.status(422).json({
-          data: null,
-          error: {
-            code: 'BOOK_ALREADY_SCHEDULED',
-            message: 'This book is already associated with another meeting.',
-          },
-        });
-        return;
-      }
-      updates.bookId = bookId;
-      updates.status = req.body.status ?? existing.status;
-      linkedBookId = bookId;
-    } else {
-      updates.bookId = null;
+    bookIds = parsedBookIds.data;
+    const problem = await findBookProblem(bookIds, id);
+    if (problem) {
+      res.status(problem.status).json({
+        data: null,
+        error: { code: problem.code, message: problem.message },
+      });
+      return;
     }
   }
 
-  if (!Object.keys(updates).length) {
+  if (!Object.keys(updates).length && req.body.bookIds === undefined) {
     res.status(422).json({
       data: null,
       error: {
@@ -288,16 +251,36 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     return;
   }
 
+  const meeting = { ...existing, ...updates };
+  const added = bookIds.filter((bookId) => !currentBookIds.includes(bookId));
+  const removed = currentBookIds.filter((bookId) => !bookIds.includes(bookId));
+
   await db.batch([
-    db.update(meetingsTable).set(updates).where(eq(meetingsTable.id, id)),
-    ...(linkedBookId === null
-      ? []
-      : [
+    db
+      .update(meetingsTable)
+      .set({ ...updates, updatedAt: new Date().toISOString() })
+      .where(eq(meetingsTable.id, id)),
+    ...(removed.length ? releaseBooks(removed) : []),
+    ...(added.length
+      ? [
+          db
+            .insert(meetingBooksTable)
+            .values(added.map((bookId) => ({ meetingId: id, bookId }))),
           db
             .update(booksTable)
             .set({ status: 'reading' })
-            .where(eq(booksTable.id, linkedBookId)),
-        ]),
+            .where(inArray(booksTable.id, added)),
+        ]
+      : []),
+    // Finishing a meeting moves its books to the club's history.
+    ...(meeting.status === 'completed' && bookIds.length
+      ? [
+          db
+            .update(booksTable)
+            .set({ status: 'read', dateRead: meeting.date })
+            .where(inArray(booksTable.id, bookIds)),
+        ]
+      : []),
   ]);
   res.json({ data: await mapMeeting(id), error: null });
 });
@@ -325,11 +308,27 @@ router.delete('/:id', requireAdmin, async (req, res) => {
     return;
   }
 
-  await db
-    .update(meetingsTable)
-    .set({ status: 'cancelled' })
-    .where(eq(meetingsTable.id, id))
-    .run();
+  if (existing.status === 'completed') {
+    res.status(422).json({
+      data: null,
+      error: {
+        code: 'MEETING_COMPLETED',
+        message: 'A finished meeting cannot be cancelled.',
+      },
+    });
+    return;
+  }
+
+  const bookIds = ((await getMeetingBooks([id])).get(id) ?? []).map(
+    (book) => book.id,
+  );
+  await db.batch([
+    db
+      .update(meetingsTable)
+      .set({ status: 'cancelled' })
+      .where(eq(meetingsTable.id, id)),
+    ...(bookIds.length ? releaseBooks(bookIds) : []),
+  ]);
   res.json({ data: await mapMeeting(id), error: null });
 });
 

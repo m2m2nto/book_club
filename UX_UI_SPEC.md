@@ -644,103 +644,32 @@ Toasts and successful state confirmations should feel like a soft arrival, not a
 
 ## 11. Page-Level Design Guidance
 
+These pages serve the usage story in `SPEC.md`: an occasional member, on a phone, who never has to learn the app. Where the older redesign notes in section 18 disagree, this section wins.
+
+## 11.0 Every page
+- The menu is always visible: Home, Books, and Manage for admins.
+- The title says what the page is or asks. No slogans, and no text about the design.
+- The thing a member came for is on the first phone screen.
+- Dates read like "Wed 13 January", never `2027-01-13`.
+- Admin tools sit in one box, "For organizers", apart from what members use.
+
 ## 11.1 Login page
-The login page sets the tone for the whole product.
+Only the form, with a way to reset the password.
 
-Goals:
-- immediate calm
-- strong first impression
-- simple sign-in path
-- editorial layout rather than heavy auth box
+## 11.2 Home
+In this order: what needs an answer, the next meeting with its books and RSVP, later meetings, books for later. Answered votes and polls shrink to a link for changing them.
 
-Guidance:
-- use generous whitespace
-- allow headline and sign-in module to breathe
-- use one memorable typographic statement
-- keep benefits/supporting copy concise
-- use minimal framing around the sign-in action
+## 11.3 Books pages
+The reading list first, then books read by year. Small covers beside the title and author.
 
-## 11.2 Dashboard
-The dashboard should feel like a composed editorial overview, not a widget board.
+## 11.4 Yearly session
+One page that changes with the stage: suggesting, voting, settling a tie, result. While voting, the count ("2 of 3 picked") and the save button stay in view.
 
-Goals:
-- orient users instantly
-- elevate the most relevant current content
-- provide a clear next step
-- preserve breathing room
+## 11.5 Dates and meetings
+A date poll is a list of dates to tap. A meeting shows its books, the RSVP, and who is coming by name.
 
-Guidance:
-- use one featured zone
-- keep utility stats quiet
-- let admin guidance feel helpful, not noisy
-- use spacing and type hierarchy to distinguish primary from secondary content
-
-## 11.3 Books page
-The books experience should celebrate browsing.
-
-Goals:
-- make books visually appealing
-- support quick scanning
-- avoid grid fatigue
-- balance covers with typography
-
-Guidance:
-- book title and author should remain highly legible
-- hover states should feel tactile and refined
-- filtering should not crowd the canvas
-- status and metadata should remain secondary to the title/content
-
-## 11.4 Book detail page
-This page should feel like a reading artifact and discussion space.
-
-Goals:
-- elevate the book itself
-- make comments and notes readable
-- keep actions clear but not overpowering
-
-Guidance:
-- top section should feel calm and spacious
-- comments should read like thoughtful conversation, not cramped feed entries
-- admin edit states must remain clean and dependable
-
-## 11.5 Surveys
-Voting should feel deliberate and satisfying.
-
-Goals:
-- reduce form-like friction
-- make ranking and selection easy to understand
-- keep result states elegant
-
-Guidance:
-- selected items should feel clearly placed
-- scoring/results should be legible without loud visuals
-- action feedback should be confident and immediate
-
-## 11.6 Meetings
-Meetings should feel social, anticipatory, and organized.
-
-Goals:
-- make next meeting obvious
-- make RSVP interaction clear and satisfying
-- preserve calm in recap and scheduling interfaces
-
-Guidance:
-- RSVP controls should feel tactile
-- meeting date/time/location should be easy to scan
-- past meeting recap should feel reflective, not cluttered
-
-## 11.7 Admin pages
-Admin pages must maintain trust.
-
-Goals:
-- preserve clarity under heavier data density
-- keep forms and management actions dependable
-- avoid ornament that reduces confidence
-
-Guidance:
-- slightly tighter density is acceptable
-- spacing still needs to provide hierarchy
-- destructive actions must be visually distinct and intentional
+## 11.6 Manage
+Meetings, the yearly session, members, and backup. Actions that cannot be undone ask first.
 
 ---
 

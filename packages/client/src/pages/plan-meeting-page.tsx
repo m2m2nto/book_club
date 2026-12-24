@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { MeetingForm, TimeAndPlace } from '../components/meeting-form';
+import { Page } from '../components/page';
+import { Button } from '../components/ui/button';
+import { useCreateDatePoll, useCreateMeeting } from '../hooks/use-meetings';
+import { endOfDay, today } from '../lib/format';
+import { cn } from '../lib/utils';
+
+const AskForDates = () => {
+  const navigate = useNavigate();
+  const createPoll = useCreateDatePoll();
+  const [dates, setDates] = useState(['', '']);
+  const [place, setPlace] = useState({ time: '', location: '' });
+  const [lastDay, setLastDay] = useState('');
+
+  return (
+    <form
+      className="surface-base space-y-4 p-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        createPoll.mutate(
+          {
+            title: 'Next meeting',
+            closesAt: endOfDay(lastDay),
+            dates: dates.filter(Boolean),
+            ...place,
+          },
+          { onSuccess: (poll) => navigate(`/date-surveys/${poll.id}`) },
+        );
+      }}
+    >
+      {dates.map((date, index) => (
+        <label className="field-shell" key={index}>
+          Possible date {index + 1}
+          <input
+            className="field-input"
+            min={today()}
+            onChange={(event) =>
+              setDates((current) =>
+                current.map((item, itemIndex) =>
+                  itemIndex === index ? event.target.value : item,
+                ),
+              )
+            }
+            required={index < 2}
+            type="date"
+            value={date}
+          />
+        </label>
+      ))}
+      <Button
+        onClick={() => setDates((current) => [...current, ''])}
+        type="button"
+        variant="ghost"
+      >
+        Add another date
+      </Button>
+      <TimeAndPlace
+        {...place}
+        onChange={(change) =>
+          setPlace((current) => ({ ...current, ...change }))
+        }
+      />
+      <label className="field-shell">
+        Last day to answer
+        <input
+          className="field-input"
+          min={today()}
+          onChange={(event) => setLastDay(event.target.value)}
+          required
+          type="date"
+          value={lastDay}
+        />
+      </label>
+      <p className="text-sm">You choose the books when you confirm the date.</p>
+      <Button disabled={createPoll.isPending} type="submit">
+        Ask members
+      </Button>
+    </form>
+  );
+};
+
+export const PlanMeetingPage = () => {
+  const navigate = useNavigate();
+  const createMeeting = useCreateMeeting();
+  const [knowsDate, setKnowsDate] = useState(false);
+
+  return (
+    <Page title="Plan a meeting">
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { label: 'Ask which dates suit', value: false },
+          { label: 'I know the date', value: true },
+        ].map(({ label, value }) => (
+          <button
+            aria-pressed={knowsDate === value}
+            className={cn('choice justify-center', {
+              'choice--on': knowsDate === value,
+            })}
+            key={label}
+            onClick={() => setKnowsDate(value)}
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {knowsDate ? (
+        <MeetingForm
+          isSaving={createMeeting.isPending}
+          onSubmit={(meeting) =>
+            createMeeting.mutate(meeting, {
+              onSuccess: (created) => navigate(`/meetings/${created.id}`),
+            })
+          }
+          submitLabel="Create the meeting"
+        />
+      ) : (
+        <AskForDates />
+      )}
+    </Page>
+  );
+};

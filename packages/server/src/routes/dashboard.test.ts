@@ -7,10 +7,15 @@ import { resetDatabase } from '../db/test-cleanup.js';
 import {
   bookSurveysTable,
   booksTable,
+  dateSurveyOptionsTable,
+  dateSurveysTable,
+  dateSurveyVotesTable,
+  meetingBooksTable,
   meetingsTable,
   rsvpsTable,
   usersTable,
 } from '../db/schema.js';
+import { getLuxembourgDateString } from '../services/reminders.js';
 import { dashboardRouter } from './dashboard.js';
 
 const createApp = (user: Express.User) => {
@@ -64,11 +69,14 @@ describe('dashboardRouter', () => {
         date: '2099-12-20',
         time: '19:00',
         location: 'Library',
-        bookId: book.id,
         status: 'scheduled',
       })
       .returning()
       .get();
+    await db
+      .insert(meetingBooksTable)
+      .values({ meetingId: meeting.id, bookId: book.id })
+      .run();
     await db
       .insert(bookSurveysTable)
       .values({
@@ -95,6 +103,80 @@ describe('dashboardRouter', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.nextMeeting.id).toBe(meeting.id);
-    expect(response.body.data.myRsvp.status).toBe('yes');
+    expect(response.body.data.nextMeeting.myRsvp).toBe('yes');
+    expect(response.body.data.nextMeeting.books[0].title).toBe('Dune');
+    expect(response.body.data.session).toMatchObject({
+      title: 'Vote',
+      voted: false,
+    });
+  });
+
+  it('keeps showing a meeting on the day it happens', async () => {
+    const user = await db
+      .insert(usersTable)
+      .values({ email: 'member@example.com', name: 'Member' })
+      .returning()
+      .get();
+    const today = getLuxembourgDateString(new Date());
+    await db
+      .insert(meetingsTable)
+      .values([
+        { date: '2020-01-01', time: '19:00', location: 'Past' },
+        { date: today, time: '00:00', location: 'Today' },
+      ])
+      .run();
+
+    const response = await request(createApp(user)).get('/api/dashboard');
+    expect(response.body.data.nextMeeting.location).toBe('Today');
+    expect(response.body.data.nextMeeting.myRsvp).toBeNull();
+  });
+
+  it('lists open date polls and whether the member answered', async () => {
+    const user = await db
+      .insert(usersTable)
+      .values({ email: 'member@example.com', name: 'Member' })
+      .returning()
+      .get();
+    const poll = {
+      createdByUserId: user.id,
+      time: '19:00',
+      location: 'Cafe',
+      closesAt: '2099-01-01T10:00:00.000Z',
+    };
+    const polls = await db
+      .insert(dateSurveysTable)
+      .values([
+        { ...poll, title: 'Answered' },
+        { ...poll, title: 'Waiting' },
+        { ...poll, title: 'Over', closesAt: '2020-01-01T10:00:00.000Z' },
+      ])
+      .returning()
+      .all();
+    const option = await db
+      .insert(dateSurveyOptionsTable)
+      .values({ dateSurveyId: polls[0]!.id, proposedDate: '2099-02-01' })
+      .returning()
+      .get();
+    await db
+      .insert(dateSurveyVotesTable)
+      .values({
+        dateSurveyId: polls[0]!.id,
+        dateSurveyOptionId: option.id,
+        userId: user.id,
+      })
+      .run();
+
+    const response = await request(createApp(user)).get('/api/dashboard');
+    expect(
+      response.body.data.datePolls.map(
+        (item: { title: string; answered: boolean }) => [
+          item.title,
+          item.answered,
+        ],
+      ),
+    ).toEqual([
+      ['Answered', true],
+      ['Waiting', false],
+    ]);
   });
 });

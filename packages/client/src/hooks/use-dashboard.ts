@@ -1,40 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { apiFetch } from '../lib/api';
+import type { MeetingBook, RsvpStatus } from './use-meetings';
+import type { SessionStatus } from './use-surveys';
+
+export type UpcomingMeeting = {
+  id: number;
+  date: string;
+  time: string;
+  location: string;
+  books: MeetingBook[];
+  myRsvp: RsvpStatus | null;
+};
 
 export type DashboardData = {
-  currentBook: {
-    id: number;
-    date: string;
-    time: string;
-    location: string;
-    bookId: number | null;
-  } | null;
-  nextMeeting: {
-    id: number;
-    date: string;
-    time: string;
-    location: string;
-    bookId: number | null;
-    status: string;
-    recap: string | null;
-    createdAt: string;
-    updatedAt: string;
-  } | null;
-  myRsvp: { status: 'yes' | 'no' | 'maybe' } | null;
-  openSurveys: Array<{
+  nextMeeting: UpcomingMeeting | null;
+  laterMeetings: UpcomingMeeting[];
+  datePolls: Array<{
     id: number;
     title: string;
-    status: string;
     closesAt: string;
+    answered: boolean;
   }>;
-  pendingRsvps: Array<{
+  session: {
     id: number;
-    date: string;
-    time: string;
-    location: string;
-  }>;
-  adminSummary: { users: number; meetings: number; openSurveys: number } | null;
+    title: string;
+    status: SessionStatus;
+    closesAt: string;
+    voted: boolean;
+  } | null;
+  laterBooks: MeetingBook[];
 };
 
 export const useDashboard = () =>

@@ -1,66 +1,228 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './components/app-shell';
+import { ToastProvider } from './components/ui/toast-provider';
+import type { CurrentUser } from './hooks/use-auth';
+import { formatDate, formatDeadline } from './lib/format';
 import { DashboardPage } from './pages/dashboard-page';
+import { DateSurveyDetailPage } from './pages/date-survey-detail-page';
+import { SurveyDetailPage } from './pages/survey-detail-page';
 
-vi.stubGlobal(
-  'fetch',
-  vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (url.includes('/auth/me')) {
-      return {
-        ok: true,
-        json: async () => ({
-          data: {
-            id: 1,
-            email: 'member@example.com',
-            name: 'Member',
-            avatarUrl: null,
-            role: 'user',
-            active: true,
-          },
-          error: null,
-        }),
-      };
-    }
+const member: CurrentUser = {
+  id: 1,
+  email: 'member@example.com',
+  name: 'Member',
+  avatarUrl: null,
+  role: 'user',
+  active: true,
+};
+const emptyHome = {
+  nextMeeting: null,
+  laterMeetings: [],
+  datePolls: [],
+  session: null,
+  laterBooks: [],
+};
+const closesAt = '2099-12-29T22:59:00.000Z';
 
-    return {
-      ok: true,
-      json: async () => ({
-        data: {
-          currentBook: null,
-          nextMeeting: null,
-          myRsvp: null,
-          openSurveys: [],
-          pendingRsvps: [],
-          adminSummary: null,
-        },
-        error: null,
-      }),
-    };
-  }),
-);
+let responses: Record<string, unknown>;
+const fetchMock = vi.fn(async (input: RequestInfo | URL) => ({
+  ok: true,
+  json: async () => ({ data: responses[String(input)] ?? {}, error: null }),
+}));
 
-describe('DashboardPage', () => {
-  it('renders dashboard cards', async () => {
-    const queryClient = new QueryClient();
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <AppShell>
-            <DashboardPage />
-          </AppShell>
+const renderAt = (path: string) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<DashboardPage />} path="/" />
+            <Route element={<SurveyDetailPage />} path="/surveys/:id" />
+            <Route
+              element={<DateSurveyDetailPage />}
+              path="/date-surveys/:id"
+            />
+          </Routes>
         </MemoryRouter>
-      </QueryClientProvider>,
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+
+const sentBody = (path: string) => {
+  const call = (fetchMock.mock.calls as unknown[][]).find(
+    ([url, init]) => url === path && (init as RequestInit)?.method === 'POST',
+  );
+  return call ? JSON.parse((call[1] as RequestInit).body as string) : undefined;
+};
+
+beforeEach(() => {
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
+  responses = {
+    '/auth/me': member,
+    '/auth/csrf': { csrfToken: 'token' },
+    '/api/dashboard': emptyHome,
+  };
+});
+
+describe('navigation', () => {
+  const renderShell = (user: CurrentUser) =>
+    render(
+      <MemoryRouter>
+        <AppShell currentUser={user}>Content</AppShell>
+      </MemoryRouter>,
     );
 
-    expect(screen.getByText(/your book club at a glance/i)).toBeInTheDocument();
+  it('shows members two pages and organizers one more', () => {
+    const { unmount } = renderShell(member);
+    expect(screen.getByRole('link', { name: 'Home' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Books' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Manage' })).toBeNull();
+    unmount();
+
+    renderShell({ ...member, role: 'admin' });
+    expect(screen.getByRole('link', { name: 'Manage' })).toBeVisible();
+  });
+});
+
+describe('Home', () => {
+  it('says so when nothing is planned', async () => {
+    renderAt('/');
+    expect(await screen.findByText('No meeting planned yet')).toBeVisible();
+  });
+
+  it('shows the next meeting, its books and the current answer', async () => {
+    responses['/api/dashboard'] = {
+      ...emptyHome,
+      nextMeeting: {
+        id: 5,
+        date: '2099-01-13',
+        time: '19:00',
+        location: 'Cafe',
+        books: [
+          { id: 1, title: 'Dune', author: 'Frank Herbert', coverUrl: null },
+          { id: 2, title: 'Emma', author: 'Jane Austen', coverUrl: null },
+        ],
+        myRsvp: 'maybe',
+      },
+    };
+    renderAt('/');
+
+    expect(await screen.findByText('Tue 13 January 2099')).toBeVisible();
+    expect(screen.getByText('Dune')).toBeVisible();
+    expect(screen.getByText('Emma')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Maybe' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('asks only for the answers still missing', async () => {
+    responses['/api/dashboard'] = {
+      ...emptyHome,
+      session: {
+        id: 3,
+        title: '2100 reading list',
+        status: 'open',
+        closesAt,
+        voted: false,
+      },
+      datePolls: [{ id: 4, title: 'Next', closesAt, answered: true }],
+    };
+    renderAt('/');
+
     expect(
-      screen.getByRole('heading', { name: 'Open surveys' }),
-    ).toBeInTheDocument();
+      await screen.findByText('Vote for the 2100 reading list'),
+    ).toBeVisible();
+    expect(screen.queryByText(/which dates suit you/i)).toBeNull();
+    expect(screen.getByText('Change the dates that suit you')).toBeVisible();
+  });
+});
+
+it('keeps earlier dates when a member adds another', async () => {
+  responses['/api/date-surveys/4'] = {
+    id: 4,
+    meetingId: null,
+    title: 'Next',
+    closesAt,
+    status: 'open',
+    time: '19:00',
+    location: 'Cafe',
+    bookId: null,
+    confirmedOptionId: null,
+    options: [
+      { id: 10, proposedDate: '2099-02-01', votes: 1 },
+      { id: 11, proposedDate: '2099-02-02', votes: 0 },
+    ],
+    votes: [{ id: 1, dateSurveyOptionId: 10, userId: member.id }],
+  };
+  renderAt('/date-surveys/4');
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: /2 February 2099/ }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Save my dates' }));
+
+  await waitFor(() =>
+    expect(sentBody('/api/date-surveys/4/vote')).toEqual({
+      optionIds: [10, 11],
+    }),
+  );
+});
+
+it('stops at three picks and lets a member swap one', async () => {
+  responses['/api/book-surveys/3'] = {
+    id: 3,
+    title: '2100 reading list',
+    status: 'open',
+    closesAt,
+    maxVotes: 3,
+    winnerCount: 12,
+    voterCount: 1,
+    myOptionIds: [1, 2, 3],
+    options: ['Dune', 'Emma', 'It', 'Kim'].map((title, index) => ({
+      id: index + 1,
+      bookId: index + 1,
+      title,
+      author: 'Author',
+      coverUrl: null,
+      description: null,
+      suggestedByUserId: null,
+      chosen: false,
+      score: null,
+    })),
+    tieBreak: null,
+  };
+  renderAt('/surveys/3');
+
+  const kim = await screen.findByRole('button', { name: /Kim/ });
+  expect(kim).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Dune/ }));
+  fireEvent.click(kim);
+  fireEvent.click(screen.getByRole('button', { name: 'Save my picks' }));
+
+  await waitFor(() =>
+    expect(sentBody('/api/book-surveys/3/vote')).toEqual({
+      optionIds: [2, 3, 4],
+    }),
+  );
+});
+
+describe('dates', () => {
+  it('are written the way people say them', () => {
+    expect(formatDate('2099-01-13')).toBe('Tue 13 January 2099');
+    expect(formatDate(`${new Date().getFullYear()}-06-05`)).toMatch(
+      /^\w{3} 5 June$/,
+    );
+  });
+
+  it('leave out the time for a deadline at the end of the day', () => {
+    const at = (time: string) => new Date(`2099-01-13T${time}`).toISOString();
+    expect(formatDeadline(at('23:59:00'))).toBe('Tue 13 January 2099');
+    expect(formatDeadline(at('18:30:00'))).toBe('Tue 13 January 2099, 18:30');
   });
 });

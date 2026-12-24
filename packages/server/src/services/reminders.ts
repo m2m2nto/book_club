@@ -15,6 +15,7 @@ import {
   renderSevenDayReminder,
   sendEmail,
 } from './email.js';
+import { getMeetingBooks } from './meeting-books.js';
 
 export const getLuxembourgDateString = (date: Date) => {
   return new Intl.DateTimeFormat('en-CA', {
@@ -93,6 +94,13 @@ export const sendReminderBatchForDate = async (date: string) => {
     )
     .all();
 
+  const books = await getMeetingBooks(
+    [...sevenDayMeetings, ...oneDayMeetings].map((meeting) => meeting.id),
+  );
+  const describeBooks = (meetingId: number) =>
+    (books.get(meetingId) ?? []).map((book) => book.title).join(', ') ||
+    'Book Club Meeting';
+
   for (const meeting of sevenDayMeetings) {
     const recipients = await db
       .select({
@@ -112,7 +120,7 @@ export const sendReminderBatchForDate = async (date: string) => {
     for (const recipient of recipients) {
       if (await alreadyDelivered(meeting.id, recipient.id, 'seven-day'))
         continue;
-      const title = meeting.bookId ? `Book Club Meeting` : 'Book Club Meeting';
+      const title = describeBooks(meeting.id);
       const reminder = renderSevenDayReminder({
         meetingTitle: title,
         date: meeting.date,
@@ -169,7 +177,7 @@ export const sendReminderBatchForDate = async (date: string) => {
     for (const recipient of recipients) {
       if (await alreadyDelivered(meeting.id, recipient.id, 'one-day')) continue;
       const reminder = renderOneDayFollowUp({
-        meetingTitle: 'Book Club Meeting',
+        meetingTitle: describeBooks(meeting.id),
         date: meeting.date,
         time: meeting.time,
         location: meeting.location,

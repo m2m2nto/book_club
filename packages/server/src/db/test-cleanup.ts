@@ -11,6 +11,7 @@ import {
   dateSurveyOptionsTable,
   dateSurveyVotesTable,
   dateSurveysTable,
+  meetingBooksTable,
   meetingsTable,
   ratingsTable,
   reminderDeliveriesTable,
@@ -35,6 +36,7 @@ export const resetDatabase = async () => {
   await db.delete(dateSurveyVotesTable).run();
   await db.delete(dateSurveyOptionsTable).run();
   await db.delete(dateSurveysTable).run();
+  await db.delete(meetingBooksTable).run();
   await db.delete(meetingsTable).run();
   await db.delete(bookSurveyVotesTable).run();
   await db.delete(bookSurveyOptionsTable).run();

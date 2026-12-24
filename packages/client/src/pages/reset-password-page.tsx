@@ -27,14 +27,13 @@ export const ResetPasswordPage = () => {
     },
   });
 
-  const validationMessage =
-    !token
-      ? 'This reset link is missing its token.'
-      : password.length < 8
-        ? 'Choose a password with at least 8 characters.'
-        : password !== confirmPassword
-          ? 'Passwords must match.'
-          : null;
+  const validationMessage = !token
+    ? 'This reset link is missing its token.'
+    : password.length < 8
+      ? 'Choose a password with at least 8 characters.'
+      : password !== confirmPassword
+        ? 'Passwords must match.'
+        : null;
 
   return (
     <div className="page-shell flex min-h-screen items-center justify-center">
@@ -42,11 +41,10 @@ export const ResetPasswordPage = () => {
         <section className="surface-raised fade-rise px-6 py-7 sm:px-8 sm:py-8">
           <div className="space-y-6">
             <div className="page-header gap-3">
-              <p className="eyebrow">Invite and reset</p>
               <div className="space-y-3">
                 <h1 className="section-title">Set your password</h1>
                 <p className="text-sm leading-7 text-[color:var(--color-text-secondary)]">
-                  Choose a password for your invite or reset link, then return to sign in.
+                  Choose a password, then sign in with it.
                 </p>
               </div>
             </div>
@@ -70,7 +68,9 @@ export const ResetPasswordPage = () => {
                     showToast({
                       title: 'Password could not be updated.',
                       description:
-                        error instanceof Error ? error.message : 'Please try again.',
+                        error instanceof Error
+                          ? error.message
+                          : 'Please try again.',
                       variant: 'error',
                     });
                   },
@@ -103,7 +103,10 @@ export const ResetPasswordPage = () => {
                 </div>
               ) : null}
 
-              <Button className="w-full justify-center gap-2 py-3 text-sm" type="submit">
+              <Button
+                className="w-full justify-center gap-2 py-3 text-sm"
+                type="submit"
+              >
                 <KeyRound className="h-4 w-4" />
                 {resetPasswordMutation.isPending
                   ? 'Updating password…'

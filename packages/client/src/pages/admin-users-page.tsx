@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 import { useToast } from '../components/ui/toast-provider';
@@ -104,7 +103,7 @@ export const AdminUsersPage = () => {
       showToast({
         title: result.resetUrl ? 'Invite link ready.' : 'Invite link sent.',
         description: result.resetUrl
-          ? 'Copy the link shown above the user list and share it.'
+          ? 'Copy the link shown above the member list and share it.'
           : 'The user can now open the link from their email to set a password.',
         variant: 'success',
       });
@@ -124,7 +123,7 @@ export const AdminUsersPage = () => {
           ? 'Password reset link ready.'
           : 'Password reset sent.',
         description: result.resetUrl
-          ? 'Copy the link shown above the user list and share it.'
+          ? 'Copy the link shown above the member list and share it.'
           : 'The user can now open the reset link from their email.',
         variant: 'success',
       });
@@ -142,42 +141,9 @@ export const AdminUsersPage = () => {
 
   return (
     <div className="page-stack">
-      <section className="grid gap-8 xl:grid-cols-[minmax(0,1.12fr)_20rem] xl:items-end">
-        <div className="page-header editorial-rule fade-rise max-w-4xl">
-          <p className="eyebrow text-[color:var(--color-text-accent)]">Admin tools</p>
-          <h1 className="editorial-title text-balance max-w-5xl">
-            Manage member access with a cleaner, product-style operations view.
-          </h1>
-          <p className="body-copy text-[1.02rem]">
-            Invite members, adjust roles, revoke access, and restore soft-deleted accounts with the same clearer publishing-product UI used across the app.
-          </p>
-        </div>
+      <h1 className="page-title">Members</h1>
 
-        <div className="surface-tint fade-rise px-5 py-5">
-          <p className="eyebrow">At a glance</p>
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-[color:var(--color-text-secondary)]">
-                Current users
-              </p>
-              <p className="mt-2 font-[var(--font-editorial)] text-4xl font-semibold tracking-[-0.04em] text-[color:var(--color-text-primary)]">
-                {usersQuery.data?.length ?? 0}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-[color:var(--color-text-secondary)]">
-                Admin role
-              </p>
-              <p className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-[color:var(--color-text-accent)]">
-                <ShieldCheck className="h-4 w-4" />
-                Required
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start">
+      <section className="space-y-8">
         <form
           className="surface-base space-y-5 p-6"
           onSubmit={(event) => {
@@ -187,27 +153,27 @@ export const AdminUsersPage = () => {
                 showToast({
                   title: 'Could not add the user.',
                   description:
-                    error instanceof Error ? error.message : 'Please try again.',
+                    error instanceof Error
+                      ? error.message
+                      : 'Please try again.',
                   variant: 'error',
                 });
               },
             });
           }}
         >
-          <div className="page-header gap-3">
-            <p className="eyebrow">Add user</p>
-            <div className="space-y-2">
-              <h2 className="section-title">Invite someone new</h2>
-              <p className="text-sm leading-7 text-[color:var(--color-text-secondary)]">
-                Add the member here, then send them an invite link so they can set a password.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg font-bold">Invite someone</h2>
+            <p className="mt-1 text-sm">
+              Add them here, then send an invite link so they can set a
+              password.
+            </p>
           </div>
 
-          <label className="block text-sm text-[color:var(--color-text-secondary)]">
+          <label className="field-shell">
             Name
             <input
-              className="mt-2 w-full rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.92)] px-3 py-2.5 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-border-strong)] focus:ring-2 focus:ring-[rgba(42,93,176,0.12)]"
+              className="field-input"
               value={form.name}
               onChange={(event) =>
                 setForm((current) => ({ ...current, name: event.target.value }))
@@ -215,10 +181,10 @@ export const AdminUsersPage = () => {
             />
           </label>
 
-          <label className="block text-sm text-[color:var(--color-text-secondary)]">
+          <label className="field-shell">
             Email
             <input
-              className="mt-2 w-full rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.92)] px-3 py-2.5 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-border-strong)] focus:ring-2 focus:ring-[rgba(42,93,176,0.12)]"
+              className="field-input"
               type="email"
               value={form.email}
               onChange={(event) =>
@@ -230,10 +196,10 @@ export const AdminUsersPage = () => {
             />
           </label>
 
-          <label className="block text-sm text-[color:var(--color-text-secondary)]">
+          <label className="field-shell">
             Role
             <select
-              className="mt-2 w-full rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.92)] px-3 py-2.5 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-border-strong)] focus:ring-2 focus:ring-[rgba(42,93,176,0.12)]"
+              className="field-input"
               value={form.role}
               onChange={(event) =>
                 setForm((current) => ({
@@ -242,36 +208,21 @@ export const AdminUsersPage = () => {
                 }))
               }
             >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
+              <option value="user">Member</option>
+              <option value="admin">Organizer</option>
             </select>
           </label>
 
           <button
-            className="pressable w-full rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
+            className="pressable w-full rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-4 py-3 text-sm font-semibold text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
             type="submit"
           >
-            {createUserMutation.isPending ? 'Saving...' : 'Add user'}
+            {createUserMutation.isPending ? 'Saving...' : 'Add member'}
           </button>
         </form>
 
         <section className="surface-base p-6">
-          <div className="mb-5 flex items-center justify-between gap-4">
-            <div>
-              <h2 className="section-title">Current users</h2>
-              <p className="mt-2 text-sm leading-7 text-[color:var(--color-text-secondary)]">
-                Review access state, roles, and soft-deleted accounts.
-              </p>
-            </div>
-            <button
-              className="pressable inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.88)] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-primary)] hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-canvas-subtle)]"
-              onClick={() => usersQuery.refetch()}
-              type="button"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Refresh
-            </button>
-          </div>
+          <h2 className="mb-3 text-lg font-bold">Current members</h2>
 
           {authLink?.resetUrl ? (
             <div className="surface-tint mb-5 px-4 py-4 text-sm" role="status">
@@ -285,142 +236,133 @@ export const AdminUsersPage = () => {
             </div>
           ) : null}
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm text-[color:var(--color-text-secondary)]">
-              <thead className="text-xs uppercase tracking-[0.16em] text-[color:var(--color-text-muted)]">
-                <tr>
-                  <th className="pb-3 font-medium">User</th>
-                  <th className="pb-3 font-medium">Role</th>
-                  <th className="pb-3 font-medium">Password</th>
-                  <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[color:var(--color-border-soft)]">
-                {usersQuery.data?.map((user) => {
-                  const isDeleted = Boolean(user.deletedAt);
-                  return (
-                    <tr key={user.id}>
-                      <td className="py-4">
-                        <p className="font-semibold text-[color:var(--color-text-primary)]">
-                          {user.name}
-                        </p>
-                        <p className="mt-1 text-xs text-[color:var(--color-text-muted)]">
-                          {user.email}
-                        </p>
-                      </td>
-                      <td className="py-4 capitalize">{user.role}</td>
-                      <td className="py-4">
-                        <span
-                          className={
-                            user.hasPassword
-                              ? 'rounded-full border border-[rgba(15,118,110,0.16)] bg-[color:var(--color-success-soft)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-success-base)]'
-                              : 'rounded-full border border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-subtle)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-text-secondary)]'
-                          }
+          <ul className="divide-y divide-[color:var(--color-border-soft)]">
+            {usersQuery.data?.map((user) => {
+              const isDeleted = Boolean(user.deletedAt);
+              return (
+                <li className="space-y-3 py-4" key={user.id}>
+                  <div>
+                    <p className="font-semibold text-[color:var(--color-text-primary)]">
+                      {user.name}
+                    </p>
+                    <p className="mt-1 text-xs text-[color:var(--color-text-muted)]">
+                      {user.email}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {user.role === 'admin' ? (
+                      <span className="tag">Organizer</span>
+                    ) : null}
+                    <span
+                      className={
+                        user.hasPassword
+                          ? 'rounded-full border border-[rgba(15,118,110,0.16)] bg-[color:var(--color-success-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--color-success-base)]'
+                          : 'rounded-full border border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-subtle)] px-3 py-1 text-sm font-semibold text-[color:var(--color-text-secondary)]'
+                      }
+                    >
+                      {user.hasPassword ? 'Password set' : 'Pending'}
+                    </span>
+                    <span
+                      className={
+                        isDeleted
+                          ? 'rounded-full border border-[rgba(180,35,24,0.18)] bg-[color:var(--color-error-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--color-error-base)]'
+                          : user.active
+                            ? 'rounded-full border border-[rgba(15,118,110,0.16)] bg-[color:var(--color-success-soft)] px-3 py-1 text-sm font-semibold text-[color:var(--color-success-base)]'
+                            : 'rounded-full border border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-subtle)] px-3 py-1 text-sm font-semibold text-[color:var(--color-text-secondary)]'
+                      }
+                    >
+                      {isDeleted
+                        ? 'Removed'
+                        : user.active
+                          ? 'Active'
+                          : 'Inactive'}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap gap-2">
+                      {!isDeleted ? (
+                        <>
+                          <button
+                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
+                            onClick={() =>
+                              sendInviteMutation.mutate(user.id, {
+                                onError: (error) => {
+                                  showToast({
+                                    title: 'Could not send the invite.',
+                                    description:
+                                      error instanceof Error
+                                        ? error.message
+                                        : 'Please try again.',
+                                    variant: 'error',
+                                  });
+                                },
+                              })
+                            }
+                            type="button"
+                          >
+                            Send invite
+                          </button>
+                          <button
+                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
+                            onClick={() =>
+                              sendPasswordResetMutation.mutate(user.id, {
+                                onError: (error) => {
+                                  showToast({
+                                    title: 'Could not send the reset link.',
+                                    description:
+                                      error instanceof Error
+                                        ? error.message
+                                        : 'Please try again.',
+                                    variant: 'error',
+                                  });
+                                },
+                              })
+                            }
+                            type="button"
+                          >
+                            Reset password
+                          </button>
+                          <button
+                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
+                            onClick={() =>
+                              patchUserMutation.mutate({
+                                id: user.id,
+                                payload: { active: !user.active },
+                              })
+                            }
+                            type="button"
+                          >
+                            {user.active ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </>
+                      ) : null}
+                      {isDeleted ? (
+                        <button
+                          className="pressable rounded-[var(--radius-pill)] border border-[rgba(15,118,110,0.16)] bg-[color:var(--color-success-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-success-base)]"
+                          onClick={() => reactivateUserMutation.mutate(user.id)}
+                          type="button"
                         >
-                          {user.hasPassword ? 'Set' : 'Pending'}
-                        </span>
-                      </td>
-                      <td className="py-4">
-                        <span
-                          className={
-                            isDeleted
-                              ? 'rounded-full border border-[rgba(180,35,24,0.18)] bg-[color:var(--color-error-soft)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-error-base)]'
-                              : user.active
-                                ? 'rounded-full border border-[rgba(15,118,110,0.16)] bg-[color:var(--color-success-soft)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-success-base)]'
-                                : 'rounded-full border border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-subtle)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-text-secondary)]'
-                          }
+                          Reactivate
+                        </button>
+                      ) : (
+                        <button
+                          className="pressable rounded-[var(--radius-pill)] border border-[rgba(180,35,24,0.18)] bg-[color:var(--color-error-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-error-base)]"
+                          onClick={() => {
+                            if (window.confirm(`Remove ${user.name}?`)) {
+                              deleteUserMutation.mutate(user.id);
+                            }
+                          }}
+                          type="button"
                         >
-                          {isDeleted ? 'Deleted' : user.active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {!isDeleted ? (
-                            <>
-                              <button
-                                className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
-                                onClick={() =>
-                                  sendInviteMutation.mutate(user.id, {
-                                    onError: (error) => {
-                                      showToast({
-                                        title: 'Could not send the invite.',
-                                        description:
-                                          error instanceof Error
-                                            ? error.message
-                                            : 'Please try again.',
-                                        variant: 'error',
-                                      });
-                                    },
-                                  })
-                                }
-                                type="button"
-                              >
-                                Send invite
-                              </button>
-                              <button
-                                className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
-                                onClick={() =>
-                                  sendPasswordResetMutation.mutate(user.id, {
-                                    onError: (error) => {
-                                      showToast({
-                                        title: 'Could not send the reset link.',
-                                        description:
-                                          error instanceof Error
-                                            ? error.message
-                                            : 'Please try again.',
-                                        variant: 'error',
-                                      });
-                                    },
-                                  })
-                                }
-                                type="button"
-                              >
-                                Reset password
-                              </button>
-                              <button
-                                className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
-                                onClick={() =>
-                                  patchUserMutation.mutate({
-                                    id: user.id,
-                                    payload: { active: !user.active },
-                                  })
-                                }
-                                type="button"
-                              >
-                                {user.active ? 'Deactivate' : 'Activate'}
-                              </button>
-                            </>
-                          ) : null}
-                          {isDeleted ? (
-                            <button
-                              className="pressable rounded-[var(--radius-pill)] border border-[rgba(15,118,110,0.16)] bg-[color:var(--color-success-soft)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-success-base)]"
-                              onClick={() => reactivateUserMutation.mutate(user.id)}
-                              type="button"
-                            >
-                              Reactivate
-                            </button>
-                          ) : (
-                            <button
-                              className="pressable rounded-[var(--radius-pill)] border border-[rgba(180,35,24,0.18)] bg-[color:var(--color-error-soft)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-error-base)]"
-                              onClick={() => {
-                                if (window.confirm(`Soft-delete ${user.name}?`)) {
-                                  deleteUserMutation.mutate(user.id);
-                                }
-                              }}
-                              type="button"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       </section>
     </div>

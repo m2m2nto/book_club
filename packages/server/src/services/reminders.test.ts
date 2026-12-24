@@ -4,6 +4,7 @@ import { db } from '../db/client.js';
 import { resetDatabase } from '../db/test-cleanup.js';
 import {
   booksTable,
+  meetingBooksTable,
   meetingsTable,
   reminderDeliveriesTable,
   rsvpsTable,
@@ -52,15 +53,19 @@ describe('reminder scheduling', () => {
       .values({ title: 'Dune', author: 'Frank Herbert', status: 'reading' })
       .returning()
       .get();
-    await db
+    const meeting = await db
       .insert(meetingsTable)
       .values({
         date: '2099-12-08',
         time: '19:00',
         location: 'Library',
-        bookId: book.id,
         status: 'scheduled',
       })
+      .returning()
+      .get();
+    await db
+      .insert(meetingBooksTable)
+      .values({ meetingId: meeting.id, bookId: book.id })
       .run();
 
     const sendSpy = vi
@@ -71,6 +76,7 @@ describe('reminder scheduling', () => {
     await sendReminderBatchForDate('2099-12-01');
 
     expect(sendSpy).toHaveBeenCalledTimes(2);
+    expect(sendSpy.mock.calls[0]?.[0].subject).toMatch(/Dune/);
     expect(await db.select().from(reminderDeliveriesTable).all()).toHaveLength(
       2,
     );

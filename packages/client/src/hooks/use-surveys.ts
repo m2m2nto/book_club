@@ -1,158 +1,101 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { apiFetch } from '../lib/api';
+import type { BookDetails } from './use-books';
+import { useSave } from './use-save';
 
-export type WishlistBook = {
-  id: number;
-  title: string;
-  author: string;
-  coverUrl: string | null;
-  description: string | null;
-  openLibraryId: string | null;
-  status: 'wishlist';
-  suggestedByUserId: number | null;
-  createdAt: string;
-  updatedAt: string;
-};
+export type SessionStatus =
+  | 'suggesting'
+  | 'open'
+  | 'tie-break-required'
+  | 'closed';
 
-export type SurveyOption = {
+export type SessionOption = {
   id: number;
-  surveyId: number;
   bookId: number;
   title: string;
   author: string;
   coverUrl: string | null;
-  status: string;
-  score: number;
+  description: string | null;
+  suggestedByUserId: number | null;
+  chosen: boolean;
+  score: number | null;
 };
 
-export type SurveyVote = {
-  id: number;
-  surveyId: number;
-  surveyOptionId: number;
-  userId: number;
-  rank: number;
-  createdAt: string;
-};
-
-export type BookSurvey = {
+export type YearlySession = {
   id: number;
   title: string;
-  maxVotes: number;
+  status: SessionStatus;
   closesAt: string;
-  createdByUserId: number;
-  status: 'open' | 'closed' | 'tie-break-required';
-  resolvedByUserId: number | null;
-  resolvedBookId: number | null;
-  createdAt: string;
-  updatedAt: string;
-  options: SurveyOption[];
-  votes: SurveyVote[];
+  maxVotes: number;
+  winnerCount: number;
+  voterCount: number;
+  myOptionIds: number[];
+  options: SessionOption[];
+  tieBreak: { seats: number; bookIds: number[] } | null;
 };
 
-export const wishlistQueryKey = ['wishlist'] as const;
-export const surveysQueryKey = ['book-surveys'] as const;
-export const surveyDetailQueryKey = (id: number) =>
-  ['book-surveys', id] as const;
+const path = '/api/book-surveys';
+const send = (url: string, method: string, body?: unknown) =>
+  apiFetch<YearlySession>(url, {
+    method,
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
 
-export const useWishlist = () =>
+export const useSessions = () =>
   useQuery({
-    queryKey: wishlistQueryKey,
-    queryFn: () => apiFetch<WishlistBook[]>('/api/wishlist'),
+    queryKey: ['sessions'],
+    queryFn: () => apiFetch<YearlySession[]>(path),
   });
 
-export const useCreateWishlistBook = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      apiFetch<WishlistBook>('/api/wishlist', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-    },
-  });
-};
-
-export const useBookSurveys = () =>
+export const useSession = (id: number) =>
   useQuery({
-    queryKey: surveysQueryKey,
-    queryFn: () => apiFetch<BookSurvey[]>('/api/book-surveys'),
+    queryKey: ['sessions', id],
+    queryFn: () => apiFetch<YearlySession>(`${path}/${id}`),
   });
 
-export const useBookSurvey = (id: number) =>
-  useQuery({
-    queryKey: surveyDetailQueryKey(id),
-    queryFn: () => apiFetch<BookSurvey>(`/api/book-surveys/${id}`),
-    enabled: Number.isFinite(id),
-  });
+export const useStartSession = () =>
+  useSave(
+    (body: { title: string; closesAt: string; bookIds: number[] }) =>
+      send(path, 'POST', body),
+    'Could not start the session.',
+  );
 
-export const useCreateSurvey = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      apiFetch<BookSurvey>('/api/book-surveys', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: surveysQueryKey });
-      await queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-    },
-  });
-};
+export const useSuggestBook = (id: number) =>
+  useSave(
+    (book: BookDetails) => send(`${path}/${id}/suggestions`, 'POST', book),
+    'Could not add your suggestion.',
+  );
 
-export const useVoteSurvey = (surveyId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (votes: Array<{ optionId: number; rank: number }>) =>
-      apiFetch(`/api/book-surveys/${surveyId}/vote`, {
-        method: 'POST',
-        body: JSON.stringify({ votes }),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: surveysQueryKey });
-      await queryClient.invalidateQueries({
-        queryKey: surveyDetailQueryKey(surveyId),
-      });
-    },
-  });
-};
+export const useRemoveSuggestion = (id: number) =>
+  useSave(
+    (optionId: number) =>
+      send(`${path}/${id}/suggestions/${optionId}`, 'DELETE'),
+    'Could not remove the suggestion.',
+  );
 
-export const useCloseSurvey = (surveyId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      apiFetch(`/api/book-surveys/${surveyId}/close`, { method: 'PATCH' }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: surveysQueryKey });
-      await queryClient.invalidateQueries({
-        queryKey: surveyDetailQueryKey(surveyId),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-      await queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
-    },
-  });
-};
+export const useOpenVoting = (id: number) =>
+  useSave(
+    (closesAt: string) =>
+      send(`${path}/${id}/open-voting`, 'PATCH', { closesAt }),
+    'Could not open voting.',
+  );
 
-export const useResolveSurveyTie = (surveyId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (bookId: number) =>
-      apiFetch(`/api/book-surveys/${surveyId}/resolve-tie`, {
-        method: 'PATCH',
-        body: JSON.stringify({ bookId }),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: surveysQueryKey });
-      await queryClient.invalidateQueries({
-        queryKey: surveyDetailQueryKey(surveyId),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['books'] });
-      await queryClient.invalidateQueries({ queryKey: wishlistQueryKey });
-    },
-  });
-};
+export const useVote = (id: number) =>
+  useSave(
+    (optionIds: number[]) => send(`${path}/${id}/vote`, 'POST', { optionIds }),
+    'Could not save your picks.',
+  );
+
+export const useCloseVoting = (id: number) =>
+  useSave(
+    () => send(`${path}/${id}/close`, 'PATCH'),
+    'Could not close voting.',
+  );
+
+export const useSettleTie = (id: number) =>
+  useSave(
+    (bookIds: number[]) =>
+      send(`${path}/${id}/resolve-tie`, 'PATCH', { bookIds }),
+    'Could not save the list.',
+  );

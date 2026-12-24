@@ -8,6 +8,7 @@ import {
   booksTable,
   commentsTable,
   dateSurveysTable,
+  meetingBooksTable,
   meetingsTable,
   ratingsTable,
   usersTable,
@@ -379,6 +380,11 @@ router.delete('/:id', requireAdmin, async (req, res) => {
   }
 
   const inUse =
+    (await db
+      .select({ id: meetingBooksTable.id })
+      .from(meetingBooksTable)
+      .where(eq(meetingBooksTable.bookId, id))
+      .get()) ??
     (await db
       .select({ id: meetingsTable.id })
       .from(meetingsTable)

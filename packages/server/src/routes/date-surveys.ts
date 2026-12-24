@@ -4,13 +4,16 @@ import { z } from 'zod';
 
 import { db } from '../db/client.js';
 import {
-  booksTable,
   dateSurveyOptionsTable,
   dateSurveyVotesTable,
   dateSurveysTable,
   meetingsTable,
 } from '../db/schema.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import {
+  findBookProblem,
+  linkBooksToNewMeeting,
+} from '../services/meeting-books.js';
 
 const router = Router();
 
@@ -23,13 +26,16 @@ const createDateSurveySchema = z.object({
   dates: z.array(z.string().trim().min(1).max(50)).min(2),
   time: z.string().trim().min(1).max(50),
   location: z.string().trim().min(1).max(500),
-  bookId: z.union([z.coerce.number().int().positive(), z.null()]).optional(),
 });
 const voteDateSurveySchema = z.object({
   optionIds: z.array(z.coerce.number().int().positive()).min(1),
 });
 const closeDateSurveySchema = z.object({
   optionId: z.coerce.number().int().positive(),
+  bookIds: z
+    .array(z.coerce.number().int().positive())
+    .transform((ids) => [...new Set(ids)])
+    .optional(),
 });
 
 const mapDateSurvey = async (surveyId: number) => {
@@ -116,7 +122,6 @@ router.post('/', requireAdmin, async (req, res) => {
 
   const { title, closesAt, time, location } = parsedBody.data;
   const dates = parsedBody.data.dates.map((date) => date.trim());
-  const bookId = parsedBody.data.bookId ?? null;
 
   if (new Set(dates).size !== dates.length) {
     res.status(422).json({
@@ -129,21 +134,6 @@ router.post('/', requireAdmin, async (req, res) => {
     return;
   }
 
-  if (bookId !== null) {
-    const book = await db
-      .select()
-      .from(booksTable)
-      .where(eq(booksTable.id, bookId))
-      .get();
-    if (!book) {
-      res.status(404).json({
-        data: null,
-        error: { code: 'NOT_FOUND', message: 'Book not found.' },
-      });
-      return;
-    }
-  }
-
   const [[survey]] = await db.batch([
     db
       .insert(dateSurveysTable)
@@ -154,7 +144,6 @@ router.post('/', requireAdmin, async (req, res) => {
         status: 'open',
         time,
         location,
-        bookId,
       })
       .returning({ id: dateSurveysTable.id }),
     db.insert(dateSurveyOptionsTable).values(
@@ -313,22 +302,16 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     return;
   }
 
-  if (survey.bookId !== null) {
-    const existingMeeting = await db
-      .select({ id: meetingsTable.id })
-      .from(meetingsTable)
-      .where(eq(meetingsTable.bookId, survey.bookId))
-      .get();
-    if (existingMeeting) {
-      res.status(422).json({
-        data: null,
-        error: {
-          code: 'BOOK_ALREADY_SCHEDULED',
-          message: 'This book is already associated with a meeting.',
-        },
-      });
-      return;
-    }
+  // Polls made before books were chosen at confirmation carry one themselves.
+  const bookIds =
+    parsedBody.data.bookIds ?? (survey.bookId === null ? [] : [survey.bookId]);
+  const problem = await findBookProblem(bookIds, null);
+  if (problem) {
+    res.status(problem.status).json({
+      data: null,
+      error: { code: problem.code, message: problem.message },
+    });
+    return;
   }
 
   await db.batch([
@@ -336,7 +319,6 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
       date: selectedOption.proposedDate,
       time: survey.time,
       location: survey.location,
-      bookId: survey.bookId,
       status: 'scheduled',
     }),
     db
@@ -347,14 +329,7 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
         confirmedOptionId: selectedOptionId,
       })
       .where(eq(dateSurveysTable.id, id)),
-    ...(survey.bookId === null
-      ? []
-      : [
-          db
-            .update(booksTable)
-            .set({ status: 'reading' })
-            .where(eq(booksTable.id, survey.bookId)),
-        ]),
+    ...linkBooksToNewMeeting(bookIds),
   ]);
 
   res.json({ data: await mapDateSurvey(id), error: null });

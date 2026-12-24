@@ -1,187 +1,168 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { BookChecklist } from '../components/book-row';
+import { CopyLink } from '../components/copy-link';
+import { Page, PageStatus } from '../components/page';
+import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
 import { useAuth } from '../hooks/use-auth';
+import { useBooks } from '../hooks/use-books';
 import {
-  useCloseDateSurvey,
-  useDateSurvey,
-  useVoteDateSurvey,
+  useAnswerDatePoll,
+  useConfirmDate,
+  useDatePoll,
+  type DatePoll,
 } from '../hooks/use-meetings';
+import { formatDate, formatDeadline, isPast } from '../lib/format';
+import { cn, sameItems } from '../lib/utils';
 
-const statusLabel = (status: string) =>
-  status.charAt(0).toUpperCase() + status.slice(1);
+const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
+  const navigate = useNavigate();
+  const confirmDate = useConfirmDate(poll.id);
+  const books = (useBooks().data ?? []).filter(
+    (book) => book.status === 'pipeline' || book.id === poll.bookId,
+  );
+  const [optionId, setOptionId] = useState<number | null>(null);
+  const [bookIds, setBookIds] = useState(poll.bookId ? [poll.bookId] : []);
+
+  return (
+    <form
+      className="surface-tint space-y-5 p-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (optionId === null) return;
+        confirmDate.mutate(
+          { optionId, bookIds },
+          {
+            onSuccess: (closed) => navigate(`/meetings/${closed.meetingId}`),
+          },
+        );
+      }}
+    >
+      <h2 className="font-bold">For organizers</h2>
+      <CopyLink />
+      <fieldset>
+        <legend className="field-shell">Confirm a date</legend>
+        {poll.options.map((option) => (
+          <label className="flex min-h-11 items-center gap-3" key={option.id}>
+            <input
+              checked={optionId === option.id}
+              className="h-5 w-5"
+              name="confirmed-date"
+              onChange={() => setOptionId(option.id)}
+              required
+              type="radio"
+            />
+            {formatDate(option.proposedDate)} · suits {option.votes}
+          </label>
+        ))}
+      </fieldset>
+      <BookChecklist books={books} onChange={setBookIds} selected={bookIds} />
+      <Button disabled={confirmDate.isPending} type="submit">
+        Confirm the meeting
+      </Button>
+    </form>
+  );
+};
 
 export const DateSurveyDetailPage = () => {
-  const { id } = useParams();
-  const surveyId = Number(id);
+  const pollId = Number(useParams().id);
+  const { data: poll, error } = useDatePoll(pollId);
+  const { data: user } = useAuth();
   const { showToast } = useToast();
-  const authQuery = useAuth();
-  const surveyQuery = useDateSurvey(surveyId);
-  const voteMutation = useVoteDateSurvey(surveyId);
-  const closeMutation = useCloseDateSurvey(surveyId);
-  const [selectedOptionIds, setSelectedOptionIds] = useState<number[]>([]);
+  const answerPoll = useAnswerDatePoll(pollId);
+  // Null until something is tapped, so earlier answers are kept.
+  const [changed, setChanged] = useState<number[] | null>(null);
+  if (!poll || !user) return <PageStatus error={error} />;
 
-  const survey = surveyQuery.data;
-  const isAdmin = authQuery.data?.role === 'admin';
-  const ownVotes = useMemo(
-    () =>
-      survey?.votes
-        .filter((vote) => vote.userId === authQuery.data?.id)
-        .map((vote) => vote.dateSurveyOptionId) ?? [],
-    [authQuery.data?.id, survey?.votes],
-  );
-
-  if (!survey) {
+  if (poll.status === 'closed') {
+    const confirmed = poll.options.find(
+      (option) => option.id === poll.confirmedOptionId,
+    );
     return (
-      <div className="surface-base px-6 py-8 text-sm text-[color:var(--color-text-secondary)]">
-        Loading date survey...
-      </div>
+      <Page
+        intro={
+          confirmed
+            ? `The meeting is on ${formatDate(confirmed.proposedDate)}.`
+            : 'This is no longer open.'
+        }
+        title="The date is set"
+      >
+        <Link
+          className="text-link"
+          to={poll.meetingId ? `/meetings/${poll.meetingId}` : '/'}
+        >
+          See the meeting
+        </Link>
+      </Page>
     );
   }
 
-  const activeSelection = selectedOptionIds.length
-    ? selectedOptionIds
-    : ownVotes;
+  const saved = poll.votes
+    .filter((vote) => vote.userId === user.id)
+    .map((vote) => vote.dateSurveyOptionId);
+  const selected = changed ?? saved;
+  const isSaved = sameItems(selected, saved);
+  const isOver = isPast(poll.closesAt);
 
   return (
-    <div className="page-stack">
-      <Link
-        className="text-sm font-semibold text-[color:var(--color-text-accent)] hover:text-[color:var(--color-accent-primary-hover)]"
-        to="/meetings"
-      >
-        ← Back to meetings
-      </Link>
-
-      <section className="surface-tint px-7 py-7 lg:px-8 lg:py-8">
-        <div className="page-header gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="rounded-full border border-[rgba(29,78,216,0.1)] bg-[rgba(255,255,255,0.74)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-text-accent)]">
-              {statusLabel(survey.status)}
-            </span>
-            <span className="text-[color:var(--color-text-muted)]">
-              {survey.time} · {survey.location}
-            </span>
-          </div>
-          <div className="space-y-3">
-            <h1 className="editorial-title text-balance max-w-5xl">
-              {survey.title}
-            </h1>
-            <p className="body-copy max-w-3xl text-[1rem]">
-              Closes {new Date(survey.closesAt).toLocaleString()}. Select every
-              date that works for you before the meeting is confirmed.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {survey.options.map((option) => {
-          const isSelected = activeSelection.includes(option.id);
-          const isConfirmed = survey.confirmedOptionId === option.id;
-
+    <Page
+      intro={
+        isOver
+          ? 'Answers are closed. The organizer will confirm the date soon.'
+          : `${poll.time} · ${poll.location}. Choose every date you could come, until ${formatDeadline(poll.closesAt)}.`
+      }
+      title="Which dates suit you?"
+    >
+      <ul className="space-y-2">
+        {poll.options.map((option) => {
+          const isSelected = selected.includes(option.id);
           return (
-            <article
-              key={option.id}
-              className={
-                isConfirmed ? 'surface-tint p-5' : 'surface-base p-5'
-              }
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[1.35rem] font-extrabold tracking-[-0.04em] text-[color:var(--color-text-primary)]">
-                    {option.proposedDate}
-                  </p>
-                  <p className="mt-2 text-sm text-[color:var(--color-text-secondary)]">
-                    {option.votes} votes
-                  </p>
-                </div>
-                {isConfirmed ? (
-                  <span className="rounded-full border border-[rgba(29,78,216,0.1)] bg-[rgba(255,255,255,0.72)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--color-text-accent)]">
-                    Confirmed
-                  </span>
-                ) : null}
-              </div>
-
-              {survey.status === 'open' ? (
-                <button
-                  className={
+            <li key={option.id}>
+              <button
+                aria-pressed={isSelected}
+                className={cn('choice justify-between', {
+                  'choice--on': isSelected,
+                })}
+                disabled={isOver}
+                onClick={() =>
+                  setChanged(
                     isSelected
-                      ? 'pressable mt-5 w-full rounded-[var(--radius-pill)] border border-[rgba(29,78,216,0.1)] bg-[color:var(--color-accent-primary-soft)] px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-accent)]'
-                      : 'pressable mt-5 w-full rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.88)] px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-primary)] hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-canvas-subtle)]'
-                  }
-                  onClick={() =>
-                    setSelectedOptionIds((current) =>
-                      current.includes(option.id)
-                        ? current.filter((id) => id !== option.id)
-                        : [...current, option.id],
-                    )
-                  }
-                  type="button"
-                >
-                  {isSelected ? 'Selected' : 'Select date'}
-                </button>
-              ) : null}
-
-              {isAdmin && survey.status === 'open' ? (
-                <button
-                  className="pressable mt-3 w-full rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
-                  onClick={() =>
-                    closeMutation.mutate(option.id, {
-                      onSuccess: () => {
-                        showToast({
-                          title: `Confirmed ${option.proposedDate} as the meeting date.`,
-                          variant: 'success',
-                        });
-                      },
-                      onError: (error) => {
-                        showToast({
-                          title: 'Could not confirm that date.',
-                          description:
-                            error instanceof Error
-                              ? error.message
-                              : 'Please try again.',
-                          variant: 'error',
-                        });
-                      },
-                    })
-                  }
-                  type="button"
-                >
-                  Confirm this date
-                </button>
-              ) : null}
-            </article>
+                      ? selected.filter((id) => id !== option.id)
+                      : [...selected, option.id],
+                  )
+                }
+                type="button"
+              >
+                {formatDate(option.proposedDate)}
+                <span className="text-sm font-normal">
+                  {isSelected ? 'Suits me' : ''}
+                </span>
+              </button>
+            </li>
           );
         })}
-      </section>
-
-      {survey.status === 'open' ? (
-        <button
-          className="pressable w-full sm:w-fit rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
+      </ul>
+      {isOver ? null : (
+        <Button
+          disabled={isSaved || !selected.length || answerPoll.isPending}
           onClick={() =>
-            voteMutation.mutate(activeSelection, {
-              onSuccess: () => {
-                showToast({
-                  title: 'Saved your availability.',
-                  variant: 'success',
-                });
-              },
-              onError: (error) => {
-                showToast({
-                  title: 'Could not save your availability.',
-                  description:
-                    error instanceof Error ? error.message : 'Please try again.',
-                  variant: 'error',
-                });
-              },
+            answerPoll.mutate(selected, {
+              onSuccess: () =>
+                showToast({ title: 'Saved your dates.', variant: 'success' }),
             })
           }
           type="button"
         >
-          Submit availability
-        </button>
-      ) : null}
-    </div>
+          {answerPoll.isPending
+            ? 'Saving…'
+            : isSaved && selected.length
+              ? 'Your dates are saved'
+              : 'Save my dates'}
+        </Button>
+      )}
+      {user.role === 'admin' ? <ConfirmDate poll={poll} /> : null}
+    </Page>
   );
 };

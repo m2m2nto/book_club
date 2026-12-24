@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../hooks/use-auth';
 
@@ -10,11 +10,7 @@ export const ProtectedRoute = ({ children }: PropsWithChildren) => {
   if (authQuery.isLoading) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <div className="state-card state-card--centered w-full max-w-md">
-          <p className="eyebrow text-[color:var(--color-text-accent)]">Checking access</p>
-          <p className="state-title mt-3">Loading your session</p>
-          <p className="state-copy">We&apos;re confirming your sign-in details and preparing your workspace.</p>
-        </div>
+        <p role="status">Loading…</p>
       </div>
     );
   }
@@ -28,3 +24,7 @@ export const ProtectedRoute = ({ children }: PropsWithChildren) => {
 
   return <>{children}</>;
 };
+
+// For pages only an organizer can use. The server checks this again.
+export const AdminRoute = () =>
+  useAuth().data?.role === 'admin' ? <Outlet /> : <Navigate replace to="/" />;

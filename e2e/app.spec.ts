@@ -1,4 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import {
+  devices,
+  expect,
+  test,
+  type Browser,
+  type Page,
+} from '@playwright/test';
+
+// Members mostly open the app on a phone.
+test.use({ ...devices['iPhone 13'], defaultBrowserType: undefined });
 
 test.describe.configure({ mode: 'serial' });
 
@@ -13,11 +22,7 @@ const credentials = {
   },
 };
 
-const loginAs = async (
-  page: Page,
-  email: string,
-  password: string,
-) => {
+const loginAs = async (page: Page, email: string, password: string) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
@@ -33,11 +38,8 @@ const logout = async (page: Page) => {
 test('login page renders for password access', async ({ page }) => {
   await page.goto('/login');
   await expect(
-    page.getByRole('heading', { name: /sign in with email/i }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/invite-only, now through email and password/i),
-  ).toBeVisible();
+    page.getByRole('button', { name: /^sign in$/i }),
+  ).toBeInViewport();
 });
 
 test('admin can invite a user, the user sets a password, and then signs in', async ({
@@ -47,10 +49,12 @@ test('admin can invite a user, the user sets a password, and then signs in', asy
   await page.goto('/admin/users');
   await page.getByLabel('Name').fill('Created User');
   await page.getByLabel('Email').fill('created@example.com');
-  await page.getByRole('button', { name: /add user/i }).click();
-  await expect(page.getByText('created@example.com', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /add member/i }).click();
+  await expect(
+    page.getByText('created@example.com', { exact: true }),
+  ).toBeVisible();
 
-  const row = page.locator('tr', { hasText: 'created@example.com' });
+  const row = page.locator('li', { hasText: 'created@example.com' });
   await row.getByRole('button', { name: /send invite/i }).click();
 
   const resetLink = await page
@@ -72,81 +76,116 @@ test('admin can invite a user, the user sets a password, and then signs in', asy
   await page.getByLabel('Password').fill('CreatedPass123!');
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL('**/');
-  await expect(page.getByText(/your book club at a glance/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
 });
+
+// A date this many days from now, as a date field expects it.
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 test('admin can add a book', async ({ page }) => {
   await loginAs(page, credentials.admin.email, credentials.admin.password);
   // Follow the link instead of loading the page, so saving right after signing
   // in is covered.
-  await page.getByRole('link', { name: 'Books Page' }).click();
-  await page.getByLabel('title').fill('The Dispossessed');
-  await page.getByLabel('author').fill('Ursula K. Le Guin');
-  await page.getByRole('button', { name: /save book/i }).click();
+  await page.getByRole('link', { name: 'Books' }).click();
+  await page.getByRole('button', { name: 'Add a book' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('The Dispossessed');
+  await page.getByLabel('Author', { exact: true }).fill('Ursula K. Le Guin');
+  await page.getByRole('button', { name: 'Add book' }).click();
   await expect(
-    page.getByRole('link', { name: /The Dispossessed/i }).first(),
+    page.getByRole('link', { name: /The Dispossessed/i }),
   ).toBeVisible();
 });
 
-test('member can rate a book', async ({ page }) => {
-  await loginAs(page, credentials.member.email, credentials.member.password);
-  await page.goto('/books');
-  await page.getByRole('link', { name: /Foundation/i }).click();
-  await page
-    .locator('button')
-    .filter({ has: page.locator('svg') })
-    .nth(3)
-    .click();
-  await expect(page.getByRole('heading', { name: 'Ratings' })).toBeVisible();
+// The organizer and a member, each on their own phone.
+const openBoth = async (browser: Browser) => {
+  const [admin, member] = await Promise.all(
+    [credentials.admin, credentials.member].map(async (user) => {
+      const page = await (await browser.newContext()).newPage();
+      await loginAs(page, user.email, user.password);
+      return page;
+    }),
+  );
+  return { admin: admin!, member: member! };
+};
+
+test('the club chooses its reading list', async ({ browser }) => {
+  const { admin, member } = await openBoth(browser);
+  await admin.goto('/');
+  await admin.getByRole('link', { name: 'Manage' }).click();
+  await admin.getByLabel('Last day to suggest books').fill(inDays(5));
+  await admin.getByLabel(/include earlier suggestions/i).check();
+  await admin.getByRole('button', { name: 'Start the session' }).click();
+  await admin.waitForURL('**/surveys/*');
+  const sessionUrl = admin.url();
+
+  await member.goto('/');
+  await member.getByRole('link', { name: /suggest books/i }).click();
+  await member.getByLabel('Title', { exact: true }).fill('Piranesi');
+  await member.getByLabel('Author', { exact: true }).fill('Susanna Clarke');
+  await member.getByRole('button', { name: 'Suggest this book' }).click();
+  await expect(member.getByRole('link', { name: /Piranesi/ })).toBeVisible();
+
+  await admin.goto(sessionUrl);
+  await admin.getByLabel('Last day to vote').fill(inDays(9));
+  await admin.getByRole('button', { name: 'Open voting' }).click();
+  await expect(admin.getByText('0 members have voted.')).toBeVisible();
+
+  await member.goto('/');
+  await member.getByRole('link', { name: /vote for the/i }).click();
+  await member.getByRole('button', { name: /Piranesi/ }).click();
+  await expect(member.getByText('1 of 3 picked')).toBeVisible();
+  await member.getByRole('button', { name: 'Save my picks' }).click();
+  await expect(member.getByText('Your picks are saved')).toBeVisible();
+
+  await admin.goto(sessionUrl);
+  admin.once('dialog', (dialog) => dialog.accept());
+  await admin.getByRole('button', { name: 'Close voting' }).click();
+  await expect(
+    admin.getByRole('heading', { name: 'On the reading list' }),
+  ).toBeVisible();
+  await expect(admin.getByText('1 vote', { exact: true })).toBeVisible();
 });
 
-test('member can vote in a survey', async ({ page }) => {
-  await loginAs(page, credentials.admin.email, credentials.admin.password);
-  await page.goto('/surveys');
-  await page.getByLabel('Closes at').fill('2099-12-01T10:00');
-  await page.getByText('Foundation').click();
-  await page.getByText('Kindred').click();
-  await page.getByRole('button', { name: /create survey/i }).click();
+test('the club finds a date for two books and a member answers', async ({
+  browser,
+}) => {
+  const { admin, member } = await openBoth(browser);
+  await admin.goto('/manage/meetings/new');
+  await admin.getByLabel('Possible date 1').fill(inDays(20));
+  await admin.getByLabel('Possible date 2').fill(inDays(27));
+  await admin.getByLabel('Time').fill('19:00');
+  await admin.getByLabel('Place').fill('Library');
+  await admin.getByLabel('Last day to answer').fill(inDays(5));
+  await admin.getByRole('button', { name: 'Ask members' }).click();
+  await admin.waitForURL('**/date-surveys/*');
+  const pollUrl = admin.url();
+
+  await member.goto('/');
+  await member.getByRole('link', { name: /which dates suit you/i }).click();
+  await member.locator('button.choice').first().click();
+  await member.getByRole('button', { name: 'Save my dates' }).click();
   await expect(
-    page.getByRole('link', { name: /Next Book Vote/i }).first(),
+    member.getByRole('button', { name: 'Your dates are saved' }),
   ).toBeVisible();
 
-  await logout(page);
-  await loginAs(page, credentials.member.email, credentials.member.password);
-  await page.goto('/surveys');
-  await page
-    .getByRole('link', { name: /Next Book Vote/i })
-    .first()
-    .click();
-  await page
-    .getByRole('button', { name: /^Select$/ })
-    .first()
-    .click();
-  await page.getByRole('button', { name: /submit vote/i }).click();
-  await expect(page.getByText(/selected as #1/i)).toBeVisible();
-});
+  await admin.goto(pollUrl);
+  await admin.getByLabel(/suits 1/).check();
+  await admin.getByLabel(/Piranesi/).check();
+  await admin.getByLabel(/Kindred/).check();
+  await admin.getByRole('button', { name: 'Confirm the meeting' }).click();
+  await admin.waitForURL('**/meetings/*');
 
-test('member can RSVP to a meeting', async ({ page }) => {
-  await loginAs(page, credentials.admin.email, credentials.admin.password);
-  await page.goto('/meetings');
-  const meetingForm = page.locator('form').filter({ hasText: /create meeting/i });
-  await meetingForm.getByLabel('date').fill('2099-12-20');
-  await meetingForm.getByLabel('time').fill('19:00');
-  await meetingForm.getByLabel('location').fill('Library');
-  await meetingForm.getByRole('button', { name: /create meeting/i }).click();
-  await expect(
-    page.getByRole('link', { name: /General meeting/i }).first(),
-  ).toBeVisible();
-
-  await logout(page);
-  await loginAs(page, credentials.member.email, credentials.member.password);
-  await page.goto('/meetings');
-  await page
-    .getByRole('link', { name: /General meeting/i })
-    .first()
+  await member.goto('/');
+  await expect(member.getByText('Next meeting')).toBeVisible();
+  await expect(member.getByRole('link', { name: /Piranesi/ })).toBeVisible();
+  await expect(member.getByRole('link', { name: /Kindred/ })).toBeVisible();
+  await member.getByRole('button', { name: 'Coming', exact: true }).click();
+  await member
+    .getByRole('link', { name: /who’s coming|who's coming/i })
     .click();
-  await page.getByRole('button', { name: /^yes$/i }).click();
-  await expect(page.getByText(/attendees/i)).toBeVisible();
+  await expect(member.getByText('Coming (1)')).toBeVisible();
+  await expect(member.getByText('Member User')).toBeVisible();
 });
 
 test('admin can trigger a reset link and a member can sign in with the new password', async ({
@@ -155,7 +194,7 @@ test('admin can trigger a reset link and a member can sign in with the new passw
   await loginAs(page, credentials.admin.email, credentials.admin.password);
   await page.goto('/admin/users');
 
-  const row = page.locator('tr', { hasText: 'member@example.com' });
+  const row = page.locator('li', { hasText: 'member@example.com' });
   await row.getByRole('button', { name: /reset password/i }).click();
 
   const resetLink = await page
@@ -177,5 +216,5 @@ test('admin can trigger a reset link and a member can sign in with the new passw
   await page.getByLabel('Password').fill('MemberPass456!');
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL('**/');
-  await expect(page.getByText(/your book club at a glance/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
 });

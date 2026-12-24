@@ -105,22 +105,42 @@ describe('writes that must fully succeed or change nothing', () => {
     );
   });
 
-  it('counts only one of two simultaneous book votes', async () => {
-    const survey = (
+  const openVoting = async () => {
+    const session = (
       await request(app)
         .post('/book-surveys')
-        .send({ title: 'Next', closesAt, maxVotes: 2, bookIds: [bookId] })
+        .send({ title: 'Next', closesAt, bookIds: [bookId] })
     ).body.data;
-    const vote = (rank: number) =>
+    await request(app)
+      .patch(`/book-surveys/${session.id}/open-voting`)
+      .send({ closesAt });
+    return session;
+  };
+
+  it('keeps one set of picks after two simultaneous votes', async () => {
+    const session = await openVoting();
+    const vote = () =>
       request(app)
-        .post(`/book-surveys/${survey.id}/vote`)
-        .send({ votes: [{ optionId: survey.options[0].id, rank }] });
+        .post(`/book-surveys/${session.id}/vote`)
+        .send({ optionIds: [session.options[0].id] });
 
-    const responses = await Promise.all([vote(1), vote(2)]);
+    const responses = await Promise.all([vote(), vote()]);
 
-    expect(responses.map((response) => response.status).sort()).toEqual([
-      201, 422,
-    ]);
+    expect(responses.map((response) => response.status)).toEqual([201, 201]);
+    expect(await db.$count(bookSurveyVotesTable)).toBe(1);
+  });
+
+  it('keeps the earlier picks when saving new ones fails', async () => {
+    const session = await openVoting();
+    const vote = () =>
+      request(app)
+        .post(`/book-surveys/${session.id}/vote`)
+        .send({ optionIds: [session.options[0].id] });
+    expect((await vote()).status).toBe(201);
+
+    await failOn('insert', 'book_survey_votes');
+
+    expect((await vote()).status).toBe(500);
     expect(await db.$count(bookSurveyVotesTable)).toBe(1);
   });
 
@@ -182,11 +202,7 @@ describe('writes that must fully succeed or change nothing', () => {
   });
 
   it('leaves a book survey open when moving the winner fails', async () => {
-    const survey = (
-      await request(app)
-        .post('/book-surveys')
-        .send({ title: 'Next', closesAt, maxVotes: 1, bookIds: [bookId] })
-    ).body.data;
+    const survey = await openVoting();
 
     await failOn('update', 'books');
     const response = await request(app).patch(
@@ -220,7 +236,7 @@ describe('writes that must fully succeed or change nothing', () => {
     await failOn('update', 'books');
     const created = await request(app)
       .post('/meetings')
-      .send({ ...details, bookId });
+      .send({ ...details, bookIds: [bookId] });
     expect(created.status).toBe(500);
     expect(await db.$count(meetingsTable)).toBe(0);
     await db.run(sql`drop trigger test_failure`);
@@ -230,7 +246,7 @@ describe('writes that must fully succeed or change nothing', () => {
     await failOn('update', 'meetings');
     const patched = await request(app)
       .patch(`/meetings/${meeting.id}`)
-      .send({ bookId });
+      .send({ bookIds: [bookId] });
     expect(patched.status).toBe(500);
     expect((await getBook())!.status).toBe('wishlist');
   });

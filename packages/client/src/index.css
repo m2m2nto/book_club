@@ -136,6 +136,13 @@ body::before {
     font-family: var(--font-ui);
   }
 
+  a:focus-visible,
+  button:focus-visible {
+    border-radius: var(--radius-md);
+    outline: 2px solid var(--color-accent-primary);
+    outline-offset: 2px;
+  }
+
   input,
   textarea,
   select {
@@ -179,6 +186,64 @@ body::before {
     width: min(100%, 1380px);
     padding-inline: var(--space-page-x);
     padding-block: var(--space-page-y);
+  }
+
+  .app-shell {
+    margin-inline: auto;
+    width: min(100%, 46rem);
+    padding: 1rem 1.25rem 4rem;
+  }
+
+  .page-title {
+    font-family: var(--font-editorial);
+    font-size: clamp(1.9rem, 6vw, 2.6rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* A large option that can be on or off: an answer, a date, or a book. */
+  .choice {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-base);
+    padding: 0.6rem 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .choice:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .choice--on {
+    border-color: var(--color-accent-primary);
+    background: var(--color-accent-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--color-accent-primary);
+  }
+
+  .text-link {
+    font-weight: 600;
+    color: var(--color-text-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .tag {
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: var(--color-canvas-subtle);
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
   }
 
   .page-container {
@@ -280,7 +345,7 @@ body::before {
     border-radius: var(--radius-lg);
     background: rgba(255, 255, 255, 0.92);
     padding: 0.75rem 0.875rem;
-    font-size: 0.875rem;
+    font-size: 1rem;
     color: var(--color-text-primary);
   }
 
@@ -356,13 +421,6 @@ body::before {
   .toast-enter {
     animation: toast-enter var(--motion-duration-slow)
       var(--motion-ease-emphasized) both;
-  }
-
-  .menu-panel {
-    transition:
-      max-height var(--motion-duration-slow) var(--motion-ease-standard),
-      opacity var(--motion-duration-base) var(--motion-ease-standard),
-      transform var(--motion-duration-base) var(--motion-ease-standard);
   }
 
   .hover-lift {

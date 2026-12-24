@@ -57,6 +57,13 @@
       "when": 1797984000000,
       "tag": "0007_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798070400000,
+      "tag": "0008_yearly_session_and_meeting_books",
+      "breakpoints": true
     }
   ]
 }

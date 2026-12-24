@@ -27,7 +27,7 @@ export const renderSevenDayReminder = ({
   text: [
     `Your next book club meeting is in about 7 days.`,
     '',
-    `Book: ${meetingTitle}`,
+    `Books: ${meetingTitle}`,
     `Date: ${date}`,
     `Time: ${time}`,
     `Location: ${location}`,
@@ -47,7 +47,7 @@ export const renderRsvpRequest = ({
   text: [
     `Please confirm your attendance for the upcoming meeting.`,
     '',
-    `Book: ${meetingTitle}`,
+    `Books: ${meetingTitle}`,
     `Date: ${date}`,
     `Time: ${time}`,
     `Location: ${location}`,
@@ -67,7 +67,7 @@ export const renderOneDayFollowUp = ({
   text: [
     `Your meeting is tomorrow and we still need your RSVP.`,
     '',
-    `Book: ${meetingTitle}`,
+    `Books: ${meetingTitle}`,
     `Date: ${date}`,
     `Time: ${time}`,
     `Location: ${location}`,

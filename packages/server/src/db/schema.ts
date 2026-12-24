@@ -137,12 +137,14 @@ export const bookSurveysTable = sqliteTable('book_surveys', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   title: text('title').notNull(),
   maxVotes: integer('max_votes').notNull().default(1),
+  winnerCount: integer('winner_count').notNull().default(1),
+  // The deadline of the current stage: suggestions first, then votes.
   closesAt: text('closes_at').notNull(),
   createdByUserId: integer('created_by_user_id')
     .notNull()
     .references(() => usersTable.id),
   status: text('status', {
-    enum: ['open', 'closed', 'tie-break-required'],
+    enum: ['suggesting', 'open', 'closed', 'tie-break-required'],
   })
     .notNull()
     .default('open'),
@@ -166,6 +168,7 @@ export const bookSurveyOptionsTable = sqliteTable('book_survey_options', {
   bookId: integer('book_id')
     .notNull()
     .references(() => booksTable.id),
+  chosen: integer('chosen', { mode: 'boolean' }).notNull().default(false),
 });
 
 export const bookSurveyVotesTable = sqliteTable(
@@ -202,6 +205,7 @@ export const meetingsTable = sqliteTable(
     date: text('date').notNull(),
     time: text('time').notNull(),
     location: text('location').notNull(),
+    // Replaced by meeting_books; kept because older rows still have a value.
     bookId: integer('book_id').references(() => booksTable.id),
     status: text('status', { enum: ['scheduled', 'completed', 'cancelled'] })
       .notNull()
@@ -216,6 +220,23 @@ export const meetingsTable = sqliteTable(
   },
   (table) => ({
     meetingBookUnique: uniqueIndex('meetings_book_unique').on(table.bookId),
+  }),
+);
+
+export const meetingBooksTable = sqliteTable(
+  'meeting_books',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    meetingId: integer('meeting_id')
+      .notNull()
+      .references(() => meetingsTable.id),
+    bookId: integer('book_id')
+      .notNull()
+      .references(() => booksTable.id),
+  },
+  (table) => ({
+    bookUnique: uniqueIndex('meeting_books_book_unique').on(table.bookId),
+    meetingIndex: index('meeting_books_meeting_idx').on(table.meetingId),
   }),
 );
 

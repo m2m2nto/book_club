@@ -8,10 +8,9 @@ Book Club Manager is being built to help a club manage its full workflow in one 
 
 - invite-only member access via email and password
 - book history and current reading pipeline
-- wishlist suggestions and book voting
+- a yearly session to suggest books and vote for the reading list
 - meeting scheduling and date surveys
 - RSVP tracking and reminder emails
-- club and personal reading stats
 - SQLite database export for backups
 
 ## Project Status

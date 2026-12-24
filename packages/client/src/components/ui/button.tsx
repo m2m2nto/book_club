@@ -17,7 +17,7 @@ export const Button = ({
   return (
     <button
       className={cn(
-        'pressable inline-flex items-center justify-center rounded-[var(--radius-pill)] border px-5 py-3 text-sm font-semibold uppercase tracking-[0.08em] transition-all duration-[var(--motion-duration-base)] ease-[var(--motion-ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(29,78,216,0.18)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-canvas-default)] disabled:cursor-not-allowed disabled:opacity-60',
+        'pressable inline-flex items-center justify-center rounded-[var(--radius-pill)] border min-h-11 px-5 py-2.5 text-sm font-semibold transition-all duration-[var(--motion-duration-base)] ease-[var(--motion-ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(29,78,216,0.18)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-canvas-default)] disabled:cursor-not-allowed disabled:opacity-60',
         variant === 'primary'
           ? 'border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] text-[color:var(--color-text-inverse)] shadow-[var(--shadow-soft)] hover:bg-[color:var(--color-accent-primary-hover)]'
           : variant === 'secondary'

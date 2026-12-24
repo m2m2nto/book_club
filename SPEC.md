@@ -7,22 +7,22 @@ Build a very small, self-hosted web application for managing one informal book c
 The product goal is not to create a polished SaaS platform. The goal is to give a small club one simple place to answer the recurring questions:
 
 - What are we reading now?
-- What books have been suggested?
-- Which book should we read next?
+- What are we reading later?
+- Which books should we read next year?
 - When and where is the next meeting?
 - Who is coming?
 - What have we already read?
 
-Success for v1 means the club can run its core operating loop in the app:
+### Usage story
 
-1. Admin adds members and sends each an invite link.
-2. Members set a password and sign in.
-3. Members suggest books on the wishlist.
-4. Admin opens a ranked survey and members vote.
-5. The winning book moves to the pipeline.
-6. Admin schedules a meeting, directly or through a date survey.
-7. Members RSVP.
-8. After the meeting, admin marks the book as read and the club keeps history.
+Marta is a member, not the organizer. She opens the app a few times a month, usually on her phone from a link in the group chat or an email, and should never have to learn how it works.
+
+1. **December.** The admin opens the yearly session. Members suggest books, then each picks 3. The 12 most voted books become next year's reading list.
+2. **Before each meeting.** Members mark the dates that suit them. The admin confirms one and chooses the book or books to discuss.
+3. **Any time.** Home shows the next meeting, its books, and what comes later. Members answer Coming, Maybe, or Not coming.
+4. **Afterwards.** The admin marks the meeting as done and its books move to the books read.
+
+Members have two pages, Home and Books. Admins also have Manage. Votes and date polls appear on Home when they need an answer.
 
 Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 
@@ -148,37 +148,39 @@ This section describes what the app does today.
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
-| B1 | Book list | Members can view all books and filter by status. |
-| B2 | Book details | Shows title, author, cover, description, status, date read, average rating, ratings, and comments. |
-| B3 | Book statuses | `wishlist`, `pipeline`, `reading`, and `read`. |
-| B4 | Wishlist suggestions | Any member can suggest a book with title, author, and optional description and cover URL. It starts as `wishlist`. |
+| B1 | Book list | Members can view the reading list and the books read. |
+| B2 | Book details | Shows title, author, cover, description, status, and date read. |
+| B3 | Book statuses | `wishlist` (suggested), `pipeline` (on the reading list), `reading` (planned for a meeting), and `read`. |
+| B4 | Reading list and history | The Books page shows the reading list, then the books read, by year. |
 | B5 | Open Library search | Title, author, cover, and description can be filled from an Open Library search. If the lookup fails, details are entered by hand. |
-| B6 | Admin book management | Admin can add, edit, delete, and change status and `dateRead` for books. |
-| B7 | Ratings | Each member can rate a book from 1 to 5 once and later update the rating. |
-| B8 | Comments and private notes | Members can post public comments, or private notes only they can see. Oldest first. |
-| B9 | Comment moderation | Members can edit and delete their own comments. Admins can delete any comment. |
+| B6 | Admin book management | Admin can add, edit, and delete books, and change status and `dateRead`. |
+| B7 | Ratings (hidden) | No screen. The API and saved ratings are kept. |
+| B8 | Comments and private notes (hidden) | No screen. The API and saved comments are kept. |
 
-### Ranked Book Surveys
+### Yearly Session
+
+Called a book survey in the code and API.
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
-| V1 | Create a survey | Admin picks wishlist books, a closing time, and 1 to 3 votes per member. |
-| V2 | Ranked voting | Members rank their choices. Ranks 1, 2, and 3 score 3, 2, and 1 points. |
-| V3 | Locked votes | A submitted vote cannot be changed. Voting stops at the closing time. |
-| V4 | Close a survey | Admin closes the survey and the top book moves to `pipeline`. |
-| V5 | Tie handling | A tie sets the survey to `tie-break-required` and the admin picks one of the tied books. |
+| V1 | Start a session | Admin sets a name and the last day for suggestions, and can include earlier suggestions that were not chosen. Only one session runs at a time. |
+| V2 | Suggestions | Any member can suggest books until the deadline, and remove their own. The admin can add or remove any until voting opens. A book is listed once; books already read or planned are refused. |
+| V3 | Voting | Admin opens voting, which closes suggestions. Each member picks up to 3 books. Picks count equally and can be changed until voting ends. |
+| V4 | Hidden scores | Nobody sees scores until voting is closed. Admins see how many members voted. |
+| V5 | Result | Admin closes voting. The 12 most voted books move to `pipeline`; with 12 suggestions or fewer, all do. |
+| V6 | Tie handling | A tie for the last places sets the session to `tie-break-required` and the admin chooses among the tied books. |
 
 ### Meetings, Date Surveys & RSVPs
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
-| M1 | Schedule a meeting | Admin sets date, time, location, and optionally a book. That book moves to `reading`. |
-| M2 | One meeting per book | A book can be linked to at most one meeting. |
+| M1 | Schedule a meeting | Admin sets date, time, location, and any number of books. Those books move to `reading`. |
+| M2 | One meeting per book | A book can be planned for one meeting. Removing it or cancelling the meeting returns it to `pipeline`. |
 | M3 | Date surveys | Admin proposes two or more dates. Members select every date that suits them and can change their choice until it closes. |
-| M4 | Confirm a date | Admin closes the date survey with one option, which creates the meeting. |
-| M5 | Meeting list and detail | Members see date, time, location, book, RSVPs with counts, and recap. |
+| M4 | Confirm a date | Admin closes the date survey with one option and chooses the books, which creates the meeting. |
+| M5 | Meeting detail | Members see date, time, location, books, and who is coming. |
 | M6 | RSVP | Members can answer `yes`, `no`, or `maybe` and change it through the day of the meeting. RSVPs close the next day, or when the meeting is cancelled. |
-| M7 | Recap and status | Admin can edit or cancel a meeting, mark it `completed`, and add a recap. |
+| M7 | Edit and finish | Admin can edit or cancel a meeting. Marking it done sets it to `completed` and its books to `read`, with the meeting date. The recap has no screen. |
 
 ### Reminder Emails
 
@@ -190,15 +192,15 @@ This section describes what the app does today.
 | R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
 | R5 | Opt-out | Members flagged `emailReminderOptOut` are skipped. There is no screen to change the flag. |
 
-### Dashboard & Stats
+### Home & Manage
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
-| D1 | Dashboard | Shows the next meeting, the member's RSVP state, pending RSVPs, and open surveys. |
+| D1 | Home | Shows what needs the member's answer, the next meeting (through the day it happens) with its books and RSVP, later meetings, and books for later. |
 | D2 | Action feedback | Member and admin actions show visible success or error feedback. |
-| D3 | Admin panel | Admins see user, meeting, and survey counts and first-run guidance. |
-| D4 | Club stats | Books read per year and average rating per book. |
-| D5 | Personal stats | Books rated, average rating, rating distribution, and comment count. |
+| D3 | Manage | Admins plan meetings, run the yearly session, and reach members and backup. |
+| D4 | Share links | Admins can copy the link of a session, date survey, or meeting for the group chat. |
+| D5 | Stats (hidden) | No screen. The API is kept. |
 
 ### Admin Utilities
 
@@ -214,7 +216,6 @@ Considered for v1 but not built:
 - Changing your own password while signed in (use a reset link)
 - Editing a user's email address
 - Copyable reminder text for sharing outside the app
-- Simple one-click votes on suggested books (ranked surveys are used instead)
 - A screen for the reminder opt-out
 
 ## Data Model
@@ -244,20 +245,24 @@ Comment
   id, bookId, userId, text, isPrivate, createdAt, updatedAt
 
 BookSurvey
-  id, title, maxVotes, closesAt, createdByUserId,
-  status (open|closed|tie-break-required), resolvedByUserId nullable,
+  id, title, maxVotes, winnerCount, closesAt (of the current stage),
+  createdByUserId, status (suggesting|open|closed|tie-break-required),
+  resolvedByUserId nullable,
   resolvedBookId nullable, createdAt, updatedAt
 
 BookSurveyOption
-  id, surveyId, bookId
+  id, surveyId, bookId, chosen
 
 BookSurveyVote
   id, surveyId, surveyOptionId, userId, rank, createdAt
   UNIQUE(surveyId, userId, rank)
 
 Meeting
-  id, date, time, location, bookId nullable UNIQUE,
+  id, date, time, location, bookId (older rows only),
   status (scheduled|completed|cancelled), recap nullable, createdAt, updatedAt
+
+MeetingBook
+  id, meetingId, bookId UNIQUE
 
 DateSurvey
   id, meetingId nullable, title, closesAt, createdByUserId,
@@ -317,17 +322,16 @@ Books
   PATCH  /api/books/:id/comments/:commentId
   DELETE /api/books/:id/comments/:commentId
 
-Wishlist
-  GET    /api/wishlist
-  POST   /api/wishlist
-
-Book Surveys
+Yearly Session
   GET    /api/book-surveys
   GET    /api/book-surveys/:id
-  POST   /api/book-surveys                  # admin
-  POST   /api/book-surveys/:id/vote
-  PATCH  /api/book-surveys/:id/close        # admin
-  PATCH  /api/book-surveys/:id/resolve-tie  # admin
+  POST   /api/book-surveys                              # admin
+  POST   /api/book-surveys/:id/suggestions
+  DELETE /api/book-surveys/:id/suggestions/:optionId    # own, or admin
+  PATCH  /api/book-surveys/:id/open-voting              # admin
+  POST   /api/book-surveys/:id/vote                     # replaces earlier picks
+  PATCH  /api/book-surveys/:id/close                    # admin
+  PATCH  /api/book-surveys/:id/resolve-tie              # admin
 
 Meetings
   GET    /api/meetings
@@ -407,14 +411,14 @@ Conventions:
 | Backend unit | Vitest | Services, utilities, vote logic, password utilities |
 | Backend integration | Vitest + supertest | API routes with SQLite test database |
 | Frontend unit | Vitest + React Testing Library | Components, hooks, forms, permission-based rendering |
-| E2E | Playwright | Critical flows: login, invite and reset links, add book, rate, survey vote, RSVP |
+| E2E | Playwright | Critical flows on a phone: login, invite and reset links, add book, yearly session, date survey, RSVP |
 
 Required coverage areas:
 
 - auth and role enforcement
 - deactivated/soft-deleted user access blocking
 - user creation, invite links, and password reset
-- ranked survey voting, closing, and tie-breaking
+- yearly session suggestions, voting, closing, and tie-breaking
 - date surveys
 - ratings, public comments, and private notes
 - RSVP creation and updates
@@ -465,12 +469,12 @@ The v1 app is complete when all of the following are true:
 3. A member can recover access through a reset link.
 4. Non-registered, deactivated, and soft-deleted users are blocked from the app.
 5. Admin can add, edit, delete, and change status for books.
-6. Members can suggest, rate, and comment on books.
-7. Admin can run a ranked survey, and the winner moves to the pipeline, including after a tie.
+6. Members can suggest books while a yearly session collects suggestions.
+7. Admin can run the yearly session, and the 12 most voted books become the reading list, including after a tie.
 8. Admin can schedule, edit, and cancel meetings, directly or from a date survey.
 9. Members can RSVP `yes`, `no`, or `maybe` and update it until RSVPs close.
 10. Reminder emails go out 7 days and 1 day before a meeting, once per member.
-11. The dashboard and stats pages show current club activity.
+11. Home shows the next meeting, its books, and what needs an answer.
 12. Admin can export the SQLite database after a confirmation step.
 13. Core actions provide clear success or error feedback in the UI.
 14. `npm run dev`, `npm run build`, `npm run lint`, `npm test`, and `npm run e2e` all succeed.
