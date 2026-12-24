@@ -29,7 +29,7 @@ const getPrompts = ({ session, datePolls }: DashboardData) => {
       (session.voted ? answered : waiting).push({
         to,
         title: session.voted
-          ? 'Change your book picks'
+          ? 'Change your book points'
           : `Vote for the ${session.title}`,
         detail: until,
       });

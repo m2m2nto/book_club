@@ -122,7 +122,7 @@ describe('writes that must fully succeed or change nothing', () => {
     const vote = () =>
       request(app)
         .post(`/book-surveys/${session.id}/vote`)
-        .send({ optionIds: [session.options[0].id] });
+        .send({ votes: [{ optionId: session.options[0].id, points: 5 }] });
 
     const responses = await Promise.all([vote(), vote()]);
 
@@ -135,7 +135,7 @@ describe('writes that must fully succeed or change nothing', () => {
     const vote = () =>
       request(app)
         .post(`/book-surveys/${session.id}/vote`)
-        .send({ optionIds: [session.options[0].id] });
+        .send({ votes: [{ optionId: session.options[0].id, points: 5 }] });
     expect((await vote()).status).toBe(201);
 
     await failOn('insert', 'book_survey_votes');

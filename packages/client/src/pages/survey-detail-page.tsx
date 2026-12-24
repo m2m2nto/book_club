@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 
 import { BookCover } from '../components/book-cover';
@@ -19,16 +18,17 @@ import {
   useSuggestBook,
   useVote,
   type SessionOption,
+  type Vote,
   type YearlySession,
 } from '../hooks/use-surveys';
 import { endOfDay, formatDeadline, isPast, today } from '../lib/format';
-import { cn, sameItems } from '../lib/utils';
+import { cn } from '../lib/utils';
 
 type StageProps = { session: YearlySession; user: CurrentUser };
 
 const listClass = 'divide-y divide-[color:var(--color-border-soft)]';
-const votes = (count: number | null) =>
-  count === 1 ? '1 vote' : `${count ?? 0} votes`;
+const pointsLabel = (count: number | null) =>
+  count === 1 ? '1 point' : `${count ?? 0} points`;
 
 const Suggesting = ({ session, user }: StageProps) => {
   const { showToast } = useToast();
@@ -42,7 +42,7 @@ const Suggesting = ({ session, user }: StageProps) => {
       intro={
         isOver
           ? 'Suggestions are closed. Voting will open soon.'
-          : `Suggest books until ${formatDeadline(session.closesAt)}. Then everyone picks ${session.maxVotes}.`
+          : `Suggest books until ${formatDeadline(session.closesAt)}. Then everyone gives points to ${session.maxVotes} of them.`
       }
       title={session.title}
       tone="sun"
@@ -127,7 +127,7 @@ const OpenVoting = ({ session }: { session: YearlySession }) => {
         Opening the vote closes suggestions.
         {session.options.length <= session.winnerCount
           ? ` With ${session.winnerCount} suggestions or fewer, every book makes the list.`
-          : ` The ${session.winnerCount} most voted books make the list.`}
+          : ` The ${session.winnerCount} books with the most points make the list.`}
       </p>
       <Button
         disabled={!session.options.length || openVoting.isPending}
@@ -143,11 +143,27 @@ const Voting = ({ session, user }: StageProps) => {
   const { showToast } = useToast();
   const vote = useVote(session.id);
   const closeVoting = useCloseVoting(session.id);
-  // Null until something is tapped, so saved picks stay in view.
-  const [changed, setChanged] = useState<number[] | null>(null);
-  const picks = changed ?? session.myOptionIds;
-  const isSaved = sameItems(picks, session.myOptionIds);
-  const isFull = picks.length >= session.maxVotes;
+  // Null until something is changed, so saved points stay in view.
+  const [changed, setChanged] = useState<Vote[] | null>(null);
+  const given = changed ?? session.myVotes;
+  const pointsFor = (optionId: number) =>
+    given.find((item) => item.optionId === optionId)?.points ?? 0;
+  const isSaved =
+    given.length === session.myVotes.length &&
+    session.myVotes.every((item) => pointsFor(item.optionId) === item.points);
+  // Highest first: 5, 4, 3, 2, 1.
+  const pointValues = Array.from(
+    { length: session.maxVotes },
+    (_, index) => session.maxVotes - index,
+  );
+  // Each number is used once, so giving it to a book takes it from another.
+  const givePoints = (optionId: number, points: number) =>
+    setChanged([
+      ...given.filter(
+        (item) => item.optionId !== optionId && item.points !== points,
+      ),
+      ...(points ? [{ optionId, points }] : []),
+    ]);
   const isOver = isPast(session.closesAt);
 
   return (
@@ -155,7 +171,7 @@ const Voting = ({ session, user }: StageProps) => {
       intro={
         isOver
           ? 'Voting has ended. The results will be here soon.'
-          : `Pick up to ${session.maxVotes} books until ${formatDeadline(session.closesAt)}. You can change your picks until then.`
+          : `Choose up to ${session.maxVotes} books until ${formatDeadline(session.closesAt)}. Give ${session.maxVotes} points to your favourite, then ${session.maxVotes - 1}, down to 1. Use each number once. You can change your points until then.`
       }
       title={session.title}
       tone="sun"
@@ -188,30 +204,20 @@ const Voting = ({ session, user }: StageProps) => {
       ) : null}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {session.options.map((option) => {
-          const isPicked = picks.includes(option.id);
+          const points = pointsFor(option.id);
           return (
             // An open description needs the full width to be readable.
             <li
               className="min-w-0 has-[details[open]]:col-span-full"
               key={option.id}
             >
-              <button
-                aria-pressed={isPicked}
+              <div
                 className={cn(
-                  'choice relative flex-col justify-start gap-2 border-transparent px-2 pb-3 pt-4 text-center',
-                  isPicked
+                  'choice flex-col justify-start gap-2 border-transparent px-2 pb-3 pt-4 text-center',
+                  points
                     ? 'choice--on'
                     : 'bg-[color:var(--color-canvas-subtle)]',
                 )}
-                disabled={isOver || (isFull && !isPicked)}
-                onClick={() =>
-                  setChanged(
-                    isPicked
-                      ? picks.filter((id) => id !== option.id)
-                      : [...picks, option.id],
-                  )
-                }
-                type="button"
               >
                 <BookCover book={option} className="w-28" />
                 <span className="max-w-full font-bold leading-tight [overflow-wrap:anywhere]">
@@ -220,12 +226,35 @@ const Voting = ({ session, user }: StageProps) => {
                     {option.author}
                   </span>
                 </span>
-                {isPicked ? (
-                  <span className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--color-field-sun)] text-[color:var(--color-text-primary)]">
-                    <Check aria-hidden className="h-6 w-6" strokeWidth={4} />
-                  </span>
-                ) : null}
-              </button>
+                {option.suggestedByUserId === user.id ? (
+                  <span className="mt-auto py-2 text-sm">Your suggestion</span>
+                ) : (
+                  <select
+                    aria-label={`Points for ${option.title}`}
+                    className="field-input mt-auto"
+                    disabled={isOver}
+                    onChange={(event) =>
+                      givePoints(option.id, Number(event.target.value))
+                    }
+                    value={points}
+                  >
+                    <option value={0}>No points</option>
+                    {pointValues.map((value) => {
+                      const holder = session.options.find(
+                        (other) =>
+                          other.id !== option.id &&
+                          pointsFor(other.id) === value,
+                      );
+                      return (
+                        <option key={value} value={value}>
+                          {pointsLabel(value)}
+                          {holder ? ` (now on ${holder.title})` : ''}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
               {option.description ? (
                 <details className="px-2 py-2 text-sm">
                   <summary className="cursor-pointer py-1">
@@ -241,21 +270,24 @@ const Voting = ({ session, user }: StageProps) => {
       {isOver ? null : (
         <div className="field field--pink sticky bottom-[var(--menu-height)] flex items-center justify-between gap-3 py-3 sm:bottom-4 sm:py-3">
           <p aria-live="polite" className="text-lg font-bold">
-            {isSaved && picks.length
-              ? 'Your picks are saved'
-              : `${picks.length} of ${session.maxVotes} picked`}
+            {isSaved && given.length
+              ? 'Your points are saved'
+              : `${given.length} of ${session.maxVotes} books chosen`}
           </p>
           <Button
-            disabled={isSaved || !picks.length || vote.isPending}
+            disabled={isSaved || !given.length || vote.isPending}
             onClick={() =>
-              vote.mutate(picks, {
+              vote.mutate(given, {
                 onSuccess: () =>
-                  showToast({ title: 'Saved your picks.', variant: 'success' }),
+                  showToast({
+                    title: 'Saved your points.',
+                    variant: 'success',
+                  }),
               })
             }
             type="button"
           >
-            {vote.isPending ? 'Saving…' : 'Save my picks'}
+            {vote.isPending ? 'Saving…' : 'Save my points'}
           </Button>
         </div>
       )}
@@ -306,7 +338,7 @@ const SettleTie = ({ session, user }: StageProps) => {
                 >
                   <BookSummaryLine book={option} />
                   <span className="flex-none text-sm">
-                    {votes(option.score)}
+                    {pointsLabel(option.score)}
                   </span>
                 </button>
               </li>
@@ -329,7 +361,7 @@ const Results = ({ session }: { session: YearlySession }) => {
     <ul className={listClass}>
       {options.map((option) => (
         <BookRow
-          aside={<span className="text-sm">{votes(option.score)}</span>}
+          aside={<span className="text-sm">{pointsLabel(option.score)}</span>}
           book={option}
           bookId={option.bookId}
           key={option.id}

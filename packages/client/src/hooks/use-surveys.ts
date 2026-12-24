@@ -22,6 +22,8 @@ export type SessionOption = {
   score: number | null;
 };
 
+export type Vote = { optionId: number; points: number };
+
 export type YearlySession = {
   id: number;
   title: string;
@@ -30,7 +32,7 @@ export type YearlySession = {
   maxVotes: number;
   winnerCount: number;
   voterCount: number;
-  myOptionIds: number[];
+  myVotes: Vote[];
   options: SessionOption[];
   tieBreak: { seats: number; bookIds: number[] } | null;
 };
@@ -83,8 +85,8 @@ export const useOpenVoting = (id: number) =>
 
 export const useVote = (id: number) =>
   useSave(
-    (optionIds: number[]) => send(`${path}/${id}/vote`, 'POST', { optionIds }),
-    'Could not save your picks.',
+    (votes: Vote[]) => send(`${path}/${id}/vote`, 'POST', { votes }),
+    'Could not save your points.',
   );
 
 export const useCloseVoting = (id: number) =>

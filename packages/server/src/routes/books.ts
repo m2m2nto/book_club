@@ -1,4 +1,4 @@
-import { and, asc, avg, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, avg, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -44,6 +44,18 @@ const createBookSchema = z.object({
     .union([z.string().trim().max(50), z.literal(''), z.null()])
     .optional(),
 });
+const bookFactsSchema = z.object({
+  publishedYear: z.number().int().min(1).max(9999).nullable().optional(),
+  pages: z.number().int().min(1).max(99999).nullable().optional(),
+  plannedMonth: z
+    .union([
+      z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+      z.literal('').transform(() => null),
+      z.null(),
+    ])
+    .optional(),
+  proposer: z.string().trim().max(200).optional(),
+});
 const ratingBodySchema = z.object({
   score: z.number().int().min(1).max(5),
 });
@@ -51,6 +63,36 @@ const commentBodySchema = z.object({
   text: z.string().trim().min(1).max(5000),
   isPrivate: z.boolean().optional().default(false),
 });
+
+const bookFacts = {
+  publishedYear: booksTable.publishedYear,
+  pages: booksTable.pages,
+  plannedMonth: booksTable.plannedMonth,
+  proposer: sql<
+    string | null
+  >`coalesce(${booksTable.proposedBy}, ${usersTable.name})`,
+};
+
+// Links the member with that name, or keeps the name as text when no account,
+// or more than one, matches.
+const proposerFields = async (name: string) => {
+  const members = name
+    ? await db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(
+          and(
+            eq(usersTable.name, name),
+            eq(usersTable.active, true),
+            isNull(usersTable.deletedAt),
+          ),
+        )
+        .all()
+    : [];
+  return members.length === 1
+    ? { suggestedByUserId: members[0]!.id, proposedBy: null }
+    : { suggestedByUserId: null, proposedBy: name || null };
+};
 
 const mapBookDetail = async (bookId: number, viewerId: number) => {
   const book = await db
@@ -63,6 +105,7 @@ const mapBookDetail = async (bookId: number, viewerId: number) => {
       openLibraryId: booksTable.openLibraryId,
       status: booksTable.status,
       dateRead: booksTable.dateRead,
+      ...bookFacts,
       suggestedByUserId: booksTable.suggestedByUserId,
       createdAt: booksTable.createdAt,
       updatedAt: booksTable.updatedAt,
@@ -70,6 +113,7 @@ const mapBookDetail = async (bookId: number, viewerId: number) => {
     })
     .from(booksTable)
     .leftJoin(ratingsTable, eq(ratingsTable.bookId, booksTable.id))
+    .leftJoin(usersTable, eq(usersTable.id, booksTable.suggestedByUserId))
     .where(eq(booksTable.id, bookId))
     .groupBy(booksTable.id)
     .get();
@@ -147,12 +191,14 @@ router.get('/', requireAuth, async (req, res) => {
       openLibraryId: booksTable.openLibraryId,
       status: booksTable.status,
       dateRead: booksTable.dateRead,
+      ...bookFacts,
       createdAt: booksTable.createdAt,
       updatedAt: booksTable.updatedAt,
       averageRating: avg(ratingsTable.score),
     })
     .from(booksTable)
     .leftJoin(ratingsTable, eq(ratingsTable.bookId, booksTable.id))
+    .leftJoin(usersTable, eq(usersTable.id, booksTable.suggestedByUserId))
     .groupBy(booksTable.id)
     .orderBy(desc(booksTable.dateRead), desc(booksTable.createdAt));
 
@@ -279,7 +325,6 @@ router.post('/', requireAdmin, async (req, res) => {
       openLibraryId: parsedBody.data.openLibraryId?.trim() || null,
       status: parsedBody.data.status,
       dateRead: parsedBody.data.dateRead?.trim() || null,
-      suggestedByUserId: req.user!.id,
     })
     .returning()
     .get();
@@ -323,7 +368,21 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     updates.status = parsedStatus.data;
   }
 
-  if (!Object.keys(updates).length) {
+  const parsedFacts = bookFactsSchema.safeParse(req.body);
+  if (!parsedFacts.success) {
+    res.status(422).json({
+      data: null,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Check the year, pages, month, and proposer.',
+      },
+    });
+    return;
+  }
+  const { proposer, ...facts } = parsedFacts.data;
+  Object.assign(updates, facts);
+
+  if (!Object.keys(updates).length && proposer === undefined) {
     res.status(422).json({
       data: null,
       error: {
@@ -347,7 +406,20 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     return;
   }
 
-  await db.update(booksTable).set(updates).where(eq(booksTable.id, id)).run();
+  if (proposer !== undefined) {
+    const current = await db
+      .select({ proposer: bookFacts.proposer })
+      .from(booksTable)
+      .leftJoin(usersTable, eq(usersTable.id, booksTable.suggestedByUserId))
+      .where(eq(booksTable.id, id))
+      .get();
+    // Saving the form without changing the name keeps the linked member.
+    if (proposer !== (current?.proposer ?? ''))
+      Object.assign(updates, await proposerFields(proposer));
+  }
+
+  if (Object.keys(updates).length)
+    await db.update(booksTable).set(updates).where(eq(booksTable.id, id)).run();
   const updated = await db
     .select()
     .from(booksTable)

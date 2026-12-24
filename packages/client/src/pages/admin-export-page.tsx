@@ -1,6 +1,54 @@
 import { useState } from 'react';
 
+import { Button } from '../components/ui/button';
+import { useToast } from '../components/ui/toast-provider';
+import type { Book } from '../hooks/use-books';
 import { apiFetch } from '../lib/api';
+import { createBookListFile } from '../lib/books';
+import { today } from '../lib/format';
+
+const BookListExport = () => {
+  const { showToast } = useToast();
+  const [isPreparing, setIsPreparing] = useState(false);
+
+  const download = async () => {
+    setIsPreparing(true);
+    try {
+      const file = await createBookListFile(
+        await apiFetch<Book[]>('/api/books'),
+      );
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = `book-list-${today()}.xlsx`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    } catch {
+      showToast({
+        title: 'Could not create the Excel file.',
+        variant: 'error',
+      });
+    } finally {
+      setIsPreparing(false);
+    }
+  };
+
+  return (
+    <section className="surface-base max-w-3xl px-6 py-6">
+      <h2 className="text-lg font-bold">Book list</h2>
+      <p className="mb-5 mt-2 text-sm leading-7">
+        An Excel file with every book: month, author, title, year, pages,
+        proposer, and status.
+      </p>
+      <Button
+        disabled={isPreparing}
+        onClick={() => void download()}
+        type="button"
+      >
+        {isPreparing ? 'Preparing…' : 'Download Excel file'}
+      </Button>
+    </section>
+  );
+};
 
 export const AdminExportPage = () => {
   const [confirming, setConfirming] = useState(false);
@@ -37,7 +85,10 @@ export const AdminExportPage = () => {
     <div className="page-stack">
       <h1 className="field field--sky page-title">Backup</h1>
 
+      <BookListExport />
+
       <section className="surface-base max-w-3xl px-6 py-6">
+        <h2 className="mb-2 text-lg font-bold">Full database</h2>
         <p className="text-sm leading-7 text-[color:var(--color-text-secondary)]">
           Download a copy of all the club&apos;s data. It includes private
           information, so keep the file somewhere safe.

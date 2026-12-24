@@ -12,8 +12,9 @@ import {
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
 // A book survey is the club's yearly session: members suggest books, then
-// vote, and the most voted books become the reading list.
-const PICKS_PER_MEMBER = 3;
+// vote, and the books with the most points become the reading list.
+// Each member votes for up to 5 books, giving 1 to 5 points, each once.
+const VOTES_PER_MEMBER = 5;
 const BOOKS_PER_YEAR = 12;
 
 const router = Router();
@@ -33,7 +34,9 @@ const suggestionSchema = z.object({
   coverUrl: z.union([z.string().trim().url(), z.literal('')]).nullish(),
   openLibraryId: z.string().trim().max(200).nullish(),
 });
-const voteSchema = z.object({ optionIds: z.array(idSchema).min(1) });
+const voteSchema = z.object({
+  votes: z.array(z.object({ optionId: idSchema, points: idSchema })).min(1),
+});
 const resolveTieSchema = z.object({ bookIds: z.array(idSchema).min(1) });
 
 const fail = (res: Response, status: number, code: string, message: string) => {
@@ -42,7 +45,7 @@ const fail = (res: Response, status: number, code: string, message: string) => {
 
 const isPast = (closesAt: string) => new Date(closesAt).getTime() < Date.now();
 
-// The most voted books win. Books sharing the last places are returned as
+// The books with the most points win. Books sharing the last places are returned as
 // tied, with the number of places left for them.
 export const countWinners = (
   options: Array<{ bookId: number; score: number }>,
@@ -104,7 +107,9 @@ const loadSession = async (surveyId: number) => {
     votes,
     options: options.map((option) => ({
       ...option,
-      score: votes.filter((vote) => vote.surveyOptionId === option.id).length,
+      score: votes
+        .filter((vote) => vote.surveyOptionId === option.id)
+        .reduce((total, vote) => total + vote.rank, 0),
     })),
   };
 };
@@ -125,9 +130,9 @@ const mapSession = async (surveyId: number, viewerId: number) => {
   return {
     ...survey,
     voterCount: new Set(votes.map((vote) => vote.userId)).size,
-    myOptionIds: votes
+    myVotes: votes
       .filter((vote) => vote.userId === viewerId)
-      .map((vote) => vote.surveyOptionId),
+      .map((vote) => ({ optionId: vote.surveyOptionId, points: vote.rank })),
     options: options
       .sort(
         (a, b) =>
@@ -239,7 +244,7 @@ router.post('/', requireAdmin, async (req, res) => {
       .values({
         title,
         closesAt,
-        maxVotes: PICKS_PER_MEMBER,
+        maxVotes: VOTES_PER_MEMBER,
         winnerCount: BOOKS_PER_YEAR,
         createdByUserId: req.user!.id,
         status: 'suggesting',
@@ -318,7 +323,7 @@ router.post('/:id/suggestions', requireAuth, async (req, res) => {
     await db.batch([
       db
         .update(booksTable)
-        .set({ suggestedByUserId: req.user!.id })
+        .set({ suggestedByUserId: req.user!.id, proposedBy: null })
         .where(eq(booksTable.id, known.id)),
       db
         .insert(bookSurveyOptionsTable)
@@ -409,7 +414,7 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
   const id = idSchema.safeParse(req.params.id);
   const body = voteSchema.safeParse(req.body);
   if (!id.success || !body.success) {
-    fail(res, 422, 'VALIDATION_ERROR', 'Pick at least one book.');
+    fail(res, 422, 'VALIDATION_ERROR', 'Give points to at least one book.');
     return;
   }
 
@@ -424,24 +429,34 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
     return;
   }
 
-  const { optionIds } = body.data;
+  const { votes } = body.data;
+  const userId = req.user!.id;
   if (
-    optionIds.length > survey.maxVotes ||
-    new Set(optionIds).size !== optionIds.length ||
-    optionIds.some((optionId) => !options.some((o) => o.id === optionId))
+    votes.some(({ points }) => points > survey.maxVotes) ||
+    new Set(votes.map(({ points }) => points)).size !== votes.length ||
+    new Set(votes.map(({ optionId }) => optionId)).size !== votes.length ||
+    votes.some(({ optionId }) => !options.some((o) => o.id === optionId))
   ) {
     fail(
       res,
       422,
       'VALIDATION_ERROR',
-      `Pick up to ${survey.maxVotes} different books from the list.`,
+      `Give 1 to ${survey.maxVotes} points to different books, using each number once.`,
     );
     return;
   }
+  if (
+    options.some(
+      (option) =>
+        option.suggestedByUserId === userId &&
+        votes.some(({ optionId }) => optionId === option.id),
+    )
+  ) {
+    fail(res, 422, 'OWN_SUGGESTION', 'You cannot vote for your own books.');
+    return;
+  }
 
-  // Saving again replaces the earlier picks. Every pick counts the same: rank
-  // only keeps one member from having more rows than picks.
-  const userId = req.user!.id;
+  // Saving again replaces the earlier votes.
   await db.batch([
     db
       .delete(bookSurveyVotesTable)
@@ -452,11 +467,11 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
         ),
       ),
     db.insert(bookSurveyVotesTable).values(
-      optionIds.map((surveyOptionId, index) => ({
+      votes.map(({ optionId, points }) => ({
         surveyId: id.data,
-        surveyOptionId,
+        surveyOptionId: optionId,
         userId,
-        rank: index + 1,
+        rank: points,
       })),
     ),
   ]);

@@ -12,6 +12,13 @@ const describe = (date: Date) => {
 export const formatDate = (date: string) =>
   describe(new Date(`${date}T12:00:00`));
 
+// '2027-01' or '2027-01-13' → 'January 2027'
+export const formatMonth = (date: string) =>
+  datePart(new Date(`${date.slice(0, 7)}-01T12:00:00`), {
+    month: 'long',
+    year: 'numeric',
+  });
+
 export const formatDeadline = (moment: string) => {
   const date = new Date(moment);
   const time = datePart(date, { hour: '2-digit', minute: '2-digit' });

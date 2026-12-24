@@ -82,8 +82,16 @@ describe('yearly session', () => {
       .send({ title, author: 'Author' });
   const openVoting = (id: number, closesAt = inOneHour()) =>
     request(admin).patch(`/sessions/${id}/open-voting`).send({ closesAt });
+  // The first book gets 5 points, the next one 4, and so on.
   const vote = (app: typeof admin, id: number, optionIds: number[]) =>
-    request(app).post(`/sessions/${id}/vote`).send({ optionIds });
+    request(app)
+      .post(`/sessions/${id}/vote`)
+      .send({
+        votes: optionIds.map((optionId, index) => ({
+          optionId,
+          points: 5 - index,
+        })),
+      });
   const startWithBooks = async (count: number) => {
     const id = await start();
     for (let index = 0; index < count; index += 1) {
@@ -158,11 +166,13 @@ describe('yearly session', () => {
 
   it('replaces picks until voting closes and hides scores meanwhile', async () => {
     const { id, optionIds } = await startWithBooks(4);
-    await vote(member, id, [optionIds[0]!, optionIds[1]!]);
-    const changed = await vote(member, id, [optionIds[2]!]);
+    await vote(other, id, [optionIds[0]!, optionIds[1]!]);
+    const changed = await vote(other, id, [optionIds[2]!]);
 
     expect(changed.status).toBe(201);
-    expect(changed.body.data.myOptionIds).toEqual([optionIds[2]]);
+    expect(changed.body.data.myVotes).toEqual([
+      { optionId: optionIds[2], points: 5 },
+    ]);
     expect(changed.body.data.voterCount).toBe(1);
     expect(changed.body.data.votes).toBeUndefined();
     const adminView = (await request(admin).get(`/sessions/${id}`)).body.data;
@@ -174,24 +184,58 @@ describe('yearly session', () => {
     ]);
 
     await db.update(bookSurveysTable).set({ closesAt: anHourAgo() }).run();
-    expect((await vote(member, id, [optionIds[0]!])).body.error.code).toBe(
+    expect((await vote(other, id, [optionIds[0]!])).body.error.code).toBe(
       'SURVEY_CLOSED',
     );
   });
 
-  it('rejects too many, repeated or unknown picks', async () => {
-    const { id, optionIds } = await startWithBooks(4);
+  it('accepts 1 to 5 points, each used once, for different books', async () => {
+    const { id, optionIds } = await startWithBooks(6);
+    const send = (...votes: Array<[number, number]>) =>
+      request(other)
+        .post(`/sessions/${id}/vote`)
+        .send({
+          votes: votes.map(([optionId, points]) => ({ optionId, points })),
+        });
+    const [first, second] = optionIds as [number, number];
 
-    expect((await vote(member, id, optionIds)).status).toBe(422);
-    expect(
-      (await vote(member, id, [optionIds[0]!, optionIds[0]!])).status,
-    ).toBe(422);
-    expect((await vote(member, id, [999_999])).status).toBe(422);
+    expect((await vote(other, id, optionIds)).status).toBe(422);
+    expect((await send([first, 5], [second, 5])).status).toBe(422);
+    expect((await send([first, 5], [first, 4])).status).toBe(422);
+    expect((await send([first, 6])).status).toBe(422);
+    expect((await send([first, 0])).status).toBe(422);
+    expect((await send([999_999, 1])).status).toBe(422);
+    expect((await vote(other, id, optionIds.slice(0, 5))).status).toBe(201);
   });
 
-  it('puts the 12 most voted books on the list after a tie is settled', async () => {
+  it('refuses votes for your own suggestion', async () => {
+    const { id, optionIds } = await startWithBooks(2);
+
+    expect((await vote(member, id, optionIds)).body.error.code).toBe(
+      'OWN_SUGGESTION',
+    );
+  });
+
+  it('ranks books by total points', async () => {
+    const { id, optionIds } = await startWithBooks(3);
+    const [first, second, third] = optionIds as [number, number, number];
+    await vote(other, id, [first, second]);
+    await vote(admin, id, [third, second]);
+
+    const closed = (await request(admin).patch(`/sessions/${id}/close`)).body
+      .data;
+    expect(
+      closed.options.map((o: { id: number; score: number }) => [o.id, o.score]),
+    ).toEqual([
+      [second, 8],
+      [first, 5],
+      [third, 5],
+    ]);
+  });
+
+  it('puts the 12 books with the most points on the list after a tie is settled', async () => {
     const { id, optionIds } = await startWithBooks(14);
-    await vote(member, id, optionIds.slice(11, 14));
+    await vote(other, id, optionIds.slice(11, 14));
 
     const closed = (await request(admin).patch(`/sessions/${id}/close`)).body
       .data;

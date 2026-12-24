@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import {
   devices,
   expect,
@@ -133,10 +135,15 @@ test('the club chooses its reading list', async ({ browser }) => {
 
   await member.goto('/');
   await member.getByRole('link', { name: /vote for the/i }).click();
-  await member.getByRole('button', { name: /Piranesi/ }).click();
-  await expect(member.getByText('1 of 3 picked')).toBeVisible();
-  await member.getByRole('button', { name: 'Save my picks' }).click();
-  await expect(member.getByText('Your picks are saved')).toBeVisible();
+  // Piranesi is the member's own suggestion.
+  await expect(member.getByLabel('Points for Piranesi')).toHaveCount(0);
+  await member
+    .getByLabel(/^Points for/)
+    .first()
+    .selectOption('5');
+  await expect(member.getByText('1 of 5 books chosen')).toBeVisible();
+  await member.getByRole('button', { name: 'Save my points' }).click();
+  await expect(member.getByText('Your points are saved')).toBeVisible();
 
   await admin.goto(sessionUrl);
   admin.once('dialog', (dialog) => dialog.accept());
@@ -144,7 +151,7 @@ test('the club chooses its reading list', async ({ browser }) => {
   await expect(
     admin.getByRole('heading', { name: 'On the reading list' }),
   ).toBeVisible();
-  await expect(admin.getByText('1 vote', { exact: true })).toBeVisible();
+  await expect(admin.getByText('5 points', { exact: true })).toBeVisible();
 });
 
 test('the club finds a date for two books and a member answers', async ({
@@ -217,4 +224,18 @@ test('admin can trigger a reset link and a member can sign in with the new passw
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL('**/');
   await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
+});
+
+test('the organizer downloads the book list as an Excel file', async ({
+  page,
+}) => {
+  await loginAs(page, credentials.admin.email, credentials.admin.password);
+  await page.goto('/admin/export');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download Excel file' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^book-list-.*\.xlsx$/);
+  // An .xlsx file is a zip archive.
+  const content = await readFile(await file.path());
+  expect(content.subarray(0, 2).toString()).toBe('PK');
 });

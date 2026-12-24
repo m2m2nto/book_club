@@ -70,9 +70,15 @@ export const booksTable = sqliteTable('books', {
     .notNull()
     .default('wishlist'),
   dateRead: text('date_read'),
+  publishedYear: integer('published_year'),
+  pages: integer('pages'),
+  // 'YYYY-MM', for books the club has not read yet.
+  plannedMonth: text('planned_month'),
   suggestedByUserId: integer('suggested_by_user_id').references(
     () => usersTable.id,
   ),
+  // Names of proposers without a matching account.
+  proposedBy: text('proposed_by'),
   createdAt: text('created_at')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
@@ -184,6 +190,7 @@ export const bookSurveyVotesTable = sqliteTable(
     userId: integer('user_id')
       .notNull()
       .references(() => usersTable.id),
+    // Points given to the book, from 1 to 5, each used once per member.
     rank: integer('rank').notNull(),
     createdAt: text('created_at')
       .notNull()

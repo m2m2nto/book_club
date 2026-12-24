@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { BookFacts } from '../components/book-facts';
 import { BookForm } from '../components/book-form';
 import { BookGrid } from '../components/book-row';
 import { Page, PageStatus, Section } from '../components/page';
@@ -95,11 +96,14 @@ export const BooksPage = () => {
         {readingList.length ? (
           <BookGrid
             books={readingList}
-            note={(book) =>
-              book.status === 'reading' ? (
-                <span className="tag mt-1.5 inline-block">Planned</span>
-              ) : null
-            }
+            note={(book) => (
+              <>
+                <BookFacts book={book} />
+                {book.status === 'reading' ? (
+                  <span className="tag mt-1.5 inline-block">Planned</span>
+                ) : null}
+              </>
+            )}
           />
         ) : (
           <p>The books chosen for the year will appear here.</p>
@@ -107,7 +111,10 @@ export const BooksPage = () => {
       </Section>
       {[...readByYear].map(([year, yearBooks]) => (
         <Section key={year} title={`Read · ${year}`}>
-          <BookGrid books={yearBooks} />
+          <BookGrid
+            books={yearBooks}
+            note={(book) => <BookFacts book={book} />}
+          />
         </Section>
       ))}
     </Page>

@@ -72,8 +72,9 @@ const StartSession = () => {
       }}
     >
       <p className="text-sm">
-        Members suggest books, then each picks 3. The 12 most voted books become
-        the reading list.
+        Members suggest books, then each gives 1 to 5 points to 5 books
+        suggested by others. The 12 books with the most points become the
+        reading list.
       </p>
       <label className="field-shell">
         Name

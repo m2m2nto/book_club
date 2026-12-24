@@ -52,7 +52,7 @@ Tokens live in `packages/client/src/index.css`. Do not write colours in componen
 | Questions: votes and date polls | `--color-field-sun` | `#ffd84d` |
 | Everything else | `--color-field-sky` | `#8fd3f0` |
 
-Yellow also marks the current menu item, tags, and the tick on a picked book. Red and green are only for errors and success. Text on a colour field is always plum.
+Yellow also marks the current menu item, and tags. Red and green are only for errors and success. Text on a colour field is always plum.
 
 ---
 
@@ -424,10 +424,10 @@ Only the form, with a way to reset the password.
 In this order: what needs an answer, the next meeting with its covers and RSVP, later meetings, books for later. Answered votes and polls shrink to a link for changing them.
 
 ## 11.3 Books pages
-The reading list first, then books read by year. Covers in a grid, with the title and author below.
+The reading list first, then books read by year. Covers in a grid, with the title, author, month, year and pages, and proposer below.
 
 ## 11.4 Yearly session
-One page that changes with the stage: suggesting, voting, settling a tie, result. Members vote by tapping covers; a picked book turns plum with a yellow tick. While voting, the count ("2 of 3 picked") and the save button stay in view.
+One page that changes with the stage: suggesting, voting, settling a tie, result. Members vote by choosing points under a cover; a book with points turns plum. Giving a number to another book moves it. While voting, the count ("2 of 5 books chosen") and the save button stay in view.
 
 ## 11.5 Dates and meetings
 A date poll is a list of dates to tap. A meeting shows its books, the RSVP, and who is coming by name.

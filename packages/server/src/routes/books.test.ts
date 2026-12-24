@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import express from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -116,6 +117,56 @@ describe('booksRouter', () => {
 
     const afterDelete = await request(adminApp).get('/api/books');
     expect(afterDelete.body.data).toHaveLength(0);
+  });
+
+  it('saves the month, year, pages, and proposer of a book', async () => {
+    const adminApp = createApp(adminUser);
+    const created = await request(adminApp).post('/api/books').send({
+      title: 'Le Horla',
+      author: 'Guy de Maupassant',
+      status: 'pipeline',
+    });
+    const url = `/api/books/${created.body.data.id}`;
+    const save = (body: object) => request(adminApp).patch(url).send(body);
+    const listed = async () =>
+      (await request(adminApp).get('/api/books')).body.data[0];
+
+    // Adding a book does not make the admin its proposer.
+    expect((await listed()).proposer).toBeNull();
+
+    await save({
+      plannedMonth: '2027-07',
+      publishedYear: 1886,
+      pages: 85,
+      proposer: 'Adriana, Severino',
+    });
+    expect(await listed()).toMatchObject({
+      plannedMonth: '2027-07',
+      publishedYear: 1886,
+      pages: 85,
+      proposer: 'Adriana, Severino',
+    });
+
+    // A name with one account links it, so it follows a rename.
+    await save({ proposer: 'User One' });
+    await db
+      .update(usersTable)
+      .set({ name: 'User Two' })
+      .where(eq(usersTable.id, memberOne.id));
+    expect((await listed()).proposer).toBe('User Two');
+
+    // Saving the same name again keeps the link, though two members have it.
+    await save({ proposer: 'User Two' });
+    const detail = await request(adminApp).get(url);
+    expect(detail.body.data.suggestedByUserId).toBe(memberOne.id);
+
+    await save({ proposer: '', plannedMonth: '', pages: null });
+    expect(await listed()).toMatchObject({
+      proposer: null,
+      plannedMonth: null,
+      pages: null,
+    });
+    expect((await save({ plannedMonth: '2027-13' })).status).toBe(422);
   });
 
   it('upserts ratings and hides private notes from other users', async () => {

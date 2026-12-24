@@ -12,7 +12,18 @@ export type BookDetails = {
   openLibraryId: string;
 };
 
+// Edited by admins once the book exists.
+export type BookFacts = {
+  publishedYear: number | null;
+  pages: number | null;
+  plannedMonth: string | null;
+  proposer: string | null;
+};
+
 export type BookInput = BookDetails & { status: BookStatus; dateRead: string };
+
+export type BookUpdate = BookInput &
+  Omit<BookFacts, 'proposer'> & { proposer: string };
 
 export type Book = {
   id: number;
@@ -23,7 +34,7 @@ export type Book = {
   openLibraryId: string | null;
   status: BookStatus;
   dateRead: string | null;
-};
+} & BookFacts;
 
 export type SearchResult = {
   openLibraryId: string | null;
@@ -69,7 +80,7 @@ export const useCreateBook = () =>
 
 export const useUpdateBook = (id: number) =>
   useSave(
-    (book: BookInput) =>
+    (book: BookUpdate) =>
       apiFetch<Book>(`/api/books/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(book),

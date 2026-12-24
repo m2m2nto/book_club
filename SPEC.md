@@ -17,7 +17,7 @@ The product goal is not to create a polished SaaS platform. The goal is to give 
 
 Marta is a member, not the organizer. She opens the app a few times a month, usually on her phone from a link in the group chat or an email, and should never have to learn how it works.
 
-1. **December.** The admin opens the yearly session. Members suggest books, then each picks 3. The 12 most voted books become next year's reading list.
+1. **December.** The admin opens the yearly session. Members suggest books, then each gives 1 to 5 points to 5 books suggested by others. The 12 books with the most points become next year's reading list.
 2. **Before each meeting.** Members mark the dates that suit them. The admin confirms one and chooses the book or books to discuss.
 3. **Any time.** Home shows the next meeting, its books, and what comes later. Members answer Coming, Maybe, or Not coming.
 4. **Afterwards.** The admin marks the meeting as done and its books move to the books read.
@@ -149,11 +149,11 @@ This section describes what the app does today.
 | # | Feature | Behavior |
 |---|---------|-------------------|
 | B1 | Book list | Members can view the reading list and the books read. |
-| B2 | Book details | Shows title, author, cover, description, status, and date read. A book without a cover gets a drawn one with its title. |
+| B2 | Book details | Shows title, author, cover, description, status, month, year published, pages, and proposer. A book without a cover gets a drawn one with its title. |
 | B3 | Book statuses | `wishlist` (suggested), `pipeline` (on the reading list), `reading` (planned for a meeting), and `read`. |
-| B4 | Reading list and history | The Books page shows the reading list, then the books read, by year. |
+| B4 | Reading list and history | The Books page shows the reading list, then the books read, by year. Each book shows its author, month, year published, pages, and proposer, when known. The month is the date read, or the planned month before that. |
 | B5 | Open Library search | Title, author, cover, and description can be filled from an Open Library search. If the lookup fails, details are entered by hand. |
-| B6 | Admin book management | Admin can add, edit, and delete books, and change status and `dateRead`. |
+| B6 | Admin book management | Admin can add, edit, and delete books, and change status, `dateRead`, planned month, year published, pages, and proposer. A proposer's name links the member with that name; without exactly one match it is kept as text. |
 | B7 | Ratings (hidden) | No screen. The API and saved ratings are kept. |
 | B8 | Comments and private notes (hidden) | No screen. The API and saved comments are kept. |
 
@@ -165,9 +165,9 @@ Called a book survey in the code and API.
 |---|---------|-------------------|
 | V1 | Start a session | Admin sets a name and the last day for suggestions, and can include earlier suggestions that were not chosen. Only one session runs at a time. |
 | V2 | Suggestions | Any member can suggest books until the deadline, and remove their own. The admin can add or remove any until voting opens. A book is listed once; books already read or planned are refused. |
-| V3 | Voting | Admin opens voting, which closes suggestions. Each member picks up to 3 books. Picks count equally and can be changed until voting ends. |
+| V3 | Voting | Admin opens voting, which closes suggestions. Each member votes for up to 5 books, giving 1 to 5 points and using each number once. Members cannot vote for their own suggestions. Votes can be changed until voting ends. |
 | V4 | Hidden scores | Nobody sees scores until voting is closed. Admins see how many members voted. |
-| V5 | Result | Admin closes voting. The 12 most voted books move to `pipeline`; with 12 suggestions or fewer, all do. |
+| V5 | Result | Admin closes voting. The 12 books with the most points move to `pipeline`; with 12 suggestions or fewer, all do. |
 | V6 | Tie handling | A tie for the last places sets the session to `tie-break-required` and the admin chooses among the tied books. |
 
 ### Meetings, Date Surveys & RSVPs
@@ -207,7 +207,8 @@ Called a book survey in the code and API.
 | # | Feature | Behavior |
 |---|---------|-------------------|
 | U1 | Database export | Admin can download the full SQLite database file, including auth and session tables. |
-| U2 | Export confirmation | The download needs a confirmation step, valid for 60 seconds. |
+| U2 | Export confirmation | The database download needs a confirmation step, valid for 60 seconds. |
+| U3 | Book list export | Admin can download the book list as an Excel file from the Backup page: month, author, title, year published, pages, proposer, and status. |
 
 ## Not Implemented
 
@@ -235,7 +236,9 @@ AuthToken
 Book
   id, title, author, coverUrl nullable, description nullable,
   openLibraryId nullable, status (wishlist|pipeline|reading|read),
-  dateRead nullable, suggestedByUserId nullable, createdAt, updatedAt
+  dateRead nullable, publishedYear nullable, pages nullable,
+  plannedMonth nullable, suggestedByUserId nullable, proposedBy nullable,
+  createdAt, updatedAt
 
 Rating
   id, bookId, userId, score (1-5), createdAt, updatedAt
@@ -329,7 +332,7 @@ Yearly Session
   POST   /api/book-surveys/:id/suggestions
   DELETE /api/book-surveys/:id/suggestions/:optionId    # own, or admin
   PATCH  /api/book-surveys/:id/open-voting              # admin
-  POST   /api/book-surveys/:id/vote                     # replaces earlier picks
+  POST   /api/book-surveys/:id/vote                     # replaces earlier points
   PATCH  /api/book-surveys/:id/close                    # admin
   PATCH  /api/book-surveys/:id/resolve-tie              # admin
 
@@ -470,7 +473,7 @@ The v1 app is complete when all of the following are true:
 4. Non-registered, deactivated, and soft-deleted users are blocked from the app.
 5. Admin can add, edit, delete, and change status for books.
 6. Members can suggest books while a yearly session collects suggestions.
-7. Admin can run the yearly session, and the 12 most voted books become the reading list, including after a tie.
+7. Admin can run the yearly session, and the 12 books with the most points become the reading list, including after a tie.
 8. Admin can schedule, edit, and cancel meetings, directly or from a date survey.
 9. Members can RSVP `yes`, `no`, or `maybe` and update it until RSVPs close.
 10. Reminder emails go out 7 days and 1 day before a meeting, once per member.

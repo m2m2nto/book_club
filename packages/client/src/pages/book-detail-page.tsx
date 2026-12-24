@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { BookCover } from '../components/book-cover';
+import { BookFacts } from '../components/book-facts';
 import { BookForm } from '../components/book-form';
 import { Page, PageStatus } from '../components/page';
 import { Button } from '../components/ui/button';
@@ -14,14 +15,7 @@ import {
   useUpdateBook,
   type Book,
 } from '../hooks/use-books';
-import { formatDate } from '../lib/format';
-
-const statusLabels: Record<BookStatus, string> = {
-  wishlist: 'Suggested',
-  pipeline: 'On the reading list',
-  reading: 'Planned for a meeting',
-  read: 'Read',
-};
+import { statusLabels } from '../lib/books';
 
 const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
   const navigate = useNavigate();
@@ -30,6 +24,12 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
   const deleteBook = useDeleteBook(book.id);
   const [status, setStatus] = useState(book.status);
   const [dateRead, setDateRead] = useState(book.dateRead ?? '');
+  const [plannedMonth, setPlannedMonth] = useState(book.plannedMonth ?? '');
+  const [publishedYear, setPublishedYear] = useState(
+    String(book.publishedYear ?? ''),
+  );
+  const [pages, setPages] = useState(String(book.pages ?? ''));
+  const [proposer, setProposer] = useState(book.proposer ?? '');
 
   return (
     <BookForm
@@ -43,7 +43,15 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
       isSaving={updateBook.isPending}
       onSubmit={(details) =>
         updateBook.mutate(
-          { ...details, status, dateRead: status === 'read' ? dateRead : '' },
+          {
+            ...details,
+            status,
+            dateRead: status === 'read' ? dateRead : '',
+            plannedMonth,
+            publishedYear: Number(publishedYear) || null,
+            pages: Number(pages) || null,
+            proposer,
+          },
           {
             onSuccess: () => {
               onDone();
@@ -81,7 +89,50 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
             value={dateRead}
           />
         </label>
-      ) : null}
+      ) : (
+        <label className="field-shell">
+          Planned month
+          <input
+            className="field-input"
+            onChange={(event) => setPlannedMonth(event.target.value)}
+            pattern="[0-9]{4}-(0[1-9]|1[0-2])"
+            placeholder="2027-03"
+            type="month"
+            value={plannedMonth}
+          />
+        </label>
+      )}
+      <label className="field-shell">
+        Proposed by
+        <input
+          className="field-input"
+          maxLength={200}
+          onChange={(event) => setProposer(event.target.value)}
+          value={proposer}
+        />
+      </label>
+      <label className="field-shell">
+        Year published
+        <input
+          className="field-input"
+          max={9999}
+          min={1}
+          onChange={(event) => setPublishedYear(event.target.value)}
+          type="number"
+          value={publishedYear}
+        />
+      </label>
+      <label className="field-shell">
+        Pages
+        <input
+          className="field-input"
+          max={99999}
+          min={1}
+          onChange={(event) => setPages(event.target.value)}
+          type="number"
+          value={pages}
+        />
+      </label>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onDone} type="button" variant="ghost">
           Cancel
@@ -120,10 +171,8 @@ export const BookDetailPage = () => {
           <BookCover book={book} className="w-48" />
           <p>
             <span className="tag">{statusLabels[book.status]}</span>
-            {book.status === 'read' && book.dateRead
-              ? ` ${formatDate(book.dateRead.slice(0, 10))}`
-              : null}
           </p>
+          <BookFacts book={book} />
           {book.description ? (
             <p className="whitespace-pre-line leading-7">{book.description}</p>
           ) : null}

@@ -174,16 +174,19 @@ it('keeps earlier dates when a member adds another', async () => {
   );
 });
 
-it('stops at three picks and lets a member swap one', async () => {
+it('moves points between books and leaves out your own', async () => {
   responses['/api/book-surveys/3'] = {
     id: 3,
     title: '2100 reading list',
     status: 'open',
     closesAt,
-    maxVotes: 3,
+    maxVotes: 5,
     winnerCount: 12,
     voterCount: 1,
-    myOptionIds: [1, 2, 3],
+    myVotes: [
+      { optionId: 1, points: 5 },
+      { optionId: 2, points: 4 },
+    ],
     options: ['Dune', 'Emma', 'It', 'Kim'].map((title, index) => ({
       id: index + 1,
       bookId: index + 1,
@@ -191,7 +194,7 @@ it('stops at three picks and lets a member swap one', async () => {
       author: 'Author',
       coverUrl: null,
       description: null,
-      suggestedByUserId: null,
+      suggestedByUserId: title === 'Kim' ? member.id : null,
       chosen: false,
       score: null,
     })),
@@ -199,15 +202,19 @@ it('stops at three picks and lets a member swap one', async () => {
   };
   renderAt('/surveys/3');
 
-  const kim = await screen.findByRole('button', { name: /Kim/ });
-  expect(kim).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: /Dune/ }));
-  fireEvent.click(kim);
-  fireEvent.click(screen.getByRole('button', { name: 'Save my picks' }));
+  const target = await screen.findByLabelText('Points for It');
+  expect(screen.queryByLabelText('Points for Kim')).toBeNull();
+  expect(screen.getByText('Your suggestion')).toBeVisible();
+  fireEvent.change(target, { target: { value: '5' } });
+  expect(screen.getByLabelText('Points for Dune')).toHaveValue('0');
+  fireEvent.click(screen.getByRole('button', { name: 'Save my points' }));
 
   await waitFor(() =>
     expect(sentBody('/api/book-surveys/3/vote')).toEqual({
-      optionIds: [2, 3, 4],
+      votes: [
+        { optionId: 2, points: 4 },
+        { optionId: 3, points: 5 },
+      ],
     }),
   );
 });
