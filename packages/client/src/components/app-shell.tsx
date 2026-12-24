@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { House, LibraryBig, LogOut, Settings2 } from 'lucide-react';
+import { House, LibraryBig, LogOut, Settings2, UserRound } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 
 import type { CurrentUser } from '../hooks/use-auth';
@@ -8,6 +8,9 @@ type AppShellProps = PropsWithChildren & {
   currentUser?: CurrentUser | null;
   onLogout?: () => void;
 };
+
+const accountActionClass =
+  'inline-flex min-h-11 items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-text-primary)]';
 
 export const AppShell = ({
   children,
@@ -37,8 +40,14 @@ export const AppShell = ({
           ))}
         </nav>
         {currentUser ? (
+          <Link className={accountActionClass} to="/settings">
+            <UserRound aria-hidden className="h-4 w-4" />
+            Settings
+          </Link>
+        ) : null}
+        {currentUser ? (
           <button
-            className="inline-flex min-h-11 items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-text-primary)]"
+            className={accountActionClass}
             onClick={onLogout}
             type="button"
           >

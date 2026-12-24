@@ -22,7 +22,7 @@ Marta is a member, not the organizer. She opens the app a few times a month, usu
 3. **Any time.** Home shows the next meeting, its books, and what comes later. Members answer Coming, Maybe, or Not coming.
 4. **Afterwards.** The admin marks the meeting as done and its books move to the books read.
 
-Members have two pages, Home and Books. Admins also have Manage. Votes and date polls appear on Home when they need an answer.
+Members have two pages, Home and Books. Admins also have Manage. Settings, next to Log out, holds each person's own choices. Votes and date polls appear on Home when they need an answer.
 
 Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 
@@ -202,7 +202,7 @@ Called a book survey in the code and API.
 | R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting, with an RSVP request. |
 | R3 | One-day follow-up | Sent the day before to active members who have not responded. |
 | R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
-| R5 | Opt-out | Members can turn off reminders and club news with a checkbox at the bottom of Home, and every such email says so. Invites and password resets are always sent. |
+| R5 | Opt-out | Members can turn off reminders and club news with a checkbox in Settings, and every such email says so. Invites and password resets are always sent. |
 
 ### Home & Manage
 
@@ -213,6 +213,7 @@ Called a book survey in the code and API.
 | D3 | Manage | Admins plan meetings, run the yearly session, and reach members and backup. |
 | D4 | Share links | Admins can copy the link of a session, date survey, or meeting for the group chat. |
 | D5 | Stats (hidden) | No screen. The API is kept. |
+| D6 | Settings | Each member's own choices. For now: club emails on or off. Saved at once. |
 
 ### Admin Utilities
 
@@ -368,7 +369,8 @@ The answer then has `emailed`: how many members, or null if it failed.
 
 Dashboard and Stats
   GET    /api/dashboard
-  PUT    /api/dashboard/emails   # turns your own emails on or off
+  GET    /api/settings           # your own choices
+  PATCH  /api/settings
   GET    /api/stats/club
   GET    /api/stats/me
 

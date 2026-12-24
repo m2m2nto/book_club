@@ -23,6 +23,7 @@ import { cronRouter } from './routes/cron.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { dateSurveysRouter } from './routes/date-surveys.js';
 import { meetingsRouter } from './routes/meetings.js';
+import { settingsRouter } from './routes/settings.js';
 import { statsRouter } from './routes/stats.js';
 import { usersRouter } from './routes/users.js';
 
@@ -105,6 +106,7 @@ export const createApp = () => {
   app.use('/api/meetings', meetingsRouter);
   app.use('/api/date-surveys', dateSurveysRouter);
   app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/settings', settingsRouter);
   app.use('/api/stats', statsRouter);
   app.use('/api/admin', adminRouter);
 

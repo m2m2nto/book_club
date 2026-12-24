@@ -19,6 +19,7 @@ import { LoginPage } from './pages/login-page';
 import { ManagePage } from './pages/manage-page';
 import { MeetingDetailPage } from './pages/meeting-detail-page';
 import { NotFoundPage } from './pages/not-found-page';
+import { SettingsPage } from './pages/settings-page';
 import { SurveyDetailPage } from './pages/survey-detail-page';
 import { PlanMeetingPage } from './pages/plan-meeting-page';
 import { ResetPasswordPage } from './pages/reset-password-page';
@@ -58,6 +59,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   path="/date-surveys/:id"
                   element={<DateSurveyDetailPage />}
                 />
+                <Route path="/settings" element={<SettingsPage />} />
                 {/* Pages that no longer exist, in case someone saved a link. */}
                 {['/wishlist', '/surveys', '/meetings', '/stats'].map(
                   (path) => (

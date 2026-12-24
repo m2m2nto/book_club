@@ -202,7 +202,7 @@ test('the club finds a date for two books and a member answers', async ({
   );
   expect(await calendar.text()).toContain('LOCATION:Library');
 
-  await member.goto('/');
+  await member.getByRole('link', { name: 'Settings' }).click();
   const emails = member.getByLabel(/^Email me club news/);
   await expect(emails).toBeChecked();
   await emails.click();

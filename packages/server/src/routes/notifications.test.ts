@@ -8,9 +8,9 @@ import { resetDatabase } from '../db/test-cleanup.js';
 import { sendLastChanceEmails } from '../services/reminders.js';
 import * as emailService from '../services/email.js';
 import { bookSurveysRouter } from './book-surveys.js';
-import { dashboardRouter } from './dashboard.js';
 import { dateSurveysRouter } from './date-surveys.js';
 import { meetingsRouter } from './meetings.js';
+import { settingsRouter } from './settings.js';
 
 const createApp = (user: Express.User) => {
   const app = express();
@@ -19,7 +19,7 @@ const createApp = (user: Express.User) => {
     Object.assign(req, { isAuthenticated: () => true, user });
     next();
   });
-  app.use('/dashboard', dashboardRouter);
+  app.use('/settings', settingsRouter);
   app.use('/meetings', meetingsRouter);
   app.use('/polls', dateSurveysRouter);
   app.use('/sessions', bookSurveysRouter);
@@ -90,9 +90,9 @@ describe('notifying members', () => {
 
   it('lets members turn their own emails off and on', async () => {
     const emailsOn = async (app: typeof admin) =>
-      (await request(app).get('/dashboard')).body.data.emailsOn as boolean;
+      (await request(app).get('/settings')).body.data.emailsOn as boolean;
     const save = (on: unknown) =>
-      request(member).put('/dashboard/emails').send({ on });
+      request(member).patch('/settings').send({ emailsOn: on });
 
     expect(await emailsOn(member)).toBe(true);
     expect((await save('no')).status).toBe(422);
