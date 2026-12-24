@@ -3,7 +3,18 @@ import 'dotenv/config';
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 const isProduction = nodeEnv === 'production';
 
-export const findMissingSettings = (settings: NodeJS.ProcessEnv) => {
+// Vercel's Turso integration sets the TURSO_ names; DATABASE_ names win.
+const withDatabaseSettings = (settings: NodeJS.ProcessEnv) =>
+  settings.DATABASE_URL
+    ? settings
+    : {
+        ...settings,
+        DATABASE_URL: settings.TURSO_DATABASE_URL,
+        DATABASE_AUTH_TOKEN: settings.TURSO_AUTH_TOKEN,
+      };
+
+export const findMissingSettings = (input: NodeJS.ProcessEnv) => {
+  const settings = withDatabaseSettings(input);
   const required = ['DATABASE_URL', 'SESSION_SECRET', 'CLIENT_URL'];
   if (settings.DATABASE_URL?.includes('://')) {
     required.push('DATABASE_AUTH_TOKEN');
@@ -20,11 +31,13 @@ if (missingSettings.length) {
   );
 }
 
+const databaseSettings = withDatabaseSettings(process.env);
+
 export const env = {
   nodeEnv,
   port: Number(process.env.PORT ?? 3000),
-  databaseUrl: process.env.DATABASE_URL || undefined,
-  databaseAuthToken: process.env.DATABASE_AUTH_TOKEN || undefined,
+  databaseUrl: databaseSettings.DATABASE_URL || undefined,
+  databaseAuthToken: databaseSettings.DATABASE_AUTH_TOKEN || undefined,
   sessionSecret: process.env.SESSION_SECRET || 'development-session-secret',
   cronSecret: process.env.CRON_SECRET || undefined,
   clientUrl: process.env.CLIENT_URL ?? 'http://localhost:5173',

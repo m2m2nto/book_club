@@ -85,6 +85,7 @@ The archiving matters for a club that may not open the app for weeks. A once-a-d
 - Preview deployments get no production database settings.
 - The first admin is created once with the existing seed command.
 - In production the server refuses to start without `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `SESSION_SECRET` and `CLIENT_URL`. `CRON_SECRET` protects the daily job.
+- When `DATABASE_URL` is not set, the server uses `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, the names Vercel's Turso integration sets.
 
 ### Part 2: Yearly planning
 

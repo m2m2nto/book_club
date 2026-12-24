@@ -7,8 +7,10 @@ if (process.env.VERCEL_ENV !== 'production') {
   process.exit(0);
 }
 
-if (!process.env.DATABASE_URL) {
-  console.error('DATABASE_URL is required for a production build.');
+if (!process.env.DATABASE_URL && !process.env.TURSO_DATABASE_URL) {
+  console.error(
+    'DATABASE_URL or TURSO_DATABASE_URL is required for a production build.',
+  );
   process.exit(1);
 }
 

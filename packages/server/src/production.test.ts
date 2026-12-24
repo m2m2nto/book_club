@@ -157,5 +157,13 @@ describe('production behavior', () => {
         CLIENT_URL: 'http://localhost:3000',
       }),
     ).toEqual([]);
+    expect(
+      findMissingSettings({
+        TURSO_DATABASE_URL: 'libsql://club.turso.io',
+        TURSO_AUTH_TOKEN: 'x',
+        SESSION_SECRET: 'x',
+        CLIENT_URL: 'https://club.example',
+      }),
+    ).toEqual([]);
   });
 });
