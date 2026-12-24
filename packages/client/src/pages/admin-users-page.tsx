@@ -177,7 +177,7 @@ export const AdminUsersPage = () => {
         </div>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start">
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <form
           className="surface-base space-y-5 p-6"
           onSubmit={(event) => {
