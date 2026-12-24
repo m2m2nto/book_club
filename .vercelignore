@@ -1,0 +1,14 @@
+# Vercel uploads this folder as it is, so keep secrets and local data out.
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+.claude
+node_modules
+dist
+coverage
+test-results
+playwright-report
+*.log
+.DS_Store
