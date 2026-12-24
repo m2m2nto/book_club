@@ -117,10 +117,10 @@ export const isEmailConfigured = () =>
   env.nodeEnv !== 'production' ||
   Boolean(
     env.smtpHost &&
-      env.smtpPort &&
-      env.smtpUser &&
-      env.smtpPass &&
-      env.smtpFrom,
+    env.smtpPort &&
+    env.smtpUser &&
+    env.smtpPass &&
+    env.smtpFrom,
   );
 
 const createTransporter = () => {
@@ -140,17 +140,21 @@ const createTransporter = () => {
 };
 
 export const sendEmail = async ({
-  to,
+  // Hidden recipients still need a visible one: the club's own address.
+  to = env.smtpFrom ?? '',
+  bcc,
   subject,
   text,
 }: {
-  to: string;
+  to?: string;
+  bcc?: string[];
   subject: string;
   text: string;
 }) => {
   if (env.nodeEnv !== 'production') {
     console.log('[email:dev]', {
       toDomain: to.includes('@') ? to.split('@')[1] : 'unknown',
+      ...(bcc ? { hiddenRecipients: bcc.length } : {}),
       subject,
       textPreview: `${text.slice(0, 80)}${text.length > 80 ? '…' : ''}`,
     });
@@ -165,6 +169,7 @@ export const sendEmail = async ({
   await transporter.sendMail({
     from: env.smtpFrom,
     to,
+    bcc,
     subject,
     text,
   });

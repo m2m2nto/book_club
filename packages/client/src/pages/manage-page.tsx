@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { NotifyCheckbox } from '../components/notify-checkbox';
 import { Page, PageStatus, Section } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useBooks } from '../hooks/use-books';
@@ -55,6 +56,7 @@ const StartSession = () => {
   });
   const [lastDay, setLastDay] = useState('');
   const [includeEarlier, setIncludeEarlier] = useState(false);
+  const [notify, setNotify] = useState(true);
 
   return (
     <form
@@ -66,6 +68,7 @@ const StartSession = () => {
             title,
             closesAt: endOfDay(lastDay),
             bookIds: includeEarlier ? earlier.map((book) => book.id) : [],
+            notify,
           },
           { onSuccess: (session) => navigate(`/surveys/${session.id}`) },
         );
@@ -108,6 +111,7 @@ const StartSession = () => {
           )
         </label>
       ) : null}
+      <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button disabled={startSession.isPending} type="submit">
         Start the session
       </Button>

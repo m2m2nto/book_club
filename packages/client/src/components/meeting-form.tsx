@@ -2,7 +2,9 @@ import { useState } from 'react';
 
 import { useBooks } from '../hooks/use-books';
 import type { MeetingBook, MeetingInput } from '../hooks/use-meetings';
+import { today } from '../lib/format';
 import { BookChecklist } from './book-row';
+import { NotifyCheckbox } from './notify-checkbox';
 import { Button } from './ui/button';
 
 type MeetingFormProps = {
@@ -57,6 +59,9 @@ export const MeetingForm = ({
   const [meeting, setMeeting] = useState<MeetingInput>(
     initial ?? { date: '', time: '', location: '', bookIds: [] },
   );
+  const [notify, setNotify] = useState(true);
+  // Correcting a meeting that already happened is not news.
+  const canNotify = !meeting.date || meeting.date >= today();
   const waiting = (useBooks().data ?? []).filter(
     (book) => book.status === 'pipeline',
   );
@@ -68,7 +73,7 @@ export const MeetingForm = ({
       className="surface-base space-y-4 p-5"
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit(meeting);
+        onSubmit({ ...meeting, notify: notify && canNotify });
       }}
     >
       <label className="field-shell">
@@ -91,6 +96,9 @@ export const MeetingForm = ({
         onChange={(bookIds) => change({ bookIds })}
         selected={meeting.bookIds}
       />
+      {canNotify ? (
+        <NotifyCheckbox checked={notify} onChange={setNotify} />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button disabled={isSaving} type="submit">
           {isSaving ? 'Saving…' : submitLabel}

@@ -2,6 +2,11 @@ import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 
+import {
+  booksChosen,
+  suggestionsOpened,
+  votingOpened,
+} from '../../../shared/src/messages.js';
 import { db } from '../db/client.js';
 import {
   bookSurveyOptionsTable,
@@ -9,7 +14,9 @@ import {
   bookSurveysTable,
   booksTable,
 } from '../db/schema.js';
+import { env } from '../env.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { notifyMembers } from '../services/notifications.js';
 
 // A book survey is the club's yearly session: members suggest books, then
 // vote, and the books with the most points become the reading list.
@@ -21,12 +28,17 @@ const router = Router();
 
 const idSchema = z.coerce.number().int().positive();
 const closesAtSchema = z.string().datetime({ offset: true });
+const notifySchema = z.boolean().optional().default(false);
 const createSessionSchema = z.object({
   title: z.string().trim().min(1).max(200),
   closesAt: closesAtSchema,
   bookIds: z.array(idSchema).optional().default([]),
+  notify: notifySchema,
 });
-const openVotingSchema = z.object({ closesAt: closesAtSchema });
+const openVotingSchema = z.object({
+  closesAt: closesAtSchema,
+  notify: notifySchema,
+});
 const suggestionSchema = z.object({
   title: z.string().trim().min(1).max(200),
   author: z.string().trim().min(1).max(200),
@@ -37,7 +49,10 @@ const suggestionSchema = z.object({
 const voteSchema = z.object({
   votes: z.array(z.object({ optionId: idSchema, points: idSchema })).min(1),
 });
-const resolveTieSchema = z.object({ bookIds: z.array(idSchema).min(1) });
+const resolveTieSchema = z.object({
+  bookIds: z.array(idSchema).min(1),
+  notify: notifySchema,
+});
 
 const fail = (res: Response, status: number, code: string, message: string) => {
   res.status(status).json({ data: null, error: { code, message } });
@@ -262,9 +277,11 @@ router.post('/', requireAdmin, async (req, res) => {
       : []),
   ]);
 
-  res
-    .status(201)
-    .json({ data: await mapSession(created!.id, req.user!.id), error: null });
+  const session = (await mapSession(created!.id, req.user!.id))!;
+  const emailed = body.data.notify
+    ? await notifyMembers(suggestionsOpened(session, env.clientUrl))
+    : undefined;
+  res.status(201).json({ data: { ...session, emailed }, error: null });
 });
 
 router.post('/:id/suggestions', requireAuth, async (req, res) => {
@@ -407,7 +424,12 @@ router.patch('/:id/open-voting', requireAdmin, async (req, res) => {
     .set({ status: 'open', closesAt: body.data.closesAt })
     .where(eq(bookSurveysTable.id, id.data))
     .run();
-  res.json({ data: await mapSession(id.data, req.user!.id), error: null });
+
+  const opened = (await mapSession(id.data, req.user!.id))!;
+  const emailed = body.data.notify
+    ? await notifyMembers(votingOpened(opened, env.clientUrl))
+    : undefined;
+  res.json({ data: { ...opened, emailed }, error: null });
 });
 
 router.post('/:id/vote', requireAuth, async (req, res) => {
@@ -505,7 +527,13 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     await closeSession(survey.id, winners, req.user!.id);
   }
 
-  res.json({ data: await mapSession(survey.id, req.user!.id), error: null });
+  const closed = (await mapSession(survey.id, req.user!.id))!;
+  // With a tie there is no result yet; settling it sends the email.
+  const emailed =
+    req.body?.notify === true && !seats
+      ? await notifyMembers(booksChosen(closed, env.clientUrl))
+      : undefined;
+  res.json({ data: { ...closed, emailed }, error: null });
 });
 
 router.patch('/:id/resolve-tie', requireAdmin, async (req, res) => {
@@ -540,7 +568,12 @@ router.patch('/:id/resolve-tie', requireAdmin, async (req, res) => {
   }
 
   await closeSession(survey.id, [...winners, ...picked], req.user!.id);
-  res.json({ data: await mapSession(survey.id, req.user!.id), error: null });
+
+  const closed = (await mapSession(survey.id, req.user!.id))!;
+  const emailed = body.data.notify
+    ? await notifyMembers(booksChosen(closed, env.clientUrl))
+    : undefined;
+  res.json({ data: { ...closed, emailed }, error: null });
 });
 
 export const bookSurveysRouter = router;

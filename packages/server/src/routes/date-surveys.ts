@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
+import { datesAsked, meetingPlanned } from '../../../shared/src/messages.js';
 import { db } from '../db/client.js';
 import {
   dateSurveyOptionsTable,
@@ -9,11 +10,14 @@ import {
   dateSurveysTable,
   meetingsTable,
 } from '../db/schema.js';
+import { env } from '../env.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import {
   findBookProblem,
+  getMeetingBooks,
   linkBooksToNewMeeting,
 } from '../services/meeting-books.js';
+import { notifyMembers } from '../services/notifications.js';
 
 const router = Router();
 
@@ -26,6 +30,7 @@ const createDateSurveySchema = z.object({
   dates: z.array(z.string().trim().min(1).max(50)).min(2),
   time: z.string().trim().min(1).max(50),
   location: z.string().trim().min(1).max(500),
+  notify: z.boolean().optional().default(false),
 });
 const voteDateSurveySchema = z.object({
   optionIds: z.array(z.coerce.number().int().positive()).min(1),
@@ -36,6 +41,7 @@ const closeDateSurveySchema = z.object({
     .array(z.coerce.number().int().positive())
     .transform((ids) => [...new Set(ids)])
     .optional(),
+  notify: z.boolean().optional().default(false),
 });
 
 const mapDateSurvey = async (surveyId: number) => {
@@ -154,7 +160,11 @@ router.post('/', requireAdmin, async (req, res) => {
     ),
   ]);
 
-  res.status(201).json({ data: await mapDateSurvey(survey!.id), error: null });
+  const created = (await mapDateSurvey(survey!.id))!;
+  const emailed = parsedBody.data.notify
+    ? await notifyMembers(datesAsked(created, env.clientUrl))
+    : undefined;
+  res.status(201).json({ data: { ...created, emailed }, error: null });
 });
 
 router.post('/:id/vote', requireAuth, async (req, res) => {
@@ -332,7 +342,23 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     ...linkBooksToNewMeeting(bookIds),
   ]);
 
-  res.json({ data: await mapDateSurvey(id), error: null });
+  const closed = (await mapDateSurvey(id))!;
+  const meetingId = closed.meetingId!;
+  const emailed = parsedBody.data.notify
+    ? await notifyMembers(
+        meetingPlanned(
+          {
+            id: meetingId,
+            date: selectedOption.proposedDate,
+            time: survey.time,
+            location: survey.location,
+            books: (await getMeetingBooks([meetingId])).get(meetingId) ?? [],
+          },
+          env.clientUrl,
+        ),
+      )
+    : undefined;
+  res.json({ data: { ...closed, emailed }, error: null });
 });
 
 export const dateSurveysRouter = router;

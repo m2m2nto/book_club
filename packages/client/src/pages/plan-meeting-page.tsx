@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { MeetingForm, TimeAndPlace } from '../components/meeting-form';
+import { NotifyCheckbox } from '../components/notify-checkbox';
 import { Page } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useCreateDatePoll, useCreateMeeting } from '../hooks/use-meetings';
@@ -14,6 +15,7 @@ const AskForDates = () => {
   const [dates, setDates] = useState(['', '']);
   const [place, setPlace] = useState({ time: '', location: '' });
   const [lastDay, setLastDay] = useState('');
+  const [notify, setNotify] = useState(true);
 
   return (
     <form
@@ -26,6 +28,7 @@ const AskForDates = () => {
             closesAt: endOfDay(lastDay),
             dates: dates.filter(Boolean),
             ...place,
+            notify,
           },
           { onSuccess: (poll) => navigate(`/date-surveys/${poll.id}`) },
         );
@@ -75,6 +78,7 @@ const AskForDates = () => {
         />
       </label>
       <p className="text-sm">You choose the books when you confirm the date.</p>
+      <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button disabled={createPoll.isPending} type="submit">
         Ask members
       </Button>

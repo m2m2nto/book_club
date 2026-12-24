@@ -2,6 +2,11 @@ import { asc, count, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
+import {
+  meetingCancelled,
+  meetingChanged,
+  meetingPlanned,
+} from '../../../shared/src/messages.js';
 import { db } from '../db/client.js';
 import {
   booksTable,
@@ -10,12 +15,14 @@ import {
   rsvpsTable,
   usersTable,
 } from '../db/schema.js';
+import { env } from '../env.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import {
   findBookProblem,
   getMeetingBooks,
   linkBooksToNewMeeting,
 } from '../services/meeting-books.js';
+import { notifyMembers } from '../services/notifications.js';
 
 const router = Router();
 
@@ -30,6 +37,7 @@ const createMeetingSchema = z.object({
   time: z.string().trim().min(1).max(50),
   location: z.string().trim().min(1).max(500),
   bookIds: bookIdsSchema.optional().default([]),
+  notify: z.boolean().optional().default(false),
 });
 const rsvpBodySchema = z.object({
   status: z.enum(['yes', 'no', 'maybe']),
@@ -158,7 +166,7 @@ router.post('/', requireAdmin, async (req, res) => {
     return;
   }
 
-  const { date, time, location, bookIds } = parsedBody.data;
+  const { date, time, location, bookIds, notify } = parsedBody.data;
 
   const problem = await findBookProblem(bookIds, null);
   if (problem) {
@@ -177,7 +185,11 @@ router.post('/', requireAdmin, async (req, res) => {
     ...linkBooksToNewMeeting(bookIds),
   ]);
 
-  res.status(201).json({ data: await mapMeeting(created!.id), error: null });
+  const meeting = (await mapMeeting(created!.id))!;
+  const emailed = notify
+    ? await notifyMembers(meetingPlanned(meeting, env.clientUrl))
+    : undefined;
+  res.status(201).json({ data: { ...meeting, emailed }, error: null });
 });
 
 router.patch('/:id', requireAdmin, async (req, res) => {
@@ -282,7 +294,19 @@ router.patch('/:id', requireAdmin, async (req, res) => {
         ]
       : []),
   ]);
-  res.json({ data: await mapMeeting(id), error: null });
+
+  const hasNews =
+    added.length > 0 ||
+    removed.length > 0 ||
+    (['date', 'time', 'location'] as const).some(
+      (field) => meeting[field] !== existing[field],
+    );
+  const saved = (await mapMeeting(id))!;
+  const emailed =
+    req.body.notify === true && hasNews
+      ? await notifyMembers(meetingChanged(saved, existing.date, env.clientUrl))
+      : undefined;
+  res.json({ data: { ...saved, emailed }, error: null });
 });
 
 router.delete('/:id', requireAdmin, async (req, res) => {
@@ -329,7 +353,13 @@ router.delete('/:id', requireAdmin, async (req, res) => {
       .where(eq(meetingsTable.id, id)),
     ...(bookIds.length ? releaseBooks(bookIds) : []),
   ]);
-  res.json({ data: await mapMeeting(id), error: null });
+
+  const cancelled = (await mapMeeting(id))!;
+  const emailed =
+    req.query.notify === 'true' && existing.status === 'scheduled'
+      ? await notifyMembers(meetingCancelled(cancelled))
+      : undefined;
+  res.json({ data: { ...cancelled, emailed }, error: null });
 });
 
 router.put('/:id/rsvp', requireAuth, async (req, res) => {

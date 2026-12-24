@@ -1,9 +1,12 @@
+import { meetingCancelled, meetingPlanned } from '@book-club/shared';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { BookRow } from '../components/book-row';
 import { CopyLink } from '../components/copy-link';
+import { CopyMessage } from '../components/copy-message';
 import { MeetingForm } from '../components/meeting-form';
+import { NotifyCheckbox } from '../components/notify-checkbox';
 import { Page, PageStatus, Section } from '../components/page';
 import { RsvpButtons, rsvpLabels } from '../components/rsvp-buttons';
 import { Button } from '../components/ui/button';
@@ -22,6 +25,10 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
   const updateMeeting = useUpdateMeeting(meeting.id);
   const cancelMeeting = useCancelMeeting(meeting.id);
   const [isEditing, setIsEditing] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [notify, setNotify] = useState(true);
+  // Cancelling a meeting whose day has passed is not news.
+  const canNotify = meeting.date >= today();
 
   if (isEditing) {
     return (
@@ -45,6 +52,34 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
         plannedBooks={meeting.books}
         submitLabel="Save"
       />
+    );
+  }
+
+  if (isCancelling) {
+    return (
+      <div className="surface-tint space-y-4 p-5">
+        <h2 className="font-bold">Cancel this meeting?</h2>
+        <p>Its books go back to the reading list.</p>
+        {canNotify ? (
+          <NotifyCheckbox checked={notify} onChange={setNotify} />
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            disabled={cancelMeeting.isPending}
+            onClick={() => cancelMeeting.mutate(notify && canNotify)}
+            type="button"
+          >
+            Yes, cancel it
+          </Button>
+          <Button
+            onClick={() => setIsCancelling(false)}
+            type="button"
+            variant="ghost"
+          >
+            Back
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -73,6 +108,9 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
           </Button>
         ) : null}
         <CopyLink />
+        <CopyMessage
+          text={meetingPlanned(meeting, window.location.origin).text}
+        />
         <Button
           onClick={() => setIsEditing(true)}
           type="button"
@@ -82,16 +120,7 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
         </Button>
         <Button
           className="text-[color:var(--color-error-base)]"
-          disabled={cancelMeeting.isPending}
-          onClick={() => {
-            if (
-              window.confirm(
-                'Cancel this meeting? Its books go back to the reading list.',
-              )
-            ) {
-              cancelMeeting.mutate(undefined);
-            }
-          }}
+          onClick={() => setIsCancelling(true)}
           type="button"
           variant="ghost"
         >
@@ -118,9 +147,14 @@ export const MeetingDetailPage = () => {
       tone="pink"
     >
       {meeting.status === 'cancelled' ? (
-        <p className="font-semibold text-[color:var(--color-error-base)]">
-          This meeting was cancelled.
-        </p>
+        <>
+          <p className="font-semibold text-[color:var(--color-error-base)]">
+            This meeting was cancelled.
+          </p>
+          {user.role === 'admin' && meeting.date >= today() ? (
+            <CopyMessage text={meetingCancelled(meeting).text} />
+          ) : null}
+        </>
       ) : (
         <Section title="Books">
           {meeting.books.length ? (

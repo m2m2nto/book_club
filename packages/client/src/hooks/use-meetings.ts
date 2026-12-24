@@ -35,6 +35,7 @@ export type MeetingInput = {
   time: string;
   location: string;
   bookIds: number[];
+  notify?: boolean;
 };
 
 export type DatePoll = {
@@ -96,7 +97,10 @@ export const useUpdateMeeting = (id: number) =>
 
 export const useCancelMeeting = (id: number) =>
   useSave(
-    () => apiFetch<MeetingDetail>(`/api/meetings/${id}`, { method: 'DELETE' }),
+    (notify: boolean) =>
+      apiFetch<MeetingDetail>(`/api/meetings/${id}?notify=${notify}`, {
+        method: 'DELETE',
+      }),
     'Could not cancel the meeting.',
   );
 
@@ -115,6 +119,7 @@ export const useCreateDatePoll = () =>
       dates: string[];
       time: string;
       location: string;
+      notify: boolean;
     }) => apiFetch<DatePoll>('/api/date-surveys', json('POST', poll)),
     'Could not ask for dates.',
   );
@@ -131,7 +136,7 @@ export const useAnswerDatePoll = (id: number) =>
 
 export const useConfirmDate = (id: number) =>
   useSave(
-    (choice: { optionId: number; bookIds: number[] }) =>
+    (choice: { optionId: number; bookIds: number[]; notify: boolean }) =>
       apiFetch<DatePoll>(
         `/api/date-surveys/${id}/close`,
         json('PATCH', choice),

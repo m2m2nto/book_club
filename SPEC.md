@@ -182,6 +182,16 @@ Called a book survey in the code and API.
 | M6 | RSVP | Members can answer `yes`, `no`, or `maybe` and change it through the day of the meeting. RSVPs close the next day, or when the meeting is cancelled. |
 | M7 | Edit and finish | Admin can edit or cancel a meeting. Marking it done sets it to `completed` and its books to `read`, with the meeting date. The recap has no screen. |
 
+### Notifications
+
+| # | Feature | Behavior |
+|---|---------|-------------------|
+| N1 | Email members | "Email members about this" is ticked by default when an admin asks for dates, plans, edits or cancels a meeting, confirms a date, starts a session, opens voting, closes voting, or settles a tie. Not offered for a meeting whose day has passed. |
+| N2 | Recipients | One email with hidden recipients to every active member, admins included, except those flagged `emailReminderOptOut`. |
+| N3 | Nothing to tell | Saving a meeting without changing its date, time, place, or books sends nothing. Closing a vote that ends in a tie sends nothing until the tie is settled. |
+| N4 | Failure | The change is saved even if the email fails. The admin is told either way. |
+| N5 | Message for the chat | Admins can copy the same ready-made text, link included, to paste in the group chat. Works without SMTP. |
+
 ### Reminder Emails
 
 | # | Feature | Behavior |
@@ -216,7 +226,6 @@ Considered for v1 but not built:
 
 - Changing your own password while signed in (use a reset link)
 - Editing a user's email address
-- Copyable reminder text for sharing outside the app
 - A screen for the reminder opt-out
 
 ## Data Model
@@ -341,7 +350,7 @@ Meetings
   GET    /api/meetings/:id
   POST   /api/meetings           # admin
   PATCH  /api/meetings/:id       # admin
-  DELETE /api/meetings/:id       # admin, marks as cancelled
+  DELETE /api/meetings/:id       # admin, marks as cancelled; ?notify=true emails members
   PUT    /api/meetings/:id/rsvp
   GET    /api/meetings/:id/rsvps
 
@@ -351,6 +360,9 @@ Date Surveys
   POST   /api/date-surveys             # admin
   POST   /api/date-surveys/:id/vote
   PATCH  /api/date-surveys/:id/close   # admin, creates the meeting
+
+Admin actions that members may hear about take `notify: true` in the body.
+The answer then has `emailed`: how many members, or null if it failed.
 
 Dashboard and Stats
   GET    /api/dashboard
@@ -426,6 +438,7 @@ Required coverage areas:
 - ratings, public comments, and private notes
 - RSVP creation and updates
 - reminder recipients and duplicate protection
+- notification recipients, and saving when the email fails
 - database export authorization
 
 ## Boundaries

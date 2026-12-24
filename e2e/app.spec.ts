@@ -119,6 +119,7 @@ test('the club chooses its reading list', async ({ browser }) => {
   await admin.getByLabel(/include earlier suggestions/i).check();
   await admin.getByRole('button', { name: 'Start the session' }).click();
   await admin.waitForURL('**/surveys/*');
+  await expect(admin.getByText(/^Emailed \d+ members\.$/)).toBeVisible();
   const sessionUrl = admin.url();
 
   await member.goto('/');
@@ -182,6 +183,7 @@ test('the club finds a date for two books and a member answers', async ({
   await admin.getByLabel(/Kindred/).check();
   await admin.getByRole('button', { name: 'Confirm the meeting' }).click();
   await admin.waitForURL('**/meetings/*');
+  const meetingUrl = admin.url();
 
   await member.goto('/');
   await expect(member.getByText('Next meeting')).toBeVisible();
@@ -193,6 +195,21 @@ test('the club finds a date for two books and a member answers', async ({
     .click();
   await expect(member.getByText('Coming (1)')).toBeVisible();
   await expect(member.getByText('Member User')).toBeVisible();
+
+  // The organizer shares it in the chat, then calls it off.
+  await admin.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await admin.goto(meetingUrl);
+  await admin.getByRole('button', { name: /copy message/i }).click();
+  await expect(admin.getByText('Message copied.')).toBeVisible();
+  const message = await admin.evaluate(() => navigator.clipboard.readText());
+  expect(message).toContain('Where: Library');
+  expect(message).toContain(meetingUrl);
+
+  await admin.getByRole('button', { name: 'Cancel meeting' }).click();
+  await expect(admin.getByLabel('Email members about this')).toBeChecked();
+  await admin.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(admin.getByText('This meeting was cancelled.')).toBeVisible();
+  await expect(admin.getByText(/^Emailed \d+ members\.$/)).toBeVisible();
 });
 
 test('admin can trigger a reset link and a member can sign in with the new password', async ({

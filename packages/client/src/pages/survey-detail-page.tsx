@@ -1,3 +1,8 @@
+import {
+  booksChosen,
+  suggestionsOpened,
+  votingOpened,
+} from '@book-club/shared';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -5,6 +10,8 @@ import { BookCover } from '../components/book-cover';
 import { BookForm } from '../components/book-form';
 import { BookRow, BookSummaryLine } from '../components/book-row';
 import { CopyLink } from '../components/copy-link';
+import { CopyMessage } from '../components/copy-message';
+import { NotifyCheckbox } from '../components/notify-checkbox';
 import { Page, PageStatus, Section } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
@@ -101,17 +108,23 @@ const Suggesting = ({ session, user }: StageProps) => {
 const OpenVoting = ({ session }: { session: YearlySession }) => {
   const openVoting = useOpenVoting(session.id);
   const [lastDay, setLastDay] = useState('');
+  const [notify, setNotify] = useState(true);
 
   return (
     <form
       className="surface-tint space-y-4 p-5"
       onSubmit={(event) => {
         event.preventDefault();
-        openVoting.mutate(endOfDay(lastDay));
+        openVoting.mutate({ closesAt: endOfDay(lastDay), notify });
       }}
     >
       <h2 className="font-bold">For organizers</h2>
-      <CopyLink />
+      <div className="flex flex-wrap gap-2">
+        <CopyLink />
+        <CopyMessage
+          text={suggestionsOpened(session, window.location.origin).text}
+        />
+      </div>
       <label className="field-shell">
         Last day to vote
         <input
@@ -129,6 +142,7 @@ const OpenVoting = ({ session }: { session: YearlySession }) => {
           ? ` With ${session.winnerCount} suggestions or fewer, every book makes the list.`
           : ` The ${session.winnerCount} books with the most points make the list.`}
       </p>
+      <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button
         disabled={!session.options.length || openVoting.isPending}
         type="submit"
@@ -143,6 +157,7 @@ const Voting = ({ session, user }: StageProps) => {
   const { showToast } = useToast();
   const vote = useVote(session.id);
   const closeVoting = useCloseVoting(session.id);
+  const [notify, setNotify] = useState(true);
   // Null until something is changed, so saved points stay in view.
   const [changed, setChanged] = useState<Vote[] | null>(null);
   const given = changed ?? session.myVotes;
@@ -187,19 +202,27 @@ const Voting = ({ session, user }: StageProps) => {
           </p>
           <div className="flex flex-wrap gap-2">
             <CopyLink />
-            <Button
-              disabled={closeVoting.isPending}
-              onClick={() => {
-                if (window.confirm('Close the vote? It cannot be reopened.')) {
-                  closeVoting.mutate(undefined);
-                }
-              }}
-              type="button"
-              variant="secondary"
-            >
-              Close voting
-            </Button>
+            <CopyMessage
+              text={votingOpened(session, window.location.origin).text}
+            />
           </div>
+          <NotifyCheckbox
+            checked={notify}
+            label="Email members the result"
+            onChange={setNotify}
+          />
+          <Button
+            disabled={closeVoting.isPending}
+            onClick={() => {
+              if (window.confirm('Close the vote? It cannot be reopened.')) {
+                closeVoting.mutate(notify);
+              }
+            }}
+            type="button"
+            variant="secondary"
+          >
+            Close voting
+          </Button>
         </div>
       ) : null}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -298,6 +321,7 @@ const Voting = ({ session, user }: StageProps) => {
 const SettleTie = ({ session, user }: StageProps) => {
   const settleTie = useSettleTie(session.id);
   const [picked, setPicked] = useState<number[]>([]);
+  const [notify, setNotify] = useState(true);
   const seats = session.tieBreak?.seats ?? 0;
   const tied = session.tieBreak?.bookIds ?? [];
 
@@ -345,9 +369,14 @@ const SettleTie = ({ session, user }: StageProps) => {
             );
           })}
       </ul>
+      <NotifyCheckbox
+        checked={notify}
+        label="Email members the result"
+        onChange={setNotify}
+      />
       <Button
         disabled={picked.length !== seats || settleTie.isPending}
-        onClick={() => settleTie.mutate(picked)}
+        onClick={() => settleTie.mutate({ bookIds: picked, notify })}
         type="button"
       >
         Complete the list ({picked.length} of {seats})
@@ -356,7 +385,7 @@ const SettleTie = ({ session, user }: StageProps) => {
   );
 };
 
-const Results = ({ session }: { session: YearlySession }) => {
+const Results = ({ session, user }: StageProps) => {
   const renderList = (options: SessionOption[]) => (
     <ul className={listClass}>
       {options.map((option) => (
@@ -373,6 +402,9 @@ const Results = ({ session }: { session: YearlySession }) => {
 
   return (
     <Page intro="Voting has ended. Here is the result." title={session.title}>
+      {user.role === 'admin' ? (
+        <CopyMessage text={booksChosen(session, window.location.origin).text} />
+      ) : null}
       <Section title="On the reading list">
         {renderList(session.options.filter((option) => option.chosen))}
       </Section>
@@ -397,5 +429,5 @@ export const SurveyDetailPage = () => {
   if (session.status === 'tie-break-required') {
     return <SettleTie session={session} user={user} />;
   }
-  return <Results session={session} />;
+  return <Results session={session} user={user} />;
 };

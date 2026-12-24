@@ -14,8 +14,25 @@ export const useSave = <Input, Result>(
     mutationFn: save,
     // Not awaited: refreshing can remove the form that asked for the save,
     // and then its own next step, such as opening the new page, is skipped.
-    onSuccess: () => {
+    onSuccess: (result) => {
       void queryClient.invalidateQueries();
+
+      // Set only when members were to be emailed; null means that failed.
+      const emailed = (result as { emailed?: number | null } | null)?.emailed;
+      if (emailed === null) {
+        showToast({
+          title: 'Saved, but the email to members failed.',
+          description: 'Copy the message into the group chat instead.',
+          variant: 'error',
+          durationMs: 10_000,
+        });
+      } else if (emailed !== undefined) {
+        showToast({
+          title:
+            emailed === 1 ? 'Emailed 1 member.' : `Emailed ${emailed} members.`,
+          variant: 'success',
+        });
+      }
     },
     onError: (error) =>
       showToast({

@@ -58,8 +58,12 @@ export const useSession = (id: number) =>
 
 export const useStartSession = () =>
   useSave(
-    (body: { title: string; closesAt: string; bookIds: number[] }) =>
-      send(path, 'POST', body),
+    (body: {
+      title: string;
+      closesAt: string;
+      bookIds: number[];
+      notify: boolean;
+    }) => send(path, 'POST', body),
     'Could not start the session.',
   );
 
@@ -78,8 +82,8 @@ export const useRemoveSuggestion = (id: number) =>
 
 export const useOpenVoting = (id: number) =>
   useSave(
-    (closesAt: string) =>
-      send(`${path}/${id}/open-voting`, 'PATCH', { closesAt }),
+    (body: { closesAt: string; notify: boolean }) =>
+      send(`${path}/${id}/open-voting`, 'PATCH', body),
     'Could not open voting.',
   );
 
@@ -91,13 +95,13 @@ export const useVote = (id: number) =>
 
 export const useCloseVoting = (id: number) =>
   useSave(
-    () => send(`${path}/${id}/close`, 'PATCH'),
+    (notify: boolean) => send(`${path}/${id}/close`, 'PATCH', { notify }),
     'Could not close voting.',
   );
 
 export const useSettleTie = (id: number) =>
   useSave(
-    (bookIds: number[]) =>
-      send(`${path}/${id}/resolve-tie`, 'PATCH', { bookIds }),
+    (body: { bookIds: number[]; notify: boolean }) =>
+      send(`${path}/${id}/resolve-tie`, 'PATCH', body),
     'Could not save the list.',
   );

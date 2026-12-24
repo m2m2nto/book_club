@@ -1,8 +1,11 @@
+import { datesAsked } from '@book-club/shared';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { BookChecklist } from '../components/book-row';
 import { CopyLink } from '../components/copy-link';
+import { CopyMessage } from '../components/copy-message';
+import { NotifyCheckbox } from '../components/notify-checkbox';
 import { Page, PageStatus } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
@@ -25,6 +28,7 @@ const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
   );
   const [optionId, setOptionId] = useState<number | null>(null);
   const [bookIds, setBookIds] = useState(poll.bookId ? [poll.bookId] : []);
+  const [notify, setNotify] = useState(true);
 
   return (
     <form
@@ -33,7 +37,7 @@ const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
         event.preventDefault();
         if (optionId === null) return;
         confirmDate.mutate(
-          { optionId, bookIds },
+          { optionId, bookIds, notify },
           {
             onSuccess: (closed) => navigate(`/meetings/${closed.meetingId}`),
           },
@@ -41,7 +45,10 @@ const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
       }}
     >
       <h2 className="font-bold">For organizers</h2>
-      <CopyLink />
+      <div className="flex flex-wrap gap-2">
+        <CopyLink />
+        <CopyMessage text={datesAsked(poll, window.location.origin).text} />
+      </div>
       <fieldset>
         <legend className="field-shell">Confirm a date</legend>
         {poll.options.map((option) => (
@@ -59,6 +66,7 @@ const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
         ))}
       </fieldset>
       <BookChecklist books={books} onChange={setBookIds} selected={bookIds} />
+      <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button disabled={confirmDate.isPending} type="submit">
         Confirm the meeting
       </Button>
