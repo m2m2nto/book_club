@@ -161,6 +161,9 @@ export const BookDetailPage = () => {
   const isAdmin = useAuth().data?.role === 'admin';
   const [isEditing, setIsEditing] = useState(false);
   if (!book) return <PageStatus error={error} />;
+  const edition = [book.publishedYear, book.pages && `${book.pages} pages`]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Page intro={book.author} title={book.title}>
@@ -172,7 +175,10 @@ export const BookDetailPage = () => {
           <p>
             <span className="tag">{statusLabels[book.status]}</span>
           </p>
-          <BookFacts book={book} />
+          <div>
+            <BookFacts book={book} />
+            {edition ? <span className="block text-sm">{edition}</span> : null}
+          </div>
           {book.description ? (
             <p className="whitespace-pre-line leading-7">{book.description}</p>
           ) : null}
