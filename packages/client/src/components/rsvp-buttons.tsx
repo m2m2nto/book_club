@@ -18,16 +18,17 @@ export const RsvpButtons = ({
 
   return (
     <div>
-      <p className="text-sm font-semibold text-[color:var(--color-text-primary)]">
-        {answer ? 'Your answer' : 'Are you coming?'}
-      </p>
+      <p className="font-bold">{answer ? 'Your answer' : 'Are you coming?'}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {(['yes', 'maybe', 'no'] as const).map((status) => (
           <button
             aria-pressed={answer === status}
-            className={cn('choice justify-center px-1 text-sm', {
-              'choice--on': answer === status,
-            })}
+            className={cn(
+              'choice min-h-[3.25rem] justify-center rounded-[var(--radius-pill)] px-1 text-[clamp(0.8rem,4vw,1rem)]',
+              {
+                'choice--on': answer === status,
+              },
+            )}
             disabled={saveRsvp.isPending}
             key={status}
             onClick={() => saveRsvp.mutate(status)}

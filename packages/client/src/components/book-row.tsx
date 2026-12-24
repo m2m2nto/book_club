@@ -1,32 +1,42 @@
 import type { ReactNode } from 'react';
-import { BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-type BookSummary = { title: string; author: string; coverUrl: string | null };
+import { BookCover, type BookSummary } from './book-cover';
 
 export const BookSummaryLine = ({ book }: { book: BookSummary }) => (
   <span className="flex min-w-0 flex-1 items-center gap-3 text-left">
-    {book.coverUrl ? (
-      <img
-        alt=""
-        className="h-16 w-11 flex-none rounded object-cover"
-        loading="lazy"
-        src={book.coverUrl}
-      />
-    ) : (
-      <span className="flex h-16 w-11 flex-none items-center justify-center rounded bg-[color:var(--color-canvas-subtle)] text-[color:var(--color-text-muted)]">
-        <BookOpen aria-hidden className="h-4 w-4" />
-      </span>
-    )}
+    <BookCover book={book} className="w-12" />
     <span className="min-w-0">
-      <span className="block font-semibold text-[color:var(--color-text-primary)]">
+      <span className="block text-lg font-bold leading-tight">
         {book.title}
       </span>
-      <span className="block text-sm text-[color:var(--color-text-secondary)]">
-        {book.author}
-      </span>
+      <span className="block text-base">{book.author}</span>
     </span>
   </span>
+);
+
+// Covers side by side, for browsing.
+export const BookGrid = <T extends BookSummary & { id: number }>({
+  books,
+  note,
+}: {
+  books: T[];
+  note?: (book: T) => ReactNode;
+}) => (
+  <ul className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-3 gap-y-6 sm:grid-cols-5 sm:gap-x-4">
+    {books.map((book) => (
+      <li className="min-w-0" key={book.id}>
+        <Link className="block" to={`/books/${book.id}`}>
+          <BookCover book={book} />
+          <span className="mt-2 block text-base font-bold leading-tight [overflow-wrap:anywhere]">
+            {book.title}
+          </span>
+          <span className="mt-0.5 block text-sm">{book.author}</span>
+        </Link>
+        {note?.(book)}
+      </li>
+    ))}
+  </ul>
 );
 
 export const BookRow = ({

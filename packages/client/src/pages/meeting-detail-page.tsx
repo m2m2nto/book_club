@@ -115,6 +115,7 @@ export const MeetingDetailPage = () => {
     <Page
       intro={`${meeting.time} · ${meeting.location}`}
       title={formatDate(meeting.date)}
+      tone="pink"
     >
       {meeting.status === 'cancelled' ? (
         <p className="font-semibold text-[color:var(--color-error-base)]">

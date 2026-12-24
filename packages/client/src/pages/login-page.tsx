@@ -66,8 +66,8 @@ export const LoginPage = () => {
 
   return (
     <div className="app-shell max-w-md">
-      <div className="space-y-6 pt-8">
-        <h1 className="page-title">
+      <div className="space-y-6 sm:pt-8">
+        <h1 className="field field--pink page-title">
           {mode === 'login' ? 'Book Club' : 'Forgot your password?'}
         </h1>
         {mode === 'forgot' ? (

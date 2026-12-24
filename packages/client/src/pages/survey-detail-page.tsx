@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 
+import { BookCover } from '../components/book-cover';
 import { BookForm } from '../components/book-form';
 import { BookRow, BookSummaryLine } from '../components/book-row';
 import { CopyLink } from '../components/copy-link';
@@ -43,6 +45,7 @@ const Suggesting = ({ session, user }: StageProps) => {
           : `Suggest books until ${formatDeadline(session.closesAt)}. Then everyone picks ${session.maxVotes}.`
       }
       title={session.title}
+      tone="sun"
     >
       {isAdmin ? <OpenVoting session={session} /> : null}
       {!isOver || isAdmin ? (
@@ -155,6 +158,7 @@ const Voting = ({ session, user }: StageProps) => {
           : `Pick up to ${session.maxVotes} books until ${formatDeadline(session.closesAt)}. You can change your picks until then.`
       }
       title={session.title}
+      tone="sun"
     >
       {user.role === 'admin' ? (
         <div className="surface-tint space-y-4 p-5">
@@ -182,14 +186,23 @@ const Voting = ({ session, user }: StageProps) => {
           </div>
         </div>
       ) : null}
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {session.options.map((option) => {
           const isPicked = picks.includes(option.id);
           return (
-            <li key={option.id}>
+            // An open description needs the full width to be readable.
+            <li
+              className="min-w-0 has-[details[open]]:col-span-full"
+              key={option.id}
+            >
               <button
                 aria-pressed={isPicked}
-                className={cn('choice', { 'choice--on': isPicked })}
+                className={cn(
+                  'choice relative flex-col justify-start gap-2 border-transparent px-2 pb-3 pt-4 text-center',
+                  isPicked
+                    ? 'choice--on'
+                    : 'bg-[color:var(--color-canvas-subtle)]',
+                )}
                 disabled={isOver || (isFull && !isPicked)}
                 onClick={() =>
                   setChanged(
@@ -200,15 +213,25 @@ const Voting = ({ session, user }: StageProps) => {
                 }
                 type="button"
               >
-                <BookSummaryLine book={option} />
-                <span className="flex-none text-sm text-[color:var(--color-text-accent)]">
-                  {isPicked ? 'Picked' : ''}
+                <BookCover book={option} className="w-28" />
+                <span className="max-w-full font-bold leading-tight [overflow-wrap:anywhere]">
+                  {option.title}
+                  <span className="mt-0.5 block text-sm font-normal">
+                    {option.author}
+                  </span>
                 </span>
+                {isPicked ? (
+                  <span className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--color-field-sun)] text-[color:var(--color-text-primary)]">
+                    <Check aria-hidden className="h-6 w-6" strokeWidth={4} />
+                  </span>
+                ) : null}
               </button>
               {option.description ? (
-                <details className="px-3 py-2 text-sm">
-                  <summary className="cursor-pointer">About this book</summary>
-                  <p className="mt-2 leading-6">{option.description}</p>
+                <details className="px-2 py-2 text-sm">
+                  <summary className="cursor-pointer py-1">
+                    About this book
+                  </summary>
+                  <p className="mt-1 text-base">{option.description}</p>
                 </details>
               ) : null}
             </li>
@@ -216,8 +239,8 @@ const Voting = ({ session, user }: StageProps) => {
         })}
       </ul>
       {isOver ? null : (
-        <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-[color:var(--color-border-soft)] bg-white px-1 py-3">
-          <p aria-live="polite" className="text-sm font-semibold">
+        <div className="field field--pink sticky bottom-[var(--menu-height)] flex items-center justify-between gap-3 py-3 sm:bottom-4 sm:py-3">
+          <p aria-live="polite" className="text-lg font-bold">
             {isSaved && picks.length
               ? 'Your picks are saved'
               : `${picks.length} of ${session.maxVotes} picked`}
@@ -259,6 +282,7 @@ const SettleTie = ({ session, user }: StageProps) => {
     <Page
       intro={`These books tied for the last ${seats === 1 ? 'place' : `${seats} places`}. Choose ${seats} to complete the list.`}
       title={session.title}
+      tone="sun"
     >
       <ul className="space-y-2">
         {session.options

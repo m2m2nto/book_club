@@ -149,7 +149,7 @@ This section describes what the app does today.
 | # | Feature | Behavior |
 |---|---------|-------------------|
 | B1 | Book list | Members can view the reading list and the books read. |
-| B2 | Book details | Shows title, author, cover, description, status, and date read. |
+| B2 | Book details | Shows title, author, cover, description, status, and date read. A book without a cover gets a drawn one with its title. |
 | B3 | Book statuses | `wishlist` (suggested), `pipeline` (on the reading list), `reading` (planned for a meeting), and `read`. |
 | B4 | Reading list and history | The Books page shows the reading list, then the books read, by year. |
 | B5 | Open Library search | Title, author, cover, and description can be filled from an Open Library search. If the lookup fails, details are entered by hand. |

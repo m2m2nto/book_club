@@ -141,7 +141,7 @@ export const AdminUsersPage = () => {
 
   return (
     <div className="page-stack">
-      <h1 className="page-title">Members</h1>
+      <h1 className="field field--sky page-title">Members</h1>
 
       <section className="space-y-8">
         <form
@@ -283,7 +283,7 @@ export const AdminUsersPage = () => {
                       {!isDeleted ? (
                         <>
                           <button
-                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
+                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-strong)] bg-white px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
                             onClick={() =>
                               sendInviteMutation.mutate(user.id, {
                                 onError: (error) => {
@@ -303,7 +303,7 @@ export const AdminUsersPage = () => {
                             Send invite
                           </button>
                           <button
-                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
+                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-strong)] bg-white px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
                             onClick={() =>
                               sendPasswordResetMutation.mutate(user.id, {
                                 onError: (error) => {
@@ -323,7 +323,7 @@ export const AdminUsersPage = () => {
                             Reset password
                           </button>
                           <button
-                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
+                            className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-strong)] bg-white px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
                             onClick={() =>
                               patchUserMutation.mutate({
                                 id: user.id,

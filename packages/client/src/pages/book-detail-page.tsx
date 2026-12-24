@@ -2,6 +2,7 @@ import type { BookStatus } from '@book-club/shared';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { BookCover } from '../components/book-cover';
 import { BookForm } from '../components/book-form';
 import { Page, PageStatus } from '../components/page';
 import { Button } from '../components/ui/button';
@@ -116,13 +117,7 @@ export const BookDetailPage = () => {
         <EditBook book={book} onDone={() => setIsEditing(false)} />
       ) : (
         <>
-          {book.coverUrl ? (
-            <img
-              alt={`Cover of ${book.title}`}
-              className="max-h-72 rounded-[var(--radius-md)]"
-              src={book.coverUrl}
-            />
-          ) : null}
+          <BookCover book={book} className="w-48" />
           <p>
             <span className="tag">{statusLabels[book.status]}</span>
             {book.status === 'read' && book.dateRead

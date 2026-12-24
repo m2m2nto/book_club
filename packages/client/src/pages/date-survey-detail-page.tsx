@@ -114,6 +114,7 @@ export const DateSurveyDetailPage = () => {
           : `${poll.time} · ${poll.location}. Choose every date you could come, until ${formatDeadline(poll.closesAt)}.`
       }
       title="Which dates suit you?"
+      tone="sun"
     >
       <ul className="space-y-2">
         {poll.options.map((option) => {

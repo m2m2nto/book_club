@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,28 +7,26 @@
 :root {
   color-scheme: light;
 
-  --font-ui: 'Manrope', 'Avenir Next', 'Helvetica Neue', ui-sans-serif,
-    system-ui, sans-serif;
-  --font-editorial: 'Fraunces', Georgia, serif;
-  --font-reading: 'Manrope', 'Avenir Next', 'Helvetica Neue', ui-sans-serif,
-    system-ui, sans-serif;
+  --font-ui: 'Gabarito', 'Trebuchet MS', ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: var(--font-ui);
+  --font-reading: var(--font-ui);
 
-  --color-canvas-default: #f6f8fb;
-  --color-canvas-subtle: #edf2f8;
+  --color-canvas-default: #ffffff;
+  --color-canvas-subtle: #f6eef8;
   --color-surface-base: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-tint: #f3f7ff;
-  --color-border-soft: #d9e2ee;
-  --color-border-strong: #b8c7da;
-  --color-text-primary: #0f1728;
-  --color-text-secondary: #475467;
-  --color-text-muted: #66758a;
+  --color-surface-tint: #fff3c4;
+  --color-border-soft: #e6d9ea;
+  --color-border-strong: #8f7699;
+  --color-text-primary: #33103f;
+  --color-text-secondary: #5f4569;
+  --color-text-muted: #75657b;
   --color-text-inverse: #ffffff;
-  --color-text-accent: #1d4ed8;
-  --color-accent-primary: #1d4ed8;
-  --color-accent-primary-hover: #1e40af;
-  --color-accent-primary-soft: #e9f0ff;
-  --color-accent-primary-soft-hover: #dde8ff;
+  --color-text-accent: #33103f;
+  --color-accent-primary: #33103f;
+  --color-accent-primary-hover: #54266a;
+  --color-accent-primary-soft: #f6eef8;
+  --color-accent-primary-soft-hover: #ecdff0;
   --color-success-base: #0f766e;
   --color-success-soft: #e8f7f5;
   --color-warning-base: #b45309;
@@ -38,9 +36,17 @@
   --color-info-base: #3b82f6;
   --color-info-soft: #edf4ff;
 
-  --shadow-soft: 0 12px 30px rgba(15, 23, 40, 0.05);
-  --shadow-lifted: 0 24px 60px rgba(15, 23, 40, 0.08);
-  --shadow-overlay: 0 28px 72px rgba(15, 23, 40, 0.12);
+  /* Full-width colour fields behind the main thing on a page. */
+  --color-field-pink: #ff9db5;
+  --color-field-sun: #ffd84d;
+  --color-field-sky: #8fd3f0;
+
+  /* Room the menu takes at the bottom of a phone screen. */
+  --menu-height: 4.75rem;
+
+  --shadow-soft: 0 12px 30px rgba(51, 16, 63, 0.05);
+  --shadow-lifted: 0 24px 60px rgba(51, 16, 63, 0.08);
+  --shadow-overlay: 0 28px 72px rgba(51, 16, 63, 0.12);
 
   --radius-sm: 0.35rem;
   --radius-md: 0.5rem;
@@ -72,26 +78,13 @@
 
 html {
   background: var(--color-canvas-default);
+  scroll-padding-bottom: calc(var(--menu-height) + 4rem);
 }
 
 body {
   @apply min-h-screen antialiased;
   color: var(--color-text-primary);
   font-family: var(--font-ui);
-  background:
-    radial-gradient(circle at top right, rgba(29, 78, 216, 0.08), transparent 26%),
-    linear-gradient(180deg, #f8fbff 0%, #f4f7fb 100%);
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 1;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 22%),
-    radial-gradient(circle at 10% 0%, rgba(29, 78, 216, 0.04), transparent 24%);
 }
 
 #root {
@@ -138,8 +131,7 @@ body::before {
 
   a:focus-visible,
   button:focus-visible {
-    border-radius: var(--radius-md);
-    outline: 2px solid var(--color-accent-primary);
+    outline: 3px solid var(--color-accent-primary);
     outline-offset: 2px;
   }
 
@@ -155,8 +147,8 @@ body::before {
   input:focus,
   textarea:focus,
   select:focus {
-    border-color: var(--color-border-strong);
-    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.08);
+    border-color: var(--color-accent-primary);
+    box-shadow: 0 0 0 2px var(--color-accent-primary);
     outline: none;
   }
 
@@ -171,7 +163,7 @@ body::before {
   }
 
   ::selection {
-    background: rgba(42, 93, 176, 0.14);
+    background: var(--color-field-sun);
     color: var(--color-text-primary);
   }
 }
@@ -191,14 +183,15 @@ body::before {
   .app-shell {
     margin-inline: auto;
     width: min(100%, 46rem);
-    padding: 1rem 1.25rem 4rem;
+    padding: 0 1.25rem calc(var(--menu-height) + 2rem);
   }
 
   .page-title {
     font-family: var(--font-editorial);
-    font-size: clamp(1.9rem, 6vw, 2.6rem);
-    font-weight: 600;
-    line-height: 1.1;
+    font-size: clamp(2.1rem, 9vw, 3rem);
+    font-weight: 800;
+    line-height: 1;
+    text-wrap: balance;
     letter-spacing: -0.02em;
   }
 
@@ -209,11 +202,11 @@ body::before {
     min-height: 2.75rem;
     align-items: center;
     gap: 0.75rem;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-lg);
+    border: 2px solid var(--color-accent-primary);
+    border-radius: var(--radius-xl);
     background: var(--color-surface-base);
-    padding: 0.6rem 0.75rem;
-    font-size: 0.95rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 1rem;
     font-weight: 600;
     color: var(--color-text-primary);
   }
@@ -224,9 +217,8 @@ body::before {
   }
 
   .choice--on {
-    border-color: var(--color-accent-primary);
-    background: var(--color-accent-primary-soft);
-    box-shadow: inset 0 0 0 1px var(--color-accent-primary);
+    background: var(--color-accent-primary);
+    color: var(--color-text-inverse);
   }
 
   .text-link {
@@ -239,11 +231,11 @@ body::before {
   .tag {
     flex: none;
     border-radius: var(--radius-pill);
-    background: var(--color-canvas-subtle);
+    background: var(--color-field-sun);
     padding: 0.2rem 0.65rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
   }
 
   .page-container {
@@ -257,25 +249,110 @@ body::before {
     gap: var(--space-section-gap);
   }
 
-  .surface-base {
-    border: 1px solid rgba(15, 23, 40, 0.07);
-    border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.94);
-    box-shadow: var(--shadow-soft);
-  }
-
+  .surface-base,
   .surface-raised {
-    border: 1px solid rgba(15, 23, 40, 0.07);
-    border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.98);
-    box-shadow: var(--shadow-lifted);
+    border-radius: var(--radius-xl);
+    background: var(--color-canvas-subtle);
   }
 
   .surface-tint {
-    border: 1px solid rgba(29, 78, 216, 0.12);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(238, 244, 255, 0.98));
-    box-shadow: var(--shadow-soft);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-tint);
+  }
+
+  /* A colour field: edge to edge on phones, a rounded panel on wider screens. */
+  .field {
+    margin-inline: -1.25rem;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .field--sky {
+    background: var(--color-field-sky);
+  }
+
+  .field--pink {
+    background: var(--color-field-pink);
+  }
+
+  .field--sun {
+    background: var(--color-field-sun);
+  }
+
+  .field p {
+    color: var(--color-text-primary);
+  }
+
+  .menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: flex;
+    height: var(--menu-height);
+    align-items: center;
+    gap: 0.5rem;
+    border-top: 2px solid var(--color-accent-primary);
+    background: var(--color-surface-base);
+    padding-inline: 1.25rem;
+  }
+
+  .menu a {
+    display: flex;
+    min-height: 3rem;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-pill);
+    padding-inline: 0.5rem;
+    font-weight: 700;
+  }
+
+  .menu a:hover {
+    background: var(--color-canvas-subtle);
+  }
+
+  .menu a[aria-current='page'] {
+    background: var(--color-field-sun);
+  }
+
+  /* Sizes in a cover follow its width, so it can be drawn at any size. */
+  .cover {
+    position: relative;
+    display: block;
+    flex: none;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    container-type: inline-size;
+  }
+
+  .cover img,
+  .cover svg {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  /* Drawn from an attribute because the title is always written nearby too. */
+  .cover[data-title]::after {
+    content: attr(data-title);
+    position: absolute;
+    inset: 5% 7% auto;
+    max-height: 56cqw;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 14cqw;
+    font-weight: 800;
+    line-height: 1;
+    text-align: left;
+  }
+
+  .shelf-board {
+    height: 0.7rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-primary);
   }
 
   .eyebrow {
@@ -341,9 +418,9 @@ body::before {
   .field-input {
     margin-top: 0.5rem;
     width: 100%;
-    border: 1px solid var(--color-border-soft);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--color-surface-base);
     padding: 0.75rem 0.875rem;
     font-size: 1rem;
     color: var(--color-text-primary);
@@ -355,7 +432,7 @@ body::before {
   }
 
   .state-card {
-    border: 1px solid rgba(15, 23, 40, 0.07);
+    border: 1px solid rgba(51, 16, 63, 0.07);
     border-radius: var(--radius-lg);
     background: rgba(255, 255, 255, 0.94);
     box-shadow: var(--shadow-soft);
@@ -397,7 +474,7 @@ body::before {
     top: 0;
     left: 0;
     width: 4.5rem;
-    border-top: 2px solid rgba(29, 78, 216, 0.22);
+    border-top: 2px solid var(--color-accent-primary);
   }
 
   .fade-rise {
@@ -406,8 +483,8 @@ body::before {
   }
 
   .page-transition {
-    animation: page-enter var(--motion-duration-base) var(--motion-ease-standard)
-      both;
+    animation: page-enter var(--motion-duration-base)
+      var(--motion-ease-standard) both;
     transform-origin: top center;
   }
 
@@ -495,11 +572,32 @@ body::before {
   .editorial-title {
     font-size: clamp(2.2rem, 11vw, 3.5rem);
   }
+}
 
-  .surface-base,
-  .surface-raised,
-  .surface-tint {
-    border-radius: 1rem;
+@media (min-width: 640px) {
+  html {
+    scroll-padding-bottom: 4rem;
+  }
+
+  .app-shell {
+    padding-bottom: 4rem;
+  }
+
+  .field {
+    margin-inline: 0;
+    border-radius: var(--radius-xl);
+    padding: 2rem;
+  }
+
+  .menu {
+    position: static;
+    height: auto;
+    border: 0;
+    padding: 0;
+  }
+
+  .menu a {
+    padding-inline: 1.1rem;
   }
 }
 

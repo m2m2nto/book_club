@@ -1,14 +1,28 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 
+import { cn } from '../lib/utils';
+
+// Written out in full, because Tailwind only keeps class names it can find.
+const fields = {
+  sky: 'field--sky',
+  sun: 'field--sun',
+  pink: 'field--pink',
+};
+
 export const Page = ({
   title,
   intro,
+  tone = 'sky',
   children,
-}: PropsWithChildren<{ title: string; intro?: ReactNode }>) => (
+}: PropsWithChildren<{
+  title: string;
+  intro?: ReactNode;
+  tone?: keyof typeof fields;
+}>) => (
   <div className="space-y-8">
-    <div className="space-y-2">
+    <div className={cn('field space-y-2', fields[tone])}>
       <h1 className="page-title">{title}</h1>
-      {intro ? <p className="text-base">{intro}</p> : null}
+      {intro ? <p className="text-lg leading-snug">{intro}</p> : null}
     </div>
     {children}
   </div>
@@ -19,7 +33,7 @@ export const Section = ({
   children,
 }: PropsWithChildren<{ title: string }>) => (
   <section className="space-y-3">
-    <h2 className="text-lg font-bold">{title}</h2>
+    <h2 className="text-2xl font-extrabold">{title}</h2>
     {children}
   </section>
 );

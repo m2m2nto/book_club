@@ -1,7 +1,8 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { BookRow } from '../components/book-row';
+import { BookCover } from '../components/book-cover';
+import { BookGrid } from '../components/book-row';
 import { PageStatus, Section } from '../components/page';
 import { RsvpButtons } from '../components/rsvp-buttons';
 import { useAuth } from '../hooks/use-auth';
@@ -56,70 +57,116 @@ export const DashboardPage = () => {
 
   return (
     <div className="space-y-8">
-      {waiting.map((prompt) => (
-        <Link
-          className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[color:var(--color-accent-primary)] px-5 py-4 text-white hover:bg-[color:var(--color-accent-primary-hover)]"
-          key={prompt.to}
-          to={prompt.to}
-        >
-          <span>
-            <span className="block font-semibold">{prompt.title}</span>
-            <span className="block text-sm">{prompt.detail}</span>
-          </span>
-          <ArrowRight aria-hidden className="h-5 w-5 flex-none" />
-        </Link>
-      ))}
-
-      {nextMeeting ? (
-        <section className="surface-base space-y-5 p-5 sm:p-6">
-          <div>
-            <p className="text-sm font-semibold">Next meeting</p>
-            <h1 className="page-title mt-1">{formatDate(nextMeeting.date)}</h1>
-            <p className="mt-2">
-              {nextMeeting.time} · {nextMeeting.location}
-            </p>
-          </div>
-          {nextMeeting.books.length ? (
-            <ul className="divide-y divide-[color:var(--color-border-soft)]">
-              {nextMeeting.books.map((book) => (
-                <BookRow book={book} bookId={book.id} key={book.id} />
-              ))}
-            </ul>
-          ) : (
-            <p>The books haven&apos;t been chosen yet.</p>
-          )}
-          <RsvpButtons answer={nextMeeting.myRsvp} meetingId={nextMeeting.id} />
+      <div className="field field--pink space-y-6">
+        {waiting.map((prompt) => (
           <Link
-            className="text-link inline-block"
-            to={`/meetings/${nextMeeting.id}`}
+            className="flex items-center justify-between gap-3 rounded-[var(--radius-xl)] bg-[color:var(--color-accent-primary)] px-5 py-3.5 text-white hover:bg-[color:var(--color-accent-primary-hover)]"
+            key={prompt.to}
+            to={prompt.to}
           >
-            See who&apos;s coming
+            <span>
+              <span className="block text-lg font-bold leading-tight">
+                {prompt.title}
+              </span>
+              <span className="block">{prompt.detail}</span>
+            </span>
+            <ArrowRight
+              aria-hidden
+              className="h-6 w-6 flex-none text-[color:var(--color-field-sun)]"
+              strokeWidth={3}
+            />
           </Link>
-        </section>
-      ) : (
-        <section className="surface-base space-y-2 p-5 sm:p-6">
-          <h1 className="page-title">No meeting planned yet</h1>
-          <p>The next date and books will appear here.</p>
-          {isAdmin ? (
-            <Link className="text-link" to="/manage/meetings/new">
-              Plan a meeting
+        ))}
+
+        {nextMeeting ? (
+          <section className="space-y-5">
+            {nextMeeting.books.length ? (
+              <div>
+                <div className="flex items-end justify-center gap-3 px-3">
+                  {nextMeeting.books.map((book) => (
+                    <BookCover
+                      book={book}
+                      className="w-40 min-w-0 shrink"
+                      key={book.id}
+                    />
+                  ))}
+                </div>
+                <div className="shelf-board" />
+              </div>
+            ) : null}
+            <div>
+              <p className="font-semibold">Next meeting</p>
+              <h1 className="page-title mt-1">
+                {formatDate(nextMeeting.date)}
+              </h1>
+              <p className="mt-2 text-lg">
+                {nextMeeting.time} · {nextMeeting.location}
+              </p>
+              {nextMeeting.books.length ? (
+                <ul className="mt-2 space-y-1 text-lg leading-snug">
+                  {nextMeeting.books.map((book) => (
+                    <li key={book.id}>
+                      <Link
+                        className="hover:underline"
+                        to={`/books/${book.id}`}
+                      >
+                        <span className="font-bold">{book.title}</span>{' '}
+                        <span>by {book.author}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2">The books haven&apos;t been chosen yet.</p>
+              )}
+            </div>
+            <RsvpButtons
+              answer={nextMeeting.myRsvp}
+              meetingId={nextMeeting.id}
+            />
+            <Link
+              className="text-link inline-block"
+              to={`/meetings/${nextMeeting.id}`}
+            >
+              See who&apos;s coming
             </Link>
-          ) : null}
-        </section>
-      )}
+          </section>
+        ) : (
+          <section className="space-y-2">
+            <h1 className="page-title">No meeting planned yet</h1>
+            <p>The next date and books will appear here.</p>
+            {isAdmin ? (
+              <Link
+                className="text-link inline-block"
+                to="/manage/meetings/new"
+              >
+                Plan a meeting
+              </Link>
+            ) : null}
+          </section>
+        )}
+      </div>
 
       {laterMeetings.length ? (
         <Section title="Later meetings">
-          <ul className="divide-y divide-[color:var(--color-border-soft)]">
+          <ul className="space-y-3">
             {laterMeetings.map((meeting) => (
               <li key={meeting.id}>
-                <Link className="block py-3" to={`/meetings/${meeting.id}`}>
-                  <span className="block font-semibold">
-                    {formatDate(meeting.date)}
-                  </span>
-                  <span className="block text-sm text-[color:var(--color-text-secondary)]">
-                    {meeting.books.map((book) => book.title).join(', ') ||
-                      'Books to be chosen'}
+                <Link
+                  className="flex items-center gap-4"
+                  to={`/meetings/${meeting.id}`}
+                >
+                  {meeting.books[0] ? (
+                    <BookCover book={meeting.books[0]} className="w-16" />
+                  ) : null}
+                  <span className="min-w-0">
+                    <span className="block text-lg font-bold">
+                      {formatDate(meeting.date)}
+                    </span>
+                    <span className="block">
+                      {meeting.books.map((book) => book.title).join(', ') ||
+                        'Books to be chosen'}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -130,18 +177,14 @@ export const DashboardPage = () => {
 
       {laterBooks.length ? (
         <Section title="Books for later">
-          <ul className="divide-y divide-[color:var(--color-border-soft)]">
-            {laterBooks.map((book) => (
-              <BookRow book={book} bookId={book.id} key={book.id} />
-            ))}
-          </ul>
+          <BookGrid books={laterBooks} />
         </Section>
       ) : null}
 
       {answered.length ? (
         <ul className="space-y-2">
           {answered.map((prompt) => (
-            <li className="text-sm" key={prompt.to}>
+            <li key={prompt.to}>
               <Link className="text-link" to={prompt.to}>
                 {prompt.title}
               </Link>{' '}

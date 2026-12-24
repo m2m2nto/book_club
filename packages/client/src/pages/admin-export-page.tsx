@@ -35,7 +35,7 @@ export const AdminExportPage = () => {
 
   return (
     <div className="page-stack">
-      <h1 className="page-title">Backup</h1>
+      <h1 className="field field--sky page-title">Backup</h1>
 
       <section className="surface-base max-w-3xl px-6 py-6">
         <p className="text-sm leading-7 text-[color:var(--color-text-secondary)]">

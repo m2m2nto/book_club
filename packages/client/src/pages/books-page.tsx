@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { BookForm } from '../components/book-form';
-import { BookRow } from '../components/book-row';
+import { BookGrid } from '../components/book-row';
 import { Page, PageStatus, Section } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
@@ -72,23 +72,6 @@ const AddBook = () => {
   );
 };
 
-const BookList = ({ books }: { books: Book[] }) => (
-  <ul className="divide-y divide-[color:var(--color-border-soft)]">
-    {books.map((book) => (
-      <BookRow
-        aside={
-          book.status === 'reading' ? (
-            <span className="tag">Meeting planned</span>
-          ) : null
-        }
-        book={book}
-        bookId={book.id}
-        key={book.id}
-      />
-    ))}
-  </ul>
-);
-
 export const BooksPage = () => {
   const isAdmin = useAuth().data?.role === 'admin';
   const { data: books, error } = useBooks();
@@ -110,14 +93,21 @@ export const BooksPage = () => {
       {isAdmin ? <AddBook /> : null}
       <Section title="Reading list">
         {readingList.length ? (
-          <BookList books={readingList} />
+          <BookGrid
+            books={readingList}
+            note={(book) =>
+              book.status === 'reading' ? (
+                <span className="tag mt-1.5 inline-block">Planned</span>
+              ) : null
+            }
+          />
         ) : (
           <p>The books chosen for the year will appear here.</p>
         )}
       </Section>
       {[...readByYear].map(([year, yearBooks]) => (
         <Section key={year} title={`Read · ${year}`}>
-          <BookList books={yearBooks} />
+          <BookGrid books={yearBooks} />
         </Section>
       ))}
     </Page>
