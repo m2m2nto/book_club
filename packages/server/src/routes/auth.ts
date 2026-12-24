@@ -1,8 +1,9 @@
 import type { ApiResponse } from '@book-club/shared';
-import { eq } from 'drizzle-orm';
-import { Router, type Response } from 'express';
+import { and, eq, isNull } from 'drizzle-orm';
+import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
+import type { Language } from '../../../shared/src/types.js';
 import {
   buildResetPasswordUrl,
   createAuthToken,
@@ -48,7 +49,11 @@ const authUserColumns = {
   avatarUrl: usersTable.avatarUrl,
   role: usersTable.role,
   active: usersTable.active,
+  language: usersTable.language,
 };
+
+const browserLanguage = (req: Request): Language =>
+  req.acceptsLanguages('en', 'fr') === 'fr' ? 'fr' : 'en';
 
 const sendError = (
   res: Response,
@@ -124,6 +129,7 @@ router.post('/forgot-password', async (req, res, next) => {
         email: usersTable.email,
         name: usersTable.name,
         active: usersTable.active,
+        language: usersTable.language,
         deletedAt: usersTable.deletedAt,
       })
       .from(usersTable)
@@ -140,11 +146,10 @@ router.post('/forgot-password', async (req, res, next) => {
       try {
         await sendEmail({
           to: user.email,
-          ...renderPasswordResetEmail({
-            name: user.name,
-            resetUrl,
-            expiresAt: token.expiresAt,
-          }),
+          ...renderPasswordResetEmail(
+            { name: user.name, resetUrl, expiresAt: token.expiresAt },
+            user.language ?? browserLanguage(req),
+          ),
         });
       } catch (error) {
         // An error response here would reveal that the account exists.
@@ -279,14 +284,26 @@ if (env.enableTestAuth) {
 
 router.get('/csrf', csrfTokenHandler);
 
-router.get('/me', (req, res) => {
+router.get('/me', async (req, res) => {
   if (!req.user) {
     sendError(res, 401, 'UNAUTHORIZED', 'Authentication required.');
     return;
   }
 
+  // Members who have not chosen a language get their browser's. It is saved so
+  // that emails use it too.
+  let { language } = req.user;
+  if (!language) {
+    language = browserLanguage(req);
+    await db
+      .update(usersTable)
+      .set({ language })
+      .where(and(eq(usersTable.id, req.user.id), isNull(usersTable.language)))
+      .run();
+  }
+
   res.status(200).json({
-    data: req.user,
+    data: { ...req.user, language },
     error: null,
   });
 });

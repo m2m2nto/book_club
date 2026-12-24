@@ -27,6 +27,7 @@ const createAdminApp = (adminId = 1) => {
       avatarUrl: null,
       role: 'admin',
       active: true,
+      language: null,
     };
     next();
   });

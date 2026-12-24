@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useToast } from '../components/ui/toast-provider';
 import { useAuth } from '../hooks/use-auth';
 import { apiFetch } from '../lib/api';
+import { getLanguage, t } from '../lib/i18n';
 
 type AdminUser = {
   id: number;
@@ -58,8 +59,8 @@ export const AdminUsersPage = () => {
     onSuccess: async (createdUser) => {
       setForm({ email: '', name: '', role: 'user' });
       showToast({
-        title: `Created ${createdUser.email}.`,
-        description: 'Send them an invite link so they can set a password.',
+        title: t('Created {email}.', { email: createdUser.email }),
+        description: t('Send them an invite link so they can set a password.'),
         variant: 'success',
       });
       await refreshUsers();
@@ -101,10 +102,14 @@ export const AdminUsersPage = () => {
     onSuccess: async (result) => {
       setAuthLink(result);
       showToast({
-        title: result.resetUrl ? 'Invite link ready.' : 'Invite link sent.',
+        title: result.resetUrl
+          ? t('Invite link ready.')
+          : t('Invite link sent.'),
         description: result.resetUrl
-          ? 'Copy the link shown above the member list and share it.'
-          : 'The user can now open the link from their email to set a password.',
+          ? t('Copy the link shown above the member list and share it.')
+          : t(
+              'The user can now open the link from their email to set a password.',
+            ),
         variant: 'success',
       });
       await refreshUsers();
@@ -120,11 +125,11 @@ export const AdminUsersPage = () => {
       setAuthLink(result);
       showToast({
         title: result.resetUrl
-          ? 'Password reset link ready.'
-          : 'Password reset sent.',
+          ? t('Password reset link ready.')
+          : t('Password reset sent.'),
         description: result.resetUrl
-          ? 'Copy the link shown above the member list and share it.'
-          : 'The user can now open the reset link from their email.',
+          ? t('Copy the link shown above the member list and share it.')
+          : t('The user can now open the reset link from their email.'),
         variant: 'success',
       });
       await refreshUsers();
@@ -134,14 +139,14 @@ export const AdminUsersPage = () => {
   if (authQuery.data?.role !== 'admin') {
     return (
       <div className="surface-base px-6 py-8 text-sm text-[color:var(--color-text-secondary)]">
-        Admin access is required to manage users.
+        {t('Admin access is required to manage users.')}
       </div>
     );
   }
 
   return (
     <div className="page-stack">
-      <h1 className="field field--sky page-title">Members</h1>
+      <h1 className="field field--sky page-title">{t('Members')}</h1>
 
       <section className="space-y-8">
         <form
@@ -151,11 +156,11 @@ export const AdminUsersPage = () => {
             createUserMutation.mutate(undefined, {
               onError: (error) => {
                 showToast({
-                  title: 'Could not add the user.',
+                  title: t('Could not add the user.'),
                   description:
                     error instanceof Error
                       ? error.message
-                      : 'Please try again.',
+                      : t('Please try again.'),
                   variant: 'error',
                 });
               },
@@ -163,15 +168,16 @@ export const AdminUsersPage = () => {
           }}
         >
           <div>
-            <h2 className="text-lg font-bold">Invite someone</h2>
+            <h2 className="text-lg font-bold">{t('Invite someone')}</h2>
             <p className="mt-1 text-sm">
-              Add them here, then send an invite link so they can set a
-              password.
+              {t(
+                'Add them here, then send an invite link so they can set a password.',
+              )}
             </p>
           </div>
 
           <label className="field-shell">
-            Name
+            {t('Name')}
             <input
               className="field-input"
               value={form.name}
@@ -182,7 +188,7 @@ export const AdminUsersPage = () => {
           </label>
 
           <label className="field-shell">
-            Email
+            {t('Email')}
             <input
               className="field-input"
               type="email"
@@ -197,7 +203,7 @@ export const AdminUsersPage = () => {
           </label>
 
           <label className="field-shell">
-            Role
+            {t('Role')}
             <select
               className="field-input"
               value={form.role}
@@ -208,8 +214,8 @@ export const AdminUsersPage = () => {
                 }))
               }
             >
-              <option value="user">Member</option>
-              <option value="admin">Organizer</option>
+              <option value="user">{t('Member')}</option>
+              <option value="admin">{t('Organizer')}</option>
             </select>
           </label>
 
@@ -217,18 +223,24 @@ export const AdminUsersPage = () => {
             className="pressable w-full rounded-[var(--radius-pill)] border border-[color:var(--color-accent-primary)] bg-[color:var(--color-accent-primary)] px-4 py-3 text-sm font-semibold text-[color:var(--color-text-inverse)] hover:bg-[color:var(--color-accent-primary-hover)]"
             type="submit"
           >
-            {createUserMutation.isPending ? 'Saving...' : 'Add member'}
+            {createUserMutation.isPending ? t('Saving...') : t('Add member')}
           </button>
         </form>
 
         <section className="surface-base p-6">
-          <h2 className="mb-3 text-lg font-bold">Current members</h2>
+          <h2 className="mb-3 text-lg font-bold">{t('Current members')}</h2>
 
           {authLink?.resetUrl ? (
             <div className="surface-tint mb-5 px-4 py-4 text-sm" role="status">
               <p className="text-[color:var(--color-text-secondary)]">
-                Share this link privately. It works once and expires on{' '}
-                {new Date(authLink.expiresAt).toLocaleString()}.
+                {t(
+                  'Share this link privately. It works once and expires on {date}.',
+                  {
+                    date: new Date(authLink.expiresAt).toLocaleString(
+                      getLanguage() === 'fr' ? 'fr-FR' : undefined,
+                    ),
+                  },
+                )}
               </p>
               <p className="mt-2 select-all break-all font-medium text-[color:var(--color-text-primary)]">
                 {authLink.resetUrl}
@@ -251,7 +263,7 @@ export const AdminUsersPage = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {user.role === 'admin' ? (
-                      <span className="tag">Organizer</span>
+                      <span className="tag">{t('Organizer')}</span>
                     ) : null}
                     <span
                       className={
@@ -260,7 +272,7 @@ export const AdminUsersPage = () => {
                           : 'rounded-full border border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-subtle)] px-3 py-1 text-sm font-semibold text-[color:var(--color-text-secondary)]'
                       }
                     >
-                      {user.hasPassword ? 'Password set' : 'Pending'}
+                      {user.hasPassword ? t('Password set') : t('Pending')}
                     </span>
                     <span
                       className={
@@ -272,10 +284,10 @@ export const AdminUsersPage = () => {
                       }
                     >
                       {isDeleted
-                        ? 'Removed'
+                        ? t('Removed')
                         : user.active
-                          ? 'Active'
-                          : 'Inactive'}
+                          ? t('Active')
+                          : t('Inactive')}
                     </span>
                   </div>
                   <div>
@@ -288,11 +300,11 @@ export const AdminUsersPage = () => {
                               sendInviteMutation.mutate(user.id, {
                                 onError: (error) => {
                                   showToast({
-                                    title: 'Could not send the invite.',
+                                    title: t('Could not send the invite.'),
                                     description:
                                       error instanceof Error
                                         ? error.message
-                                        : 'Please try again.',
+                                        : t('Please try again.'),
                                     variant: 'error',
                                   });
                                 },
@@ -300,7 +312,7 @@ export const AdminUsersPage = () => {
                             }
                             type="button"
                           >
-                            Send invite
+                            {t('Send invite')}
                           </button>
                           <button
                             className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-strong)] bg-white px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
@@ -308,11 +320,11 @@ export const AdminUsersPage = () => {
                               sendPasswordResetMutation.mutate(user.id, {
                                 onError: (error) => {
                                   showToast({
-                                    title: 'Could not send the reset link.',
+                                    title: t('Could not send the reset link.'),
                                     description:
                                       error instanceof Error
                                         ? error.message
-                                        : 'Please try again.',
+                                        : t('Please try again.'),
                                     variant: 'error',
                                   });
                                 },
@@ -320,7 +332,7 @@ export const AdminUsersPage = () => {
                             }
                             type="button"
                           >
-                            Reset password
+                            {t('Reset password')}
                           </button>
                           <button
                             className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-strong)] bg-white px-3 py-2 text-sm font-semibold text-[color:var(--color-text-secondary)] hover:bg-[color:var(--color-canvas-subtle)]"
@@ -332,7 +344,7 @@ export const AdminUsersPage = () => {
                             }
                             type="button"
                           >
-                            {user.active ? 'Deactivate' : 'Activate'}
+                            {user.active ? t('Deactivate') : t('Activate')}
                           </button>
                         </>
                       ) : null}
@@ -342,19 +354,23 @@ export const AdminUsersPage = () => {
                           onClick={() => reactivateUserMutation.mutate(user.id)}
                           type="button"
                         >
-                          Reactivate
+                          {t('Reactivate')}
                         </button>
                       ) : (
                         <button
                           className="pressable rounded-[var(--radius-pill)] border border-[rgba(180,35,24,0.18)] bg-[color:var(--color-error-soft)] px-3 py-2 text-sm font-semibold text-[color:var(--color-error-base)]"
                           onClick={() => {
-                            if (window.confirm(`Remove ${user.name}?`)) {
+                            if (
+                              window.confirm(
+                                t('Remove {name}?', { name: user.name }),
+                              )
+                            ) {
                               deleteUserMutation.mutate(user.id);
                             }
                           }}
                           type="button"
                         >
-                          Remove
+                          {t('Remove')}
                         </button>
                       )}
                     </div>

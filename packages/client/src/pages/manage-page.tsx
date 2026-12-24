@@ -11,9 +11,16 @@ import {
   useStartSession,
   type SessionStatus,
 } from '../hooks/use-surveys';
-import { endOfDay, formatDate, formatDeadline, today } from '../lib/format';
+import {
+  capitalize,
+  endOfDay,
+  formatDate,
+  formatDeadline,
+  today,
+} from '../lib/format';
+import { t, type Text } from '../lib/i18n';
 
-const sessionStages: Record<SessionStatus, string> = {
+const sessionStages: Record<SessionStatus, Text> = {
   suggesting: 'Collecting suggestions',
   open: 'Voting is open',
   'tie-break-required': 'A tie needs your decision',
@@ -52,7 +59,9 @@ const StartSession = () => {
   // From July on, the club is choosing books for the year to come.
   const [title, setTitle] = useState(() => {
     const now = new Date();
-    return `${now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0)} reading list`;
+    return t('{year} reading list', {
+      year: now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0),
+    });
   });
   const [lastDay, setLastDay] = useState('');
   const [includeEarlier, setIncludeEarlier] = useState(false);
@@ -75,12 +84,12 @@ const StartSession = () => {
       }}
     >
       <p className="text-sm">
-        Members suggest books, then each gives 1 to 5 points to 5 books
-        suggested by others. The 12 books with the most points become the
-        reading list.
+        {t(
+          'Members suggest books, then each gives 1 to 5 points to 5 books suggested by others. The 12 books with the most points become the reading list.',
+        )}
       </p>
       <label className="field-shell">
-        Name
+        {t('Name')}
         <input
           className="field-input"
           onChange={(event) => setTitle(event.target.value)}
@@ -89,7 +98,7 @@ const StartSession = () => {
         />
       </label>
       <label className="field-shell">
-        Last day to suggest books
+        {t('Last day to suggest books')}
         <input
           className="field-input"
           min={today()}
@@ -107,13 +116,14 @@ const StartSession = () => {
             onChange={(event) => setIncludeEarlier(event.target.checked)}
             type="checkbox"
           />
-          Include earlier suggestions that weren&apos;t chosen ({earlier.length}
-          )
+          {t("Include earlier suggestions that weren't chosen ({count})", {
+            count: earlier.length,
+          })}
         </label>
       ) : null}
       <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button disabled={startSession.isPending} type="submit">
-        Start the session
+        {t('Start the session')}
       </Button>
     </form>
   );
@@ -137,14 +147,16 @@ export const ManagePage = () => {
   const openPolls = polls.data.filter((poll) => poll.status === 'open');
 
   return (
-    <Page title="Manage">
-      <Section title="Meetings">
+    <Page title={t('Manage')}>
+      <Section title={t('Meetings')}>
         <ul className={listClass}>
           {openPolls.map((poll) => (
             <ManageRow
-              detail={`Answers until ${formatDeadline(poll.closesAt)}`}
+              detail={t('Answers until {date}', {
+                date: formatDeadline(poll.closesAt),
+              })}
               key={poll.id}
-              title="Date still open: see answers and confirm"
+              title={t('Date still open: see answers and confirm')}
               to={`/date-surveys/${poll.id}`}
             />
           ))}
@@ -152,26 +164,26 @@ export const ManagePage = () => {
             <ManageRow
               detail={
                 meeting.date < today()
-                  ? 'Already happened: mark its books as read'
+                  ? t('Already happened: mark its books as read')
                   : meeting.books.map((book) => book.title).join(', ') ||
-                    'Books to be chosen'
+                    t('Books to be chosen')
               }
               key={meeting.id}
-              title={formatDate(meeting.date)}
+              title={capitalize(formatDate(meeting.date))}
               to={`/meetings/${meeting.id}`}
             />
           ))}
         </ul>
         <Link className="text-link" to="/manage/meetings/new">
-          Plan a meeting
+          {t('Plan a meeting')}
         </Link>
       </Section>
 
-      <Section title="Choose the year’s books">
+      <Section title={t('Choose the year’s books')}>
         {active ? (
           <ul className={listClass}>
             <ManageRow
-              detail={sessionStages[active.status]}
+              detail={t(sessionStages[active.status])}
               title={active.title}
               to={`/surveys/${active.id}`}
             />
@@ -183,7 +195,7 @@ export const ManagePage = () => {
           <ul className={listClass}>
             {past.map((session) => (
               <ManageRow
-                detail="See the result"
+                detail={t('See the result')}
                 key={session.id}
                 title={session.title}
                 to={`/surveys/${session.id}`}
@@ -193,16 +205,16 @@ export const ManagePage = () => {
         ) : null}
       </Section>
 
-      <Section title="Club">
+      <Section title={t('Club')}>
         <ul className={listClass}>
           <ManageRow
-            detail="Invite people, reset passwords, remove access"
-            title="Members"
+            detail={t('Invite people, reset passwords, remove access')}
+            title={t('Members')}
             to="/admin/users"
           />
           <ManageRow
-            detail="Download a copy of all the club’s data"
-            title="Backup"
+            detail={t('Download a copy of all the club’s data')}
+            title={t('Backup')}
             to="/admin/export"
           />
         </ul>

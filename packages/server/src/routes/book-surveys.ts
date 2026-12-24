@@ -279,7 +279,9 @@ router.post('/', requireAdmin, async (req, res) => {
 
   const session = (await mapSession(created!.id, req.user!.id))!;
   const emailed = body.data.notify
-    ? await notifyMembers(suggestionsOpened(session, env.clientUrl))
+    ? await notifyMembers((language) =>
+        suggestionsOpened(session, env.clientUrl, language),
+      )
     : undefined;
   res.status(201).json({ data: { ...session, emailed }, error: null });
 });
@@ -427,7 +429,9 @@ router.patch('/:id/open-voting', requireAdmin, async (req, res) => {
 
   const opened = (await mapSession(id.data, req.user!.id))!;
   const emailed = body.data.notify
-    ? await notifyMembers(votingOpened(opened, env.clientUrl))
+    ? await notifyMembers((language) =>
+        votingOpened(opened, env.clientUrl, language),
+      )
     : undefined;
   res.json({ data: { ...opened, emailed }, error: null });
 });
@@ -531,7 +535,9 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
   // With a tie there is no result yet; settling it sends the email.
   const emailed =
     req.body?.notify === true && !seats
-      ? await notifyMembers(booksChosen(closed, env.clientUrl))
+      ? await notifyMembers((language) =>
+          booksChosen(closed, env.clientUrl, language),
+        )
       : undefined;
   res.json({ data: { ...closed, emailed }, error: null });
 });
@@ -571,7 +577,9 @@ router.patch('/:id/resolve-tie', requireAdmin, async (req, res) => {
 
   const closed = (await mapSession(survey.id, req.user!.id))!;
   const emailed = body.data.notify
-    ? await notifyMembers(booksChosen(closed, env.clientUrl))
+    ? await notifyMembers((language) =>
+        booksChosen(closed, env.clientUrl, language),
+      )
     : undefined;
   res.json({ data: { ...closed, emailed }, error: null });
 });

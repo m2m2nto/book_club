@@ -6,7 +6,7 @@ import { usersTable, type User } from '../db/schema.js';
 
 export type AuthenticatedUser = Pick<
   User,
-  'id' | 'email' | 'name' | 'avatarUrl' | 'role' | 'active'
+  'id' | 'email' | 'name' | 'avatarUrl' | 'role' | 'active' | 'language'
 >;
 
 passport.serializeUser((user, done) => {
@@ -25,6 +25,7 @@ passport.deserializeUser(async (id: number, done) => {
         avatarUrl: usersTable.avatarUrl,
         role: usersTable.role,
         active: usersTable.active,
+        language: usersTable.language,
         deletedAt: usersTable.deletedAt,
       })
       .from(usersTable)
@@ -43,6 +44,7 @@ passport.deserializeUser(async (id: number, done) => {
       avatarUrl: user.avatarUrl,
       role: user.role,
       active: user.active,
+      language: user.language,
     });
   } catch (error) {
     done(error);

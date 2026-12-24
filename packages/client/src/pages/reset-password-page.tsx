@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
 import { apiFetch } from '../lib/api';
+import { t } from '../lib/i18n';
 
 export const ResetPasswordPage = () => {
   const navigate = useNavigate();
@@ -28,11 +29,11 @@ export const ResetPasswordPage = () => {
   });
 
   const validationMessage = !token
-    ? 'This reset link is missing its token.'
+    ? t('This reset link is missing its token.')
     : password.length < 8
-      ? 'Choose a password with at least 8 characters.'
+      ? t('Choose a password with at least 8 characters.')
       : password !== confirmPassword
-        ? 'Passwords must match.'
+        ? t('Passwords must match.')
         : null;
 
   return (
@@ -42,9 +43,9 @@ export const ResetPasswordPage = () => {
           <div className="space-y-6">
             <div className="page-header gap-3">
               <div className="space-y-3">
-                <h1 className="section-title">Set your password</h1>
+                <h1 className="section-title">{t('Set your password')}</h1>
                 <p className="text-sm leading-7 text-[color:var(--color-text-secondary)]">
-                  Choose a password, then sign in with it.
+                  {t('Choose a password, then sign in with it.')}
                 </p>
               </div>
             </div>
@@ -56,7 +57,7 @@ export const ResetPasswordPage = () => {
 
                 if (validationMessage) {
                   showToast({
-                    title: 'Password could not be updated.',
+                    title: t('Password could not be updated.'),
                     description: validationMessage,
                     variant: 'error',
                   });
@@ -66,11 +67,11 @@ export const ResetPasswordPage = () => {
                 resetPasswordMutation.mutate(undefined, {
                   onError: (error) => {
                     showToast({
-                      title: 'Password could not be updated.',
+                      title: t('Password could not be updated.'),
                       description:
                         error instanceof Error
                           ? error.message
-                          : 'Please try again.',
+                          : t('Please try again.'),
                       variant: 'error',
                     });
                   },
@@ -78,7 +79,7 @@ export const ResetPasswordPage = () => {
               }}
             >
               <label className="block text-sm text-[color:var(--color-text-secondary)]">
-                New password
+                {t('New password')}
                 <input
                   className="mt-2 w-full rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.92)] px-3 py-2.5 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-border-strong)] focus:ring-2 focus:ring-[rgba(42,93,176,0.12)]"
                   type="password"
@@ -88,7 +89,7 @@ export const ResetPasswordPage = () => {
               </label>
 
               <label className="block text-sm text-[color:var(--color-text-secondary)]">
-                Confirm password
+                {t('Confirm password')}
                 <input
                   className="mt-2 w-full rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.92)] px-3 py-2.5 text-sm text-[color:var(--color-text-primary)] outline-none focus:border-[color:var(--color-border-strong)] focus:ring-2 focus:ring-[rgba(42,93,176,0.12)]"
                   type="password"
@@ -109,8 +110,8 @@ export const ResetPasswordPage = () => {
               >
                 <KeyRound className="h-4 w-4" />
                 {resetPasswordMutation.isPending
-                  ? 'Updating password…'
-                  : 'Save password'}
+                  ? t('Updating password…')
+                  : t('Save password')}
               </Button>
 
               <Button
@@ -119,7 +120,7 @@ export const ResetPasswordPage = () => {
                 type="button"
                 variant="ghost"
               >
-                Back to sign in
+                {t('Back to sign in')}
               </Button>
             </form>
           </div>

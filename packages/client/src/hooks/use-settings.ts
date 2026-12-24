@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import type { Language } from '@book-club/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiFetch } from '../lib/api';
 import { useSave } from './use-save';
 
-export type Settings = { emailsOn: boolean };
+export type Settings = { emailsOn: boolean; language: Language };
 
 export const useSettings = () =>
   useQuery({
@@ -11,12 +12,16 @@ export const useSettings = () =>
     queryFn: () => apiFetch<Settings>('/api/settings'),
   });
 
-export const useSaveSettings = () =>
-  useSave(
-    (settings: Settings) =>
-      apiFetch<Settings>('/api/settings', {
-        method: 'PATCH',
-        body: JSON.stringify(settings),
-      }),
-    'Could not save your choice.',
-  );
+export const useSaveSettings = () => {
+  const queryClient = useQueryClient();
+
+  return useSave(async (settings: Settings) => {
+    const saved = await apiFetch<Settings>('/api/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(settings),
+    });
+    // A new language draws the page again, which must not show the old choice.
+    queryClient.setQueryData(['settings'], saved);
+    return saved;
+  }, 'Could not save your choice.');
+};

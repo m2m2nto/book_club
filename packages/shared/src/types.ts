@@ -8,6 +8,8 @@ export type ApiResponse<T> = {
   error: ApiError | null;
 };
 
+export type Language = 'en' | 'fr';
+
 export type UserRole = 'admin' | 'user';
 
 export type BookStatus = 'wishlist' | 'pipeline' | 'reading' | 'read';

@@ -1,3 +1,4 @@
+import type { Language } from '@book-club/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, apiFetch } from '../lib/api';
@@ -9,6 +10,7 @@ export type CurrentUser = {
   avatarUrl: string | null;
   role: 'admin' | 'user';
   active: boolean;
+  language: Language;
 };
 
 export const authQueryKey = ['auth', 'me'] as const;

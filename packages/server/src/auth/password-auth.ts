@@ -107,6 +107,7 @@ export const getLoginUserByEmail = async (email: string) => {
       passwordHash: usersTable.passwordHash,
       role: usersTable.role,
       active: usersTable.active,
+      language: usersTable.language,
       deletedAt: usersTable.deletedAt,
     })
     .from(usersTable)
@@ -117,7 +118,7 @@ export const getLoginUserByEmail = async (email: string) => {
 export const toAuthenticatedUser = (
   user: Pick<
     typeof usersTable.$inferSelect,
-    'id' | 'email' | 'name' | 'avatarUrl' | 'role' | 'active'
+    'id' | 'email' | 'name' | 'avatarUrl' | 'role' | 'active' | 'language'
   >,
 ): AuthenticatedUser => ({
   id: user.id,
@@ -126,4 +127,5 @@ export const toAuthenticatedUser = (
   avatarUrl: user.avatarUrl,
   role: user.role,
   active: user.active,
+  language: user.language,
 });

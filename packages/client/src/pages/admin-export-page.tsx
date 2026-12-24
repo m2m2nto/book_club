@@ -6,6 +6,7 @@ import type { Book } from '../hooks/use-books';
 import { apiFetch } from '../lib/api';
 import { createBookListFile } from '../lib/books';
 import { today } from '../lib/format';
+import { t } from '../lib/i18n';
 
 const BookListExport = () => {
   const { showToast } = useToast();
@@ -24,7 +25,7 @@ const BookListExport = () => {
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     } catch {
       showToast({
-        title: 'Could not create the Excel file.',
+        title: t('Could not create the Excel file.'),
         variant: 'error',
       });
     } finally {
@@ -34,17 +35,18 @@ const BookListExport = () => {
 
   return (
     <section className="surface-base max-w-3xl px-6 py-6">
-      <h2 className="text-lg font-bold">Book list</h2>
+      <h2 className="text-lg font-bold">{t('Book list')}</h2>
       <p className="mb-5 mt-2 text-sm leading-7">
-        An Excel file with every book: month, author, title, year, pages,
-        proposer, and status.
+        {t(
+          'An Excel file with every book: month, author, title, year, pages, proposer, and status.',
+        )}
       </p>
       <Button
         disabled={isPreparing}
         onClick={() => void download()}
         type="button"
       >
-        {isPreparing ? 'Preparing…' : 'Download Excel file'}
+        {isPreparing ? t('Preparing…') : t('Download Excel file')}
       </Button>
     </section>
   );
@@ -74,7 +76,7 @@ export const AdminExportPage = () => {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Failed to confirm database export.',
+          : t('Failed to confirm database export.'),
       );
     } finally {
       setIsSubmitting(false);
@@ -83,15 +85,16 @@ export const AdminExportPage = () => {
 
   return (
     <div className="page-stack">
-      <h1 className="field field--sky page-title">Backup</h1>
+      <h1 className="field field--sky page-title">{t('Backup')}</h1>
 
       <BookListExport />
 
       <section className="surface-base max-w-3xl px-6 py-6">
-        <h2 className="mb-2 text-lg font-bold">Full database</h2>
+        <h2 className="mb-2 text-lg font-bold">{t('Full database')}</h2>
         <p className="text-sm leading-7 text-[color:var(--color-text-secondary)]">
-          Download a copy of all the club&apos;s data. It includes private
-          information, so keep the file somewhere safe.
+          {t(
+            "Download a copy of all the club's data. It includes private information, so keep the file somewhere safe.",
+          )}
         </p>
         {error ? (
           <p className="mt-4 text-sm text-[color:var(--color-error-base)]">
@@ -104,13 +107,14 @@ export const AdminExportPage = () => {
             onClick={() => setConfirming(true)}
             type="button"
           >
-            Download backup
+            {t('Download backup')}
           </button>
         ) : (
           <div className="mt-5 space-y-4">
             <div className="rounded-[var(--radius-lg)] border border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-subtle)] px-4 py-4 text-sm leading-7 text-[color:var(--color-text-secondary)]">
-              The file holds every member&apos;s data and sign-in details.
-              Continue?
+              {t(
+                "The file holds every member's data and sign-in details. Continue?",
+              )}
             </div>
             <div className="flex flex-wrap gap-3">
               <button
@@ -121,14 +125,16 @@ export const AdminExportPage = () => {
                 }}
                 type="button"
               >
-                {isSubmitting ? 'Preparing download...' : 'Confirm download'}
+                {isSubmitting
+                  ? t('Preparing download...')
+                  : t('Confirm download')}
               </button>
               <button
                 className="pressable rounded-[var(--radius-pill)] border border-[color:var(--color-border-soft)] bg-[rgba(255,255,255,0.88)] px-4 py-3 text-sm font-semibold text-[color:var(--color-text-primary)] hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-canvas-subtle)]"
                 onClick={() => setConfirming(false)}
                 type="button"
               >
-                Cancel
+                {t('Cancel')}
               </button>
             </div>
           </div>

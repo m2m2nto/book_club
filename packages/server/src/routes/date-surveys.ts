@@ -163,7 +163,9 @@ router.post('/', requireAdmin, async (req, res) => {
 
   const created = (await mapDateSurvey(survey!.id))!;
   const emailed = parsedBody.data.notify
-    ? await notifyMembers(datesAsked(created, env.clientUrl))
+    ? await notifyMembers((language) =>
+        datesAsked(created, env.clientUrl, language),
+      )
     : undefined;
   res.status(201).json({ data: { ...created, emailed }, error: null });
 });
@@ -353,9 +355,10 @@ router.patch('/:id/close', requireAdmin, async (req, res) => {
     books: (await getMeetingBooks([meetingId])).get(meetingId) ?? [],
   };
   const emailed = parsedBody.data.notify
-    ? await notifyMembers(meetingPlanned(meeting, env.clientUrl), {
-        calendar: renderCalendar(meeting),
-      })
+    ? await notifyMembers(
+        (language) => meetingPlanned(meeting, env.clientUrl, language),
+        { calendar: (language) => renderCalendar(meeting, language) },
+      )
     : undefined;
   res.json({ data: { ...closed, emailed }, error: null });
 });

@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { ErrorBoundary } from './components/error-boundary';
+import { LanguageRoot } from './components/language-root';
 import { PageTransition } from './components/page-transition';
 import { AdminRoute } from './components/protected-route';
 import { ProtectedLayout } from './components/protected-layout';
@@ -30,67 +31,69 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <BrowserRouter>
-          <ErrorBoundary>
-            <Routes>
-              <Route
-                path="/login"
-                element={
-                  <PageTransition>
-                    <LoginPage />
-                  </PageTransition>
-                }
-              />
-              <Route
-                path="/reset-password"
-                element={
-                  <PageTransition>
-                    <ResetPasswordPage />
-                  </PageTransition>
-                }
-              />
-              <Route element={<ProtectedLayout />}>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/books" element={<BooksPage />} />
-                <Route path="/books/:id" element={<BookDetailPage />} />
-                <Route path="/surveys/:id" element={<SurveyDetailPage />} />
-                <Route path="/meetings/:id" element={<MeetingDetailPage />} />
+        <LanguageRoot>
+          <BrowserRouter>
+            <ErrorBoundary>
+              <Routes>
                 <Route
-                  path="/date-surveys/:id"
-                  element={<DateSurveyDetailPage />}
+                  path="/login"
+                  element={
+                    <PageTransition>
+                      <LoginPage />
+                    </PageTransition>
+                  }
                 />
-                <Route path="/settings" element={<SettingsPage />} />
-                {/* Pages that no longer exist, in case someone saved a link. */}
-                {['/wishlist', '/surveys', '/meetings', '/stats'].map(
-                  (path) => (
-                    <Route
-                      element={<Navigate replace to="/" />}
-                      key={path}
-                      path={path}
-                    />
-                  ),
-                )}
-                <Route element={<AdminRoute />}>
-                  <Route path="/manage" element={<ManagePage />} />
+                <Route
+                  path="/reset-password"
+                  element={
+                    <PageTransition>
+                      <ResetPasswordPage />
+                    </PageTransition>
+                  }
+                />
+                <Route element={<ProtectedLayout />}>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/books" element={<BooksPage />} />
+                  <Route path="/books/:id" element={<BookDetailPage />} />
+                  <Route path="/surveys/:id" element={<SurveyDetailPage />} />
+                  <Route path="/meetings/:id" element={<MeetingDetailPage />} />
                   <Route
-                    path="/manage/meetings/new"
-                    element={<PlanMeetingPage />}
+                    path="/date-surveys/:id"
+                    element={<DateSurveyDetailPage />}
                   />
-                  <Route path="/admin/users" element={<AdminUsersPage />} />
-                  <Route path="/admin/export" element={<AdminExportPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  {/* Pages that no longer exist, in case someone saved a link. */}
+                  {['/wishlist', '/surveys', '/meetings', '/stats'].map(
+                    (path) => (
+                      <Route
+                        element={<Navigate replace to="/" />}
+                        key={path}
+                        path={path}
+                      />
+                    ),
+                  )}
+                  <Route element={<AdminRoute />}>
+                    <Route path="/manage" element={<ManagePage />} />
+                    <Route
+                      path="/manage/meetings/new"
+                      element={<PlanMeetingPage />}
+                    />
+                    <Route path="/admin/users" element={<AdminUsersPage />} />
+                    <Route path="/admin/export" element={<AdminExportPage />} />
+                  </Route>
                 </Route>
-              </Route>
-              <Route
-                path="*"
-                element={
-                  <PageTransition>
-                    <NotFoundPage />
-                  </PageTransition>
-                }
-              />
-            </Routes>
-          </ErrorBoundary>
-        </BrowserRouter>
+                <Route
+                  path="*"
+                  element={
+                    <PageTransition>
+                      <NotFoundPage />
+                    </PageTransition>
+                  }
+                />
+              </Routes>
+            </ErrorBoundary>
+          </BrowserRouter>
+        </LanguageRoot>
       </ToastProvider>
     </QueryClientProvider>
   </React.StrictMode>,

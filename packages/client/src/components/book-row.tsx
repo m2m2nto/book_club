@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { BookCover, type BookSummary } from './book-cover';
 import { SuggestedMonth } from './book-facts';
+import { t } from '../lib/i18n';
 
 export const BookSummaryLine = ({
   book,
@@ -75,7 +76,7 @@ export const BookChecklist = ({
   onChange: (bookIds: number[]) => void;
 }) => (
   <fieldset>
-    <legend className="field-shell">Books to discuss</legend>
+    <legend className="field-shell">{t('Books to discuss')}</legend>
     {books.length ? (
       <div className="mt-2 divide-y divide-[color:var(--color-border-soft)]">
         {books.map((book) => (
@@ -101,7 +102,7 @@ export const BookChecklist = ({
       </div>
     ) : (
       <p className="mt-2 text-sm">
-        No books are waiting on the reading list. You can add them later.
+        {t('No books are waiting on the reading list. You can add them later.')}
       </p>
     )}
   </fieldset>

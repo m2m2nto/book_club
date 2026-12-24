@@ -8,6 +8,7 @@ import {
   type PropsWithChildren,
 } from 'react';
 
+import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 
 type ToastVariant = 'success' | 'error' | 'info';
@@ -97,7 +98,7 @@ export const ToastProvider = ({ children }: PropsWithChildren) => {
                 onClick={() => dismissToast(toast.id)}
                 type="button"
               >
-                Close
+                {t('Close')}
               </button>
             </div>
             {toast.actionLabel && toast.onAction ? (

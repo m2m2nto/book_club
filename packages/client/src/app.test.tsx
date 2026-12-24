@@ -4,11 +4,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './components/app-shell';
+import { LanguageRoot } from './components/language-root';
 import { ToastProvider } from './components/ui/toast-provider';
 import type { CurrentUser } from './hooks/use-auth';
 import { formatDate, formatDeadline } from './lib/format';
+import { setLanguage, translateServerMessage } from './lib/i18n';
 import { DashboardPage } from './pages/dashboard-page';
 import { DateSurveyDetailPage } from './pages/date-survey-detail-page';
+import { SettingsPage } from './pages/settings-page';
 import { SurveyDetailPage } from './pages/survey-detail-page';
 
 const member: CurrentUser = {
@@ -18,6 +21,7 @@ const member: CurrentUser = {
   avatarUrl: null,
   role: 'user',
   active: true,
+  language: 'en',
 };
 const emptyHome = {
   nextMeeting: null,
@@ -38,16 +42,19 @@ const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route element={<DashboardPage />} path="/" />
-            <Route element={<SurveyDetailPage />} path="/surveys/:id" />
-            <Route
-              element={<DateSurveyDetailPage />}
-              path="/date-surveys/:id"
-            />
-          </Routes>
-        </MemoryRouter>
+        <LanguageRoot>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route element={<SettingsPage />} path="/settings" />
+              <Route element={<DashboardPage />} path="/" />
+              <Route element={<SurveyDetailPage />} path="/surveys/:id" />
+              <Route
+                element={<DateSurveyDetailPage />}
+                path="/date-surveys/:id"
+              />
+            </Routes>
+          </MemoryRouter>
+        </LanguageRoot>
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -60,6 +67,7 @@ const sentBody = (path: string) => {
 };
 
 beforeEach(() => {
+  setLanguage('en');
   fetchMock.mockClear();
   vi.stubGlobal('fetch', fetchMock);
   responses = {
@@ -217,6 +225,44 @@ it('moves points between books and leaves out your own', async () => {
       ],
     }),
   );
+});
+
+describe('French', () => {
+  it('is used for members who chose it', async () => {
+    responses['/auth/me'] = { ...member, language: 'fr' };
+    renderAt('/');
+    expect(await screen.findByText('Aucune rencontre prévue')).toBeVisible();
+    expect(document.documentElement.lang).toBe('fr');
+  });
+
+  it('can be chosen in Settings', async () => {
+    responses['/api/settings'] = { emailsOn: true, language: 'en' };
+    renderAt('/settings');
+    const select = await screen.findByLabelText('Language');
+    responses['/auth/me'] = { ...member, language: 'fr' };
+    responses['/api/settings'] = { emailsOn: true, language: 'fr' };
+    fireEvent.change(select, { target: { value: 'fr' } });
+
+    expect(await screen.findByLabelText('Langue')).toHaveValue('fr');
+    const saved = (fetchMock.mock.calls as unknown[][]).find(
+      ([, init]) => (init as RequestInit)?.method === 'PATCH',
+    );
+    expect(JSON.parse((saved![1] as RequestInit).body as string)).toEqual({
+      emailsOn: true,
+      language: 'fr',
+    });
+  });
+
+  it('covers dates and what the server answers', () => {
+    setLanguage('fr');
+    expect(formatDate('2099-01-01')).toBe('jeudi 1er janvier 2099');
+    expect(translateServerMessage('Voting is closed.')).toBe(
+      'Le vote est clos.',
+    );
+    expect(
+      translateServerMessage('“Dune” is already planned for another meeting.'),
+    ).toBe('«\u00a0Dune\u00a0» est déjà prévu pour une autre rencontre.');
+  });
 });
 
 describe('dates', () => {

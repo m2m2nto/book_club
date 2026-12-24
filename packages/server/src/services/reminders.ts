@@ -5,6 +5,7 @@ import {
   datesLastChance,
   votingLastChance,
 } from '../../../shared/src/messages.js';
+import type { Language } from '../../../shared/src/types.js';
 import { db } from '../db/client.js';
 import {
   bookSurveysTable,
@@ -108,9 +109,9 @@ export const sendReminderBatchForDate = async (date: string) => {
   const books = await getMeetingBooks(
     [...sevenDayMeetings, ...oneDayMeetings].map((meeting) => meeting.id),
   );
-  const describeBooks = (meetingId: number) =>
+  const describeBooks = (meetingId: number, language: Language) =>
     (books.get(meetingId) ?? []).map((book) => book.title).join(', ') ||
-    'Book Club Meeting';
+    (language === 'fr' ? 'Rencontre du club de lecture' : 'Book Club Meeting');
 
   for (const meeting of sevenDayMeetings) {
     const recipients = await db
@@ -118,6 +119,7 @@ export const sendReminderBatchForDate = async (date: string) => {
         id: usersTable.id,
         email: usersTable.email,
         name: usersTable.name,
+        language: usersTable.language,
       })
       .from(usersTable)
       .where(
@@ -131,25 +133,35 @@ export const sendReminderBatchForDate = async (date: string) => {
     for (const recipient of recipients) {
       if (await alreadyDelivered(meeting.id, recipient.id, 'seven-day'))
         continue;
-      const title = describeBooks(meeting.id);
-      const reminder = renderSevenDayReminder({
-        meetingTitle: title,
-        date: meeting.date,
-        time: meeting.time,
-        location: meeting.location,
-        meetingId: meeting.id,
-      });
-      const rsvpRequest = renderRsvpRequest({
-        meetingTitle: title,
-        date: meeting.date,
-        time: meeting.time,
-        location: meeting.location,
-        meetingId: meeting.id,
-      });
+      const language = recipient.language ?? 'en';
+      const title = describeBooks(meeting.id, language);
+      const reminder = renderSevenDayReminder(
+        {
+          meetingTitle: title,
+          date: meeting.date,
+          time: meeting.time,
+          location: meeting.location,
+          meetingId: meeting.id,
+        },
+        language,
+      );
+      const rsvpRequest = renderRsvpRequest(
+        {
+          meetingTitle: title,
+          date: meeting.date,
+          time: meeting.time,
+          location: meeting.location,
+          meetingId: meeting.id,
+        },
+        language,
+      );
       const sent = await trySendEmail({
         to: recipient.email,
         subject: reminder.subject,
-        text: withOptOutNote(`${reminder.text}\n\n${rsvpRequest.text}`),
+        text: withOptOutNote(
+          `${reminder.text}\n\n${rsvpRequest.text}`,
+          language,
+        ),
       });
       if (sent) await recordDelivery(meeting.id, recipient.id, 'seven-day');
     }
@@ -169,6 +181,7 @@ export const sendReminderBatchForDate = async (date: string) => {
         id: usersTable.id,
         email: usersTable.email,
         name: usersTable.name,
+        language: usersTable.language,
       })
       .from(usersTable)
       .where(
@@ -187,17 +200,21 @@ export const sendReminderBatchForDate = async (date: string) => {
 
     for (const recipient of recipients) {
       if (await alreadyDelivered(meeting.id, recipient.id, 'one-day')) continue;
-      const reminder = renderOneDayFollowUp({
-        meetingTitle: describeBooks(meeting.id),
-        date: meeting.date,
-        time: meeting.time,
-        location: meeting.location,
-        meetingId: meeting.id,
-      });
+      const language = recipient.language ?? 'en';
+      const reminder = renderOneDayFollowUp(
+        {
+          meetingTitle: describeBooks(meeting.id, language),
+          date: meeting.date,
+          time: meeting.time,
+          location: meeting.location,
+          meetingId: meeting.id,
+        },
+        language,
+      );
       const sent = await trySendEmail({
         to: recipient.email,
         subject: reminder.subject,
-        text: withOptOutNote(reminder.text),
+        text: withOptOutNote(reminder.text, language),
       });
       if (sent) await recordDelivery(meeting.id, recipient.id, 'one-day');
     }
@@ -221,9 +238,12 @@ export const sendLastChanceEmails = async (date: string) => {
       .from(dateSurveyVotesTable)
       .where(eq(dateSurveyVotesTable.dateSurveyId, poll.id))
       .all();
-    await notifyMembers(datesLastChance(poll, env.clientUrl), {
-      except: answered.map((row) => row.userId),
-    });
+    await notifyMembers(
+      (language) => datesLastChance(poll, env.clientUrl, language),
+      {
+        except: answered.map((row) => row.userId),
+      },
+    );
   }
 
   const sessions = await db
@@ -237,9 +257,12 @@ export const sendLastChanceEmails = async (date: string) => {
       .from(bookSurveyVotesTable)
       .where(eq(bookSurveyVotesTable.surveyId, session.id))
       .all();
-    await notifyMembers(votingLastChance(session, env.clientUrl), {
-      except: voted.map((row) => row.userId),
-    });
+    await notifyMembers(
+      (language) => votingLastChance(session, env.clientUrl, language),
+      {
+        except: voted.map((row) => row.userId),
+      },
+    );
   }
 };
 

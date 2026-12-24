@@ -101,6 +101,29 @@ describe('createApp', () => {
     });
   });
 
+  it('remembers the browser language until the member chooses one', async () => {
+    await db
+      .insert(usersTable)
+      .values({
+        email: 'member@example.com',
+        name: 'Member',
+        passwordHash: await hashPassword('hunter22!'),
+      })
+      .run();
+    const agent = request.agent(createApp());
+    const { csrfToken } = (await agent.get('/auth/csrf')).body.data;
+    await agent
+      .post('/auth/login')
+      .set('x-csrf-token', csrfToken)
+      .send({ email: 'member@example.com', password: 'hunter22!' });
+    const languageFor = async (header: string) =>
+      (await agent.get('/auth/me').set('Accept-Language', header)).body.data
+        .language as string;
+
+    expect(await languageFor('de, fr-FR;q=0.9, en;q=0.8')).toBe('fr');
+    expect(await languageFor('en-US')).toBe('fr');
+  });
+
   it('rejects invalid credentials and blocked accounts from /auth/login', async () => {
     const passwordHash = await hashPassword('hunter22!');
 
@@ -234,6 +257,7 @@ describe('auth middleware', () => {
         avatarUrl: null,
         role: 'user',
         active: true,
+        language: null,
       };
       next();
     });

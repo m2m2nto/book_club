@@ -17,7 +17,8 @@ import {
   useDatePoll,
   type DatePoll,
 } from '../hooks/use-meetings';
-import { formatDate, formatDeadline, isPast } from '../lib/format';
+import { capitalize, formatDate, formatDeadline, isPast } from '../lib/format';
+import { getLanguage, t } from '../lib/i18n';
 import { cn, sameItems } from '../lib/utils';
 
 const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
@@ -44,13 +45,15 @@ const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
         );
       }}
     >
-      <h2 className="font-bold">For organizers</h2>
+      <h2 className="font-bold">{t('For organizers')}</h2>
       <div className="flex flex-wrap gap-2">
         <CopyLink />
-        <CopyMessage text={datesAsked(poll, window.location.origin).text} />
+        <CopyMessage
+          text={datesAsked(poll, window.location.origin, getLanguage()).text}
+        />
       </div>
       <fieldset>
-        <legend className="field-shell">Confirm a date</legend>
+        <legend className="field-shell">{t('Confirm a date')}</legend>
         {poll.options.map((option) => (
           <label className="flex min-h-11 items-center gap-3" key={option.id}>
             <input
@@ -61,14 +64,17 @@ const ConfirmDate = ({ poll }: { poll: DatePoll }) => {
               required
               type="radio"
             />
-            {formatDate(option.proposedDate)} · suits {option.votes}
+            {t('{date} · suits {count}', {
+              date: capitalize(formatDate(option.proposedDate)),
+              count: option.votes,
+            })}
           </label>
         ))}
       </fieldset>
       <BookChecklist books={books} onChange={setBookIds} selected={bookIds} />
       <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button disabled={confirmDate.isPending} type="submit">
-        Confirm the meeting
+        {t('Confirm the meeting')}
       </Button>
     </form>
   );
@@ -92,16 +98,18 @@ export const DateSurveyDetailPage = () => {
       <Page
         intro={
           confirmed
-            ? `The meeting is on ${formatDate(confirmed.proposedDate)}.`
-            : 'This is no longer open.'
+            ? t('The meeting is on {date}.', {
+                date: formatDate(confirmed.proposedDate),
+              })
+            : t('This is no longer open.')
         }
-        title="The date is set"
+        title={t('The date is set')}
       >
         <Link
           className="text-link"
           to={poll.meetingId ? `/meetings/${poll.meetingId}` : '/'}
         >
-          See the meeting
+          {t('See the meeting')}
         </Link>
       </Page>
     );
@@ -118,10 +126,17 @@ export const DateSurveyDetailPage = () => {
     <Page
       intro={
         isOver
-          ? 'Answers are closed. The organizer will confirm the date soon.'
-          : `${poll.time} · ${poll.location}. Choose every date you could come, until ${formatDeadline(poll.closesAt)}.`
+          ? t('Answers are closed. The organizer will confirm the date soon.')
+          : t(
+              '{time} · {location}. Choose every date you could come, until {date}.',
+              {
+                time: poll.time,
+                location: poll.location,
+                date: formatDeadline(poll.closesAt),
+              },
+            )
       }
-      title="Which dates suit you?"
+      title={t('Which dates suit you?')}
       tone="sun"
     >
       <ul className="space-y-2">
@@ -144,9 +159,9 @@ export const DateSurveyDetailPage = () => {
                 }
                 type="button"
               >
-                {formatDate(option.proposedDate)}
+                {capitalize(formatDate(option.proposedDate))}
                 <span className="text-sm font-normal">
-                  {isSelected ? 'Suits me' : ''}
+                  {isSelected ? t('Suits me') : ''}
                 </span>
               </button>
             </li>
@@ -159,16 +174,19 @@ export const DateSurveyDetailPage = () => {
           onClick={() =>
             answerPoll.mutate(selected, {
               onSuccess: () =>
-                showToast({ title: 'Saved your dates.', variant: 'success' }),
+                showToast({
+                  title: t('Saved your dates.'),
+                  variant: 'success',
+                }),
             })
           }
           type="button"
         >
           {answerPoll.isPending
-            ? 'Saving…'
+            ? t('Saving…')
             : isSaved && selected.length
-              ? 'Your dates are saved'
-              : 'Save my dates'}
+              ? t('Your dates are saved')
+              : t('Save my dates')}
         </Button>
       )}
       {user.role === 'admin' ? <ConfirmDate poll={poll} /> : null}

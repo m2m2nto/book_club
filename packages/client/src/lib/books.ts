@@ -3,8 +3,9 @@ import type { BookStatus } from '@book-club/shared';
 import type { Row } from 'write-excel-file/browser';
 
 import type { Book } from '../hooks/use-books';
+import { t, type Text } from './i18n';
 
-export const statusLabels: Record<BookStatus, string> = {
+export const statusLabels: Record<BookStatus, Text> = {
   wishlist: 'Suggested',
   pipeline: 'On the reading list',
   reading: 'Planned for a meeting',
@@ -24,13 +25,13 @@ export const createBookListFile = async (books: Book[]) => {
     (monthOf(b) ?? '').localeCompare(monthOf(a) ?? ''),
   );
   const heading = [
-    'Month',
-    'Author',
-    'Title',
-    'Year',
-    'Pages',
-    'Proposed by',
-    'Status',
+    t('Month'),
+    t('Author'),
+    t('Title'),
+    t('Year'),
+    t('Pages'),
+    t('Proposed by'),
+    t('Status'),
   ].map((value) => ({ value, fontWeight: 'bold' as const }));
   const rows = sorted.map((book): Row => {
     const month = monthOf(book);
@@ -47,14 +48,14 @@ export const createBookListFile = async (books: Book[]) => {
       book.publishedYear,
       book.pages,
       book.proposer,
-      statusLabels[book.status],
+      t(statusLabels[book.status]),
     ];
   });
 
   return writeExcelFile(
     [heading, ...rows],
     {
-      sheet: 'Books',
+      sheet: t('Books'),
       columns: [18, 28, 48, 8, 8, 28, 22].map((width) => ({ width })),
       stickyRowsCount: 1,
     },

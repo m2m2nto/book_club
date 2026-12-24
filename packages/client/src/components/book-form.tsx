@@ -4,6 +4,7 @@ import { useDeferredValue, useState } from 'react';
 import { useSearchBooks, type BookDetails } from '../hooks/use-books';
 import { BookSummaryLine } from './book-row';
 import { Button } from './ui/button';
+import { t } from '../lib/i18n';
 
 const emptyBook: BookDetails = {
   title: '',
@@ -42,20 +43,20 @@ export const BookForm = ({
       {initial ? null : (
         <div>
           <label className="field-shell">
-            Find a book
+            {t('Find a book')}
             <input
               className="field-input"
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Title or author"
+              placeholder={t('Title or author')}
               type="search"
               value={search}
             />
           </label>
           {searchQuery.isFetching ? (
-            <p className="mt-2 text-sm">Searching…</p>
+            <p className="mt-2 text-sm">{t('Searching…')}</p>
           ) : searchQuery.isError ? (
             <p className="mt-2 text-sm">
-              Search isn&apos;t working. Type the title and author below.
+              {t("Search isn't working. Type the title and author below.")}
             </p>
           ) : searchQuery.data ? (
             <ul className="mt-2 max-h-72 divide-y divide-[color:var(--color-border-soft)] overflow-y-auto">
@@ -81,7 +82,7 @@ export const BookForm = ({
               ))}
               {searchQuery.data.length ? null : (
                 <li className="py-2 text-sm">
-                  Nothing found. Type the title and author below.
+                  {t('Nothing found. Type the title and author below.')}
                 </li>
               )}
             </ul>
@@ -91,7 +92,7 @@ export const BookForm = ({
 
       {(['title', 'author'] as const).map((field) => (
         <label className="field-shell" key={field}>
-          {field === 'title' ? 'Title' : 'Author'}
+          {t(field === 'title' ? 'Title' : 'Author')}
           <input
             className="field-input"
             onChange={(event) =>
@@ -115,7 +116,7 @@ export const BookForm = ({
       {initial ? (
         <>
           <label className="field-shell">
-            Cover image address
+            {t('Cover image address')}
             <input
               className="field-input"
               onChange={(event) =>
@@ -129,7 +130,7 @@ export const BookForm = ({
             />
           </label>
           <label className="field-shell">
-            Description
+            {t('Description')}
             <textarea
               className="field-input field-textarea"
               onChange={(event) =>
@@ -145,7 +146,7 @@ export const BookForm = ({
       ) : null}
       {children}
       <Button disabled={isSaving} type="submit">
-        {isSaving ? 'Saving…' : submitLabel}
+        {isSaving ? t('Saving…') : submitLabel}
       </Button>
     </form>
   );

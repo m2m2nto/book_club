@@ -1,3 +1,4 @@
+import type { Language } from '../../../shared/src/types.js';
 import { env } from '../env.js';
 
 type CalendarMeeting = {
@@ -35,7 +36,12 @@ const luxembourgTime = [
 
 // The meeting as an .ics file. The UID stays the same and the sequence grows,
 // so adding it again after a change updates the event where calendars allow it.
-export const renderCalendar = (meeting: CalendarMeeting) => {
+export const renderCalendar = (
+  meeting: CalendarMeeting,
+  language: Language,
+) => {
+  const club = language === 'fr' ? 'Club de lecture' : 'Book club';
+  const colon = language === 'fr' ? ' :' : ':';
   const now = new Date();
   const url = `${env.clientUrl}/meetings/${meeting.id}`;
   const books = meeting.books.map((book) => book.title).join(', ');
@@ -53,7 +59,7 @@ export const renderCalendar = (meeting: CalendarMeeting) => {
     `DTSTART;TZID=Europe/Luxembourg:${start.replace(/[-:]/g, '')}`,
     // The app does not ask when a meeting ends.
     'DURATION:PT2H',
-    `SUMMARY:${escapeText(books ? `Book club: ${books}` : 'Book club')}`,
+    `SUMMARY:${escapeText(books ? `${club}${colon} ${books}` : club)}`,
     `LOCATION:${escapeText(meeting.location)}`,
     `DESCRIPTION:${escapeText(url)}`,
     `URL:${url}`,

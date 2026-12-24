@@ -106,6 +106,7 @@ const sendAuthLinkResponse = async ({
       email: usersTable.email,
       name: usersTable.name,
       active: usersTable.active,
+      language: usersTable.language,
       deletedAt: usersTable.deletedAt,
     })
     .from(usersTable)
@@ -128,18 +129,12 @@ const sendAuthLinkResponse = async ({
     createdByUserId,
   });
   const resetUrl = buildResetPasswordUrl(token.rawToken);
-  const template =
-    type === 'invite'
-      ? renderInviteEmail({
-          name: user.name,
-          resetUrl,
-          expiresAt: token.expiresAt,
-        })
-      : renderPasswordResetEmail({
-          name: user.name,
-          resetUrl,
-          expiresAt: token.expiresAt,
-        });
+  const render =
+    type === 'invite' ? renderInviteEmail : renderPasswordResetEmail;
+  const template = render(
+    { name: user.name, resetUrl, expiresAt: token.expiresAt },
+    user.language ?? 'en',
+  );
 
   // Without SMTP the admin gets the link back and shares it by hand.
   const emailConfigured = isEmailConfigured();

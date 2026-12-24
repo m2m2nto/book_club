@@ -19,7 +19,8 @@ import {
   useUpdateMeeting,
   type MeetingDetail,
 } from '../hooks/use-meetings';
-import { formatDate, today } from '../lib/format';
+import { capitalize, formatDate, today } from '../lib/format';
+import { getLanguage, t } from '../lib/i18n';
 
 const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
   const { showToast } = useToast();
@@ -46,12 +47,12 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
           updateMeeting.mutate(changes, {
             onSuccess: () => {
               setIsEditing(false);
-              showToast({ title: 'Saved the meeting.', variant: 'success' });
+              showToast({ title: t('Saved the meeting.'), variant: 'success' });
             },
           })
         }
         plannedBooks={meeting.books}
-        submitLabel="Save"
+        submitLabel={t('Save')}
       />
     );
   }
@@ -59,8 +60,8 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
   if (isCancelling) {
     return (
       <div className="surface-tint space-y-4 p-5">
-        <h2 className="font-bold">Cancel this meeting?</h2>
-        <p>Its books go back to the reading list.</p>
+        <h2 className="font-bold">{t('Cancel this meeting?')}</h2>
+        <p>{t('Its books go back to the reading list.')}</p>
         {canNotify ? (
           <NotifyCheckbox checked={notify} onChange={setNotify} />
         ) : null}
@@ -70,14 +71,14 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
             onClick={() => cancelMeeting.mutate(notify && canNotify)}
             type="button"
           >
-            Yes, cancel it
+            {t('Yes, cancel it')}
           </Button>
           <Button
             onClick={() => setIsCancelling(false)}
             type="button"
             variant="ghost"
           >
-            Back
+            {t('Back')}
           </Button>
         </div>
       </div>
@@ -86,7 +87,7 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
 
   return (
     <div className="surface-tint space-y-4 p-5">
-      <h2 className="font-bold">For organizers</h2>
+      <h2 className="font-bold">{t('For organizers')}</h2>
       <div className="flex flex-wrap gap-2">
         {meeting.date <= today() ? (
           <Button
@@ -97,7 +98,7 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
                 {
                   onSuccess: () =>
                     showToast({
-                      title: 'Moved the books to the ones you have read.',
+                      title: t('Moved the books to the ones you have read.'),
                       variant: 'success',
                     }),
                 },
@@ -105,19 +106,21 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
             }
             type="button"
           >
-            We met: mark books as read
+            {t('We met: mark books as read')}
           </Button>
         ) : null}
         <CopyLink />
         <CopyMessage
-          text={meetingPlanned(meeting, window.location.origin).text}
+          text={
+            meetingPlanned(meeting, window.location.origin, getLanguage()).text
+          }
         />
         <Button
           onClick={() => setIsEditing(true)}
           type="button"
           variant="secondary"
         >
-          Edit
+          {t('Edit')}
         </Button>
         <Button
           className="text-[color:var(--color-error-base)]"
@@ -125,7 +128,7 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
           type="button"
           variant="ghost"
         >
-          Cancel meeting
+          {t('Cancel meeting')}
         </Button>
       </div>
     </div>
@@ -144,20 +147,20 @@ export const MeetingDetailPage = () => {
   return (
     <Page
       intro={`${meeting.time} · ${meeting.location}`}
-      title={formatDate(meeting.date)}
+      title={capitalize(formatDate(meeting.date))}
       tone="pink"
     >
       {meeting.status === 'cancelled' ? (
         <>
           <p className="font-semibold text-[color:var(--color-error-base)]">
-            This meeting was cancelled.
+            {t('This meeting was cancelled.')}
           </p>
           {user.role === 'admin' && meeting.date >= today() ? (
-            <CopyMessage text={meetingCancelled(meeting).text} />
+            <CopyMessage text={meetingCancelled(meeting, getLanguage()).text} />
           ) : null}
         </>
       ) : (
-        <Section title="Books">
+        <Section title={t('Books')}>
           {meeting.books.length ? (
             <ul className="divide-y divide-[color:var(--color-border-soft)]">
               {meeting.books.map((book) => (
@@ -165,7 +168,7 @@ export const MeetingDetailPage = () => {
               ))}
             </ul>
           ) : (
-            <p>The books haven&apos;t been chosen yet.</p>
+            <p>{t("The books haven't been chosen yet.")}</p>
           )}
         </Section>
       )}
@@ -178,13 +181,13 @@ export const MeetingDetailPage = () => {
             href={`/api/meetings/${meeting.id}/calendar.ics`}
           >
             <CalendarPlus aria-hidden className="h-5 w-5" />
-            Add to calendar
+            {t('Add to calendar')}
           </a>
         </div>
       ) : null}
 
       {meeting.status !== 'cancelled' ? (
-        <Section title="Who’s coming">
+        <Section title={t('Who’s coming')}>
           {meeting.rsvps.length ? (
             <dl className="space-y-2">
               {(['yes', 'maybe', 'no'] as const).map((status) => {
@@ -194,7 +197,7 @@ export const MeetingDetailPage = () => {
                 return names.length ? (
                   <div key={status}>
                     <dt className="text-sm font-semibold">
-                      {rsvpLabels[status]} ({names.length})
+                      {t(rsvpLabels[status])} ({names.length})
                     </dt>
                     <dd className="text-[color:var(--color-text-secondary)]">
                       {names.join(', ')}
@@ -204,7 +207,7 @@ export const MeetingDetailPage = () => {
               })}
             </dl>
           ) : (
-            <p>No answers yet.</p>
+            <p>{t('No answers yet.')}</p>
           )}
         </Section>
       ) : null}

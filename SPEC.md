@@ -22,7 +22,7 @@ Marta is a member, not the organizer. She opens the app a few times a month, usu
 3. **Any time.** Home shows the next meeting, its books, and what comes later. Members answer Coming, Maybe, or Not coming.
 4. **Afterwards.** The admin marks the meeting as done and its books move to the books read.
 
-Members have two pages, Home and Books. Admins also have Manage. Settings, next to Log out, holds each person's own choices. Votes and date polls appear on Home when they need an answer.
+Members have two pages, Home and Books. Admins also have Manage. Settings, next to Log out, holds each person's own choices. The app is in English and French. Votes and date polls appear on Home when they need an answer.
 
 Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 
@@ -187,10 +187,10 @@ Called a book survey in the code and API.
 | # | Feature | Behavior |
 |---|---------|-------------------|
 | N1 | Email members | "Email members about this" is ticked by default when an admin asks for dates, plans, edits or cancels a meeting, confirms a date, starts a session, opens voting, closes voting, or settles a tie. Not offered for a meeting whose day has passed. |
-| N2 | Recipients | One email with hidden recipients to every active member, admins included, except those flagged `emailReminderOptOut`. |
+| N2 | Recipients | Every active member, admins included, except those flagged `emailReminderOptOut`. One email per language, with hidden recipients. |
 | N3 | Nothing to tell | Saving a meeting without changing its date, time, place, or books sends nothing. Closing a vote that ends in a tie sends nothing until the tie is settled. |
-| N4 | Failure | The change is saved even if the email fails. The admin is told either way. |
-| N5 | Message for the chat | Admins can copy the same ready-made text, link included, to paste in the group chat. Works without SMTP. |
+| N4 | Failure | The change is saved even if the email fails, in one language or both. The admin is told either way. |
+| N5 | Message for the chat | Admins can copy the same ready-made text, link included, to paste in the group chat. It is in the admin's own language. Works without SMTP. |
 | N6 | Last chance | The daily job emails members who have not answered a date survey, or not voted, the day before it closes. Suggestions have no such email. |
 | N7 | Add to calendar | Every member can add an upcoming meeting to their calendar from its page. Emails about a planned or changed meeting carry the same event as an attachment. Events last 2 hours, as the app does not ask when a meeting ends. |
 
@@ -213,7 +213,8 @@ Called a book survey in the code and API.
 | D3 | Manage | Admins plan meetings, run the yearly session, and reach members and backup. |
 | D4 | Share links | Admins can copy the link of a session, date survey, or meeting for the group chat. |
 | D5 | Stats (hidden) | No screen. The API is kept. |
-| D6 | Settings | Each member's own choices. For now: club emails on or off. Saved at once. |
+| D6 | Settings | Each member's own choices. Club emails on or off, and the language. Saved at once. |
+| D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser. Names and titles that people typed are not translated. |
 
 ### Admin Utilities
 
@@ -238,7 +239,7 @@ Considered for v1 but not built:
 User
   id, email UNIQUE, name, avatarUrl nullable, passwordHash nullable,
   passwordSetAt nullable, role (admin|user), active, deletedAt nullable,
-  emailReminderOptOut, createdAt, updatedAt
+  emailReminderOptOut, language nullable (en|fr), createdAt, updatedAt
 
 AuthToken
   id, userId, type (invite|password-reset), tokenHash UNIQUE, expiresAt,
@@ -382,6 +383,8 @@ Admin Utilities
 ## Code Style
 
 Use TypeScript everywhere in strict mode. Prefer small named exports, explicit input validation, and consistent API envelopes.
+
+Text in the client goes through `t()`, with its French in `packages/client/src/lib/fr.ts`; the typecheck fails if it is missing there. The server answers in English and the client translates it from `serverMessages` in the same file, so add new messages there too.
 
 ```ts
 export const getBookById = async (req: Request, res: Response) => {

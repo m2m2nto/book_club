@@ -1,5 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 
+import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 
 // Written out in full, because Tailwind only keeps class names it can find.
@@ -41,6 +42,8 @@ export const Section = ({
 // Shown while a page's data is loading, or when it could not be loaded.
 export const PageStatus = ({ error }: { error: Error | null }) => (
   <p role={error ? 'alert' : 'status'}>
-    {error ? `Could not load this page. ${error.message}` : 'Loading…'}
+    {error
+      ? t('Could not load this page. {message}', { message: error.message })
+      : t('Loading…')}
   </p>
 );

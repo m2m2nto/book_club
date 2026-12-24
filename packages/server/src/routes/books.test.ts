@@ -67,6 +67,7 @@ describe('booksRouter', () => {
       avatarUrl: inserted[0]!.avatarUrl,
       role: inserted[0]!.role,
       active: inserted[0]!.active,
+      language: inserted[0]!.language,
     };
     memberOne = {
       id: inserted[1]!.id,
@@ -75,6 +76,7 @@ describe('booksRouter', () => {
       avatarUrl: inserted[1]!.avatarUrl,
       role: inserted[1]!.role,
       active: inserted[1]!.active,
+      language: inserted[1]!.language,
     };
     memberTwo = {
       id: inserted[2]!.id,
@@ -83,6 +85,7 @@ describe('booksRouter', () => {
       avatarUrl: inserted[2]!.avatarUrl,
       role: inserted[2]!.role,
       active: inserted[2]!.active,
+      language: inserted[2]!.language,
     };
   });
 

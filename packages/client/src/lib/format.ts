@@ -1,12 +1,23 @@
+import { describeDay } from '@book-club/shared';
+
+import { getLanguage } from './i18n';
+
 const datePart = (date: Date, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('en-GB', options).format(date);
+  new Intl.DateTimeFormat(
+    getLanguage() === 'fr' ? 'fr-FR' : 'en-GB',
+    options,
+  ).format(date);
 
 const describe = (date: Date) => {
-  const day = `${datePart(date, { weekday: 'short' })} ${datePart(date, { day: 'numeric', month: 'long' })}`;
+  const day = describeDay(date, getLanguage());
   return date.getFullYear() === new Date().getFullYear()
     ? day
     : `${day} ${date.getFullYear()}`;
 };
+
+// French writes days and months in lower case, except where a line starts.
+export const capitalize = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
 // '2027-01-13' → 'Wed 13 January 2027'; the year is left out when it is now.
 export const formatDate = (date: string) =>

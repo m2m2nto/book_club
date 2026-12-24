@@ -29,13 +29,14 @@ import {
   type YearlySession,
 } from '../hooks/use-surveys';
 import { endOfDay, formatDeadline, isPast, today } from '../lib/format';
+import { getLanguage, t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 
 type StageProps = { session: YearlySession; user: CurrentUser };
 
 const listClass = 'divide-y divide-[color:var(--color-border-soft)]';
 const pointsLabel = (count: number | null) =>
-  count === 1 ? '1 point' : `${count ?? 0} points`;
+  count === 1 ? t('1 point') : t('{count} points', { count: count ?? 0 });
 
 const Suggesting = ({ session, user }: StageProps) => {
   const { showToast } = useToast();
@@ -48,15 +49,21 @@ const Suggesting = ({ session, user }: StageProps) => {
     <Page
       intro={
         isOver
-          ? 'Suggestions are closed. Voting will open soon.'
-          : `Suggest books until ${formatDeadline(session.closesAt)}. Then everyone gives points to ${session.maxVotes} of them.`
+          ? t('Suggestions are closed. Voting will open soon.')
+          : t(
+              'Suggest books until {date}. Then everyone gives points to {count} of them.',
+              {
+                date: formatDeadline(session.closesAt),
+                count: session.maxVotes,
+              },
+            )
       }
       title={session.title}
       tone="sun"
     >
       {isAdmin ? <OpenVoting session={session} /> : null}
       {!isOver || isAdmin ? (
-        <Section title="Suggest a book">
+        <Section title={t('Suggest a book')}>
           <BookForm
             isSaving={suggestBook.isPending}
             // A new suggestion starts the form again.
@@ -65,16 +72,20 @@ const Suggesting = ({ session, user }: StageProps) => {
               suggestBook.mutate(book, {
                 onSuccess: () =>
                   showToast({
-                    title: `Suggested “${book.title}”.`,
+                    title: t('Suggested “{title}”.', { title: book.title }),
                     variant: 'success',
                   }),
               })
             }
-            submitLabel="Suggest this book"
+            submitLabel={t('Suggest this book')}
           />
         </Section>
       ) : null}
-      <Section title={`Suggestions so far (${session.options.length})`}>
+      <Section
+        title={t('Suggestions so far ({count})', {
+          count: session.options.length,
+        })}
+      >
         {session.options.length ? (
           <ul className={listClass}>
             {session.options.map((option) => (
@@ -82,12 +93,12 @@ const Suggesting = ({ session, user }: StageProps) => {
                 aside={
                   isAdmin || option.suggestedByUserId === user.id ? (
                     <Button
-                      aria-label={`Remove ${option.title}`}
+                      aria-label={t('Remove {title}', { title: option.title })}
                       onClick={() => removeSuggestion.mutate(option.id)}
                       type="button"
                       variant="ghost"
                     >
-                      Remove
+                      {t('Remove')}
                     </Button>
                   ) : null
                 }
@@ -98,7 +109,7 @@ const Suggesting = ({ session, user }: StageProps) => {
             ))}
           </ul>
         ) : (
-          <p>No suggestions yet. Be the first.</p>
+          <p>{t('No suggestions yet. Be the first.')}</p>
         )}
       </Section>
     </Page>
@@ -118,15 +129,18 @@ const OpenVoting = ({ session }: { session: YearlySession }) => {
         openVoting.mutate({ closesAt: endOfDay(lastDay), notify });
       }}
     >
-      <h2 className="font-bold">For organizers</h2>
+      <h2 className="font-bold">{t('For organizers')}</h2>
       <div className="flex flex-wrap gap-2">
         <CopyLink />
         <CopyMessage
-          text={suggestionsOpened(session, window.location.origin).text}
+          text={
+            suggestionsOpened(session, window.location.origin, getLanguage())
+              .text
+          }
         />
       </div>
       <label className="field-shell">
-        Last day to vote
+        {t('Last day to vote')}
         <input
           className="field-input"
           min={today()}
@@ -137,17 +151,21 @@ const OpenVoting = ({ session }: { session: YearlySession }) => {
         />
       </label>
       <p className="text-sm">
-        Opening the vote closes suggestions.
+        {t('Opening the vote closes suggestions.')}{' '}
         {session.options.length <= session.winnerCount
-          ? ` With ${session.winnerCount} suggestions or fewer, every book makes the list.`
-          : ` The ${session.winnerCount} books with the most points make the list.`}
+          ? t('With {count} suggestions or fewer, every book makes the list.', {
+              count: session.winnerCount,
+            })
+          : t('The {count} books with the most points make the list.', {
+              count: session.winnerCount,
+            })}
       </p>
       <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button
         disabled={!session.options.length || openVoting.isPending}
         type="submit"
       >
-        Open voting
+        {t('Open voting')}
       </Button>
     </form>
   );
@@ -185,43 +203,55 @@ const Voting = ({ session, user }: StageProps) => {
     <Page
       intro={
         isOver
-          ? 'Voting has ended. The results will be here soon.'
-          : `Choose up to ${session.maxVotes} books until ${formatDeadline(session.closesAt)}. Give ${session.maxVotes} points to your favourite, then ${session.maxVotes - 1}, down to 1. Use each number once. You can change your points until then.`
+          ? t('Voting has ended. The results will be here soon.')
+          : t(
+              'Choose up to {count} books until {date}. Give {count} points to your favourite, then {next}, down to 1. Use each number once. You can change your points until then.',
+              {
+                count: session.maxVotes,
+                next: session.maxVotes - 1,
+                date: formatDeadline(session.closesAt),
+              },
+            )
       }
       title={session.title}
       tone="sun"
     >
       {user.role === 'admin' ? (
         <div className="surface-tint space-y-4 p-5">
-          <h2 className="font-bold">For organizers</h2>
+          <h2 className="font-bold">{t('For organizers')}</h2>
           <p className="text-sm">
             {session.voterCount === 1
-              ? '1 member has voted.'
-              : `${session.voterCount} members have voted.`}{' '}
-            Results stay hidden until you close the vote.
+              ? t('1 member has voted.')
+              : t('{count} members have voted.', {
+                  count: session.voterCount,
+                })}{' '}
+            {t('Results stay hidden until you close the vote.')}
           </p>
           <div className="flex flex-wrap gap-2">
             <CopyLink />
             <CopyMessage
-              text={votingOpened(session, window.location.origin).text}
+              text={
+                votingOpened(session, window.location.origin, getLanguage())
+                  .text
+              }
             />
           </div>
           <NotifyCheckbox
             checked={notify}
-            label="Email members the result"
+            label={t('Email members the result')}
             onChange={setNotify}
           />
           <Button
             disabled={closeVoting.isPending}
             onClick={() => {
-              if (window.confirm('Close the vote? It cannot be reopened.')) {
+              if (window.confirm(t('Close the vote? It cannot be reopened.'))) {
                 closeVoting.mutate(notify);
               }
             }}
             type="button"
             variant="secondary"
           >
-            Close voting
+            {t('Close voting')}
           </Button>
         </div>
       ) : null}
@@ -250,10 +280,14 @@ const Voting = ({ session, user }: StageProps) => {
                   </span>
                 </span>
                 {option.suggestedByUserId === user.id ? (
-                  <span className="mt-auto py-2 text-sm">Your suggestion</span>
+                  <span className="mt-auto py-2 text-sm">
+                    {t('Your suggestion')}
+                  </span>
                 ) : (
                   <select
-                    aria-label={`Points for ${option.title}`}
+                    aria-label={t('Points for {title}', {
+                      title: option.title,
+                    })}
                     className="field-input mt-auto"
                     disabled={isOver}
                     onChange={(event) =>
@@ -261,7 +295,7 @@ const Voting = ({ session, user }: StageProps) => {
                     }
                     value={points}
                   >
-                    <option value={0}>No points</option>
+                    <option value={0}>{t('No points')}</option>
                     {pointValues.map((value) => {
                       const holder = session.options.find(
                         (other) =>
@@ -270,8 +304,12 @@ const Voting = ({ session, user }: StageProps) => {
                       );
                       return (
                         <option key={value} value={value}>
-                          {pointsLabel(value)}
-                          {holder ? ` (now on ${holder.title})` : ''}
+                          {holder
+                            ? t('{points} (now on {title})', {
+                                points: pointsLabel(value),
+                                title: holder.title,
+                              })
+                            : pointsLabel(value)}
                         </option>
                       );
                     })}
@@ -281,7 +319,7 @@ const Voting = ({ session, user }: StageProps) => {
               {option.description ? (
                 <details className="px-2 py-2 text-sm">
                   <summary className="cursor-pointer py-1">
-                    About this book
+                    {t('About this book')}
                   </summary>
                   <p className="mt-1 text-base">{option.description}</p>
                 </details>
@@ -294,8 +332,11 @@ const Voting = ({ session, user }: StageProps) => {
         <div className="field field--pink sticky bottom-[var(--menu-height)] flex items-center justify-between gap-3 py-3 sm:bottom-4 sm:py-3">
           <p aria-live="polite" className="text-lg font-bold">
             {isSaved && given.length
-              ? 'Your points are saved'
-              : `${given.length} of ${session.maxVotes} books chosen`}
+              ? t('Your points are saved')
+              : t('{chosen} of {count} books chosen', {
+                  chosen: given.length,
+                  count: session.maxVotes,
+                })}
           </p>
           <Button
             disabled={isSaved || !given.length || vote.isPending}
@@ -303,14 +344,14 @@ const Voting = ({ session, user }: StageProps) => {
               vote.mutate(given, {
                 onSuccess: () =>
                   showToast({
-                    title: 'Saved your points.',
+                    title: t('Saved your points.'),
                     variant: 'success',
                   }),
               })
             }
             type="button"
           >
-            {vote.isPending ? 'Saving…' : 'Save my points'}
+            {vote.isPending ? t('Saving…') : t('Save my points')}
           </Button>
         </div>
       )}
@@ -328,7 +369,9 @@ const SettleTie = ({ session, user }: StageProps) => {
   if (user.role !== 'admin') {
     return (
       <Page
-        intro="Voting has ended with a tie for the last places. The organizer is completing the list."
+        intro={t(
+          'Voting has ended with a tie for the last places. The organizer is completing the list.',
+        )}
         title={session.title}
       />
     );
@@ -336,7 +379,16 @@ const SettleTie = ({ session, user }: StageProps) => {
 
   return (
     <Page
-      intro={`These books tied for the last ${seats === 1 ? 'place' : `${seats} places`}. Choose ${seats} to complete the list.`}
+      intro={
+        seats === 1
+          ? t(
+              'These books tied for the last place. Choose 1 to complete the list.',
+            )
+          : t(
+              'These books tied for the last {count} places. Choose {count} to complete the list.',
+              { count: seats },
+            )
+      }
       title={session.title}
       tone="sun"
     >
@@ -371,7 +423,7 @@ const SettleTie = ({ session, user }: StageProps) => {
       </ul>
       <NotifyCheckbox
         checked={notify}
-        label="Email members the result"
+        label={t('Email members the result')}
         onChange={setNotify}
       />
       <Button
@@ -379,7 +431,10 @@ const SettleTie = ({ session, user }: StageProps) => {
         onClick={() => settleTie.mutate({ bookIds: picked, notify })}
         type="button"
       >
-        Complete the list ({picked.length} of {seats})
+        {t('Complete the list ({picked} of {count})', {
+          picked: picked.length,
+          count: seats,
+        })}
       </Button>
     </Page>
   );
@@ -401,15 +456,24 @@ const Results = ({ session, user }: StageProps) => {
   const others = session.options.filter((option) => !option.chosen);
 
   return (
-    <Page intro="Voting has ended. Here is the result." title={session.title}>
+    <Page
+      intro={t('Voting has ended. Here is the result.')}
+      title={session.title}
+    >
       {user.role === 'admin' ? (
-        <CopyMessage text={booksChosen(session, window.location.origin).text} />
+        <CopyMessage
+          text={
+            booksChosen(session, window.location.origin, getLanguage()).text
+          }
+        />
       ) : null}
-      <Section title="On the reading list">
+      <Section title={t('On the reading list')}>
         {renderList(session.options.filter((option) => option.chosen))}
       </Section>
       {others.length ? (
-        <Section title="Not chosen this time">{renderList(others)}</Section>
+        <Section title={t('Not chosen this time')}>
+          {renderList(others)}
+        </Section>
       ) : null}
     </Page>
   );

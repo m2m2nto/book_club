@@ -7,6 +7,7 @@ import { Page } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useCreateDatePoll, useCreateMeeting } from '../hooks/use-meetings';
 import { endOfDay, today } from '../lib/format';
+import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 
 const AskForDates = () => {
@@ -36,7 +37,7 @@ const AskForDates = () => {
     >
       {dates.map((date, index) => (
         <label className="field-shell" key={index}>
-          Possible date {index + 1}
+          {t('Possible date {number}', { number: index + 1 })}
           <input
             className="field-input"
             min={today()}
@@ -58,7 +59,7 @@ const AskForDates = () => {
         type="button"
         variant="ghost"
       >
-        Add another date
+        {t('Add another date')}
       </Button>
       <TimeAndPlace
         {...place}
@@ -67,7 +68,7 @@ const AskForDates = () => {
         }
       />
       <label className="field-shell">
-        Last day to answer
+        {t('Last day to answer')}
         <input
           className="field-input"
           min={today()}
@@ -77,10 +78,12 @@ const AskForDates = () => {
           value={lastDay}
         />
       </label>
-      <p className="text-sm">You choose the books when you confirm the date.</p>
+      <p className="text-sm">
+        {t('You choose the books when you confirm the date.')}
+      </p>
       <NotifyCheckbox checked={notify} onChange={setNotify} />
       <Button disabled={createPoll.isPending} type="submit">
-        Ask members
+        {t('Ask members')}
       </Button>
     </form>
   );
@@ -92,11 +95,11 @@ export const PlanMeetingPage = () => {
   const [knowsDate, setKnowsDate] = useState(false);
 
   return (
-    <Page title="Plan a meeting">
+    <Page title={t('Plan a meeting')}>
       <div className="grid grid-cols-2 gap-2">
         {[
-          { label: 'Ask which dates suit', value: false },
-          { label: 'I know the date', value: true },
+          { label: t('Ask which dates suit'), value: false },
+          { label: t('I know the date'), value: true },
         ].map(({ label, value }) => (
           <button
             aria-pressed={knowsDate === value}
@@ -119,7 +122,7 @@ export const PlanMeetingPage = () => {
               onSuccess: (created) => navigate(`/meetings/${created.id}`),
             })
           }
-          submitLabel="Create the meeting"
+          submitLabel={t('Create the meeting')}
         />
       ) : (
         <AskForDates />

@@ -2,6 +2,7 @@ import { MessageCircle } from 'lucide-react';
 
 import { Button } from './ui/button';
 import { useToast } from './ui/toast-provider';
+import { t } from '../lib/i18n';
 
 // Copies a ready-made text for the group chat, link included.
 export const CopyMessage = ({ text }: { text: string }) => {
@@ -14,13 +15,13 @@ export const CopyMessage = ({ text }: { text: string }) => {
         navigator.clipboard.writeText(text).then(
           () =>
             showToast({
-              title: 'Message copied.',
-              description: 'Paste it in the group chat.',
+              title: t('Message copied.'),
+              description: t('Paste it in the group chat.'),
               variant: 'success',
             }),
           () =>
             showToast({
-              title: 'Could not copy the message.',
+              title: t('Could not copy the message.'),
               variant: 'error',
             }),
         );
@@ -29,7 +30,7 @@ export const CopyMessage = ({ text }: { text: string }) => {
       variant="secondary"
     >
       <MessageCircle aria-hidden className="h-4 w-4" />
-      Copy message for the chat
+      {t('Copy message for the chat')}
     </Button>
   );
 };

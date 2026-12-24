@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
 import { authQueryKey, useAuth } from '../hooks/use-auth';
 import { apiFetch } from '../lib/api';
+import { t, translateServerMessage } from '../lib/i18n';
 
 export const LoginPage = () => {
   const authQuery = useAuth();
@@ -25,8 +26,8 @@ export const LoginPage = () => {
   useEffect(() => {
     if (searchParams.get('reset') === 'success') {
       showToast({
-        title: 'Password updated.',
-        description: 'Sign in with your new password.',
+        title: t('Password updated.'),
+        description: t('Sign in with your new password.'),
         variant: 'success',
       });
     }
@@ -52,8 +53,8 @@ export const LoginPage = () => {
       }),
     onSuccess: (result) => {
       showToast({
-        title: 'Reset email requested.',
-        description: result.message,
+        title: t('Reset email requested.'),
+        description: translateServerMessage(result.message),
         variant: 'success',
       });
       setMode('login');
@@ -68,10 +69,10 @@ export const LoginPage = () => {
     <div className="app-shell max-w-md">
       <div className="space-y-6 sm:pt-8">
         <h1 className="field field--pink page-title">
-          {mode === 'login' ? 'Book Club' : 'Forgot your password?'}
+          {mode === 'login' ? 'Book Club' : t('Forgot your password?')}
         </h1>
         {mode === 'forgot' ? (
-          <p>We will email you a link to set a new one.</p>
+          <p>{t('We will email you a link to set a new one.')}</p>
         ) : null}
         {mode === 'login' ? (
           <form
@@ -81,11 +82,11 @@ export const LoginPage = () => {
               loginMutation.mutate(undefined, {
                 onError: (error) => {
                   showToast({
-                    title: 'Could not sign you in.',
+                    title: t('Could not sign you in.'),
                     description:
                       error instanceof Error
                         ? error.message
-                        : 'Please try again.',
+                        : t('Please try again.'),
                     variant: 'error',
                   });
                 },
@@ -93,7 +94,7 @@ export const LoginPage = () => {
             }}
           >
             <label className="field-shell">
-              Email
+              {t('Email')}
               <input
                 className="field-input"
                 type="email"
@@ -110,7 +111,7 @@ export const LoginPage = () => {
             </label>
 
             <label className="field-shell">
-              Password
+              {t('Password')}
               <input
                 className="field-input"
                 type="password"
@@ -131,7 +132,7 @@ export const LoginPage = () => {
               type="submit"
             >
               <LogIn className="h-4 w-4" />
-              {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
+              {loginMutation.isPending ? t('Signing in…') : t('Sign in')}
             </Button>
 
             <Button
@@ -140,7 +141,7 @@ export const LoginPage = () => {
               type="button"
               variant="ghost"
             >
-              Forgot your password?
+              {t('Forgot your password?')}
             </Button>
           </form>
         ) : (
@@ -151,11 +152,11 @@ export const LoginPage = () => {
               forgotPasswordMutation.mutate(undefined, {
                 onError: (error) => {
                   showToast({
-                    title: 'Could not request the reset link.',
+                    title: t('Could not request the reset link.'),
                     description:
                       error instanceof Error
                         ? error.message
-                        : 'Please try again.',
+                        : t('Please try again.'),
                     variant: 'error',
                   });
                 },
@@ -163,7 +164,7 @@ export const LoginPage = () => {
             }}
           >
             <label className="field-shell">
-              Email
+              {t('Email')}
               <input
                 className="field-input"
                 type="email"
@@ -180,8 +181,8 @@ export const LoginPage = () => {
             >
               <Mail className="h-4 w-4" />
               {forgotPasswordMutation.isPending
-                ? 'Sending reset link…'
-                : 'Send reset link'}
+                ? t('Sending reset link…')
+                : t('Send reset link')}
             </Button>
 
             <Button
@@ -190,13 +191,13 @@ export const LoginPage = () => {
               type="button"
               variant="ghost"
             >
-              Back to sign in
+              {t('Back to sign in')}
             </Button>
           </form>
         )}
 
         <p className="text-sm">
-          New here? Ask your organizer for an invite link.
+          {t('New here? Ask your organizer for an invite link.')}
         </p>
       </div>
     </div>

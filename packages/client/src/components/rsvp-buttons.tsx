@@ -1,7 +1,8 @@
 import { useSaveRsvp, type RsvpStatus } from '../hooks/use-meetings';
+import { t, type Text } from '../lib/i18n';
 import { cn } from '../lib/utils';
 
-export const rsvpLabels: Record<RsvpStatus, string> = {
+export const rsvpLabels: Record<RsvpStatus, Text> = {
   yes: 'Coming',
   maybe: 'Maybe',
   no: 'Not coming',
@@ -18,7 +19,9 @@ export const RsvpButtons = ({
 
   return (
     <div>
-      <p className="font-bold">{answer ? 'Your answer' : 'Are you coming?'}</p>
+      <p className="font-bold">
+        {t(answer ? 'Your answer' : 'Are you coming?')}
+      </p>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {(['yes', 'maybe', 'no'] as const).map((status) => (
           <button
@@ -34,7 +37,7 @@ export const RsvpButtons = ({
             onClick={() => saveRsvp.mutate(status)}
             type="button"
           >
-            {rsvpLabels[status]}
+            {t(rsvpLabels[status])}
           </button>
         ))}
       </div>

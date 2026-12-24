@@ -1,11 +1,12 @@
 import type { Book } from '../hooks/use-books';
 import { monthOf } from '../lib/books';
-import { formatMonth } from '../lib/format';
+import { capitalize, formatMonth } from '../lib/format';
+import { t } from '../lib/i18n';
 
 export const SuggestedMonth = ({ month }: { month?: string | null }) =>
   month ? (
     <span className="mt-1 block text-sm">
-      Suggested for {formatMonth(month)}
+      {t('Suggested for {month}', { month: formatMonth(month) })}
     </span>
   ) : null;
 
@@ -17,12 +18,15 @@ export const BookFacts = ({ book }: { book: Book }) => {
     <span className="mt-1 block text-sm [overflow-wrap:anywhere]">
       {month ? (
         <span className="block">
-          {book.status === 'read' ? null : 'Suggested for '}
-          {formatMonth(month)}
+          {book.status === 'read'
+            ? capitalize(formatMonth(month))
+            : t('Suggested for {month}', { month: formatMonth(month) })}
         </span>
       ) : null}
       {book.proposer ? (
-        <span className="block">Proposed by {book.proposer}</span>
+        <span className="block">
+          {t('Proposed by {name}', { name: book.proposer })}
+        </span>
       ) : null}
     </span>
   );

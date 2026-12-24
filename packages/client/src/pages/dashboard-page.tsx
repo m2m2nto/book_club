@@ -8,9 +8,10 @@ import { PageStatus, Section } from '../components/page';
 import { RsvpButtons } from '../components/rsvp-buttons';
 import { useAuth } from '../hooks/use-auth';
 import { useDashboard, type DashboardData } from '../hooks/use-dashboard';
-import { formatDate, formatDeadline, isPast } from '../lib/format';
+import { capitalize, formatDate, formatDeadline, isPast } from '../lib/format';
+import { t } from '../lib/i18n';
 
-type Prompt = { to: string; title: string; detail: string };
+type Prompt = { to: string; title: string; date: string };
 
 // What the club needs from this member now, and answers they can still change.
 const getPrompts = ({ session, datePolls }: DashboardData) => {
@@ -19,20 +20,20 @@ const getPrompts = ({ session, datePolls }: DashboardData) => {
 
   if (session && !isPast(session.closesAt)) {
     const to = `/surveys/${session.id}`;
-    const until = `Until ${formatDeadline(session.closesAt)}`;
+    const date = formatDeadline(session.closesAt);
     if (session.status === 'suggesting') {
       waiting.push({
         to,
-        title: `Suggest books for the ${session.title}`,
-        detail: until,
+        title: t('Suggest books for the {title}', { title: session.title }),
+        date,
       });
     } else if (session.status === 'open') {
       (session.voted ? answered : waiting).push({
         to,
         title: session.voted
-          ? 'Change your book points'
-          : `Vote for the ${session.title}`,
-        detail: until,
+          ? t('Change your book points')
+          : t('Vote for the {title}', { title: session.title }),
+        date,
       });
     }
   }
@@ -40,9 +41,9 @@ const getPrompts = ({ session, datePolls }: DashboardData) => {
     (poll.answered ? answered : waiting).push({
       to: `/date-surveys/${poll.id}`,
       title: poll.answered
-        ? 'Change the dates that suit you'
-        : 'Which dates suit you for the next meeting?',
-      detail: `Until ${formatDeadline(poll.closesAt)}`,
+        ? t('Change the dates that suit you')
+        : t('Which dates suit you for the next meeting?'),
+      date: formatDeadline(poll.closesAt),
     });
   }
   return { waiting, answered };
@@ -69,7 +70,9 @@ export const DashboardPage = () => {
               <span className="block text-lg font-bold leading-tight">
                 {prompt.title}
               </span>
-              <span className="block">{prompt.detail}</span>
+              <span className="block">
+                {t('Until {date}', { date: prompt.date })}
+              </span>
             </span>
             <ArrowRight
               aria-hidden
@@ -96,9 +99,9 @@ export const DashboardPage = () => {
               </div>
             ) : null}
             <div>
-              <p className="font-semibold">Next meeting</p>
+              <p className="font-semibold">{t('Next meeting')}</p>
               <h1 className="page-title mt-1">
-                {formatDate(nextMeeting.date)}
+                {capitalize(formatDate(nextMeeting.date))}
               </h1>
               <p className="mt-2 text-lg">
                 {nextMeeting.time} · {nextMeeting.location}
@@ -112,13 +115,15 @@ export const DashboardPage = () => {
                         to={`/books/${book.id}`}
                       >
                         <span className="font-bold">{book.title}</span>{' '}
-                        <span>by {book.author}</span>
+                        <span>{t('by {author}', { author: book.author })}</span>
                       </Link>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2">The books haven&apos;t been chosen yet.</p>
+                <p className="mt-2">
+                  {t("The books haven't been chosen yet.")}
+                </p>
               )}
             </div>
             <RsvpButtons
@@ -129,19 +134,19 @@ export const DashboardPage = () => {
               className="text-link inline-block"
               to={`/meetings/${nextMeeting.id}`}
             >
-              See who&apos;s coming
+              {t("See who's coming")}
             </Link>
           </section>
         ) : (
           <section className="space-y-2">
-            <h1 className="page-title">No meeting planned yet</h1>
-            <p>The next date and books will appear here.</p>
+            <h1 className="page-title">{t('No meeting planned yet')}</h1>
+            <p>{t('The next date and books will appear here.')}</p>
             {isAdmin ? (
               <Link
                 className="text-link inline-block"
                 to="/manage/meetings/new"
               >
-                Plan a meeting
+                {t('Plan a meeting')}
               </Link>
             ) : null}
           </section>
@@ -149,7 +154,7 @@ export const DashboardPage = () => {
       </div>
 
       {laterMeetings.length ? (
-        <Section title="Later meetings">
+        <Section title={t('Later meetings')}>
           <ul className="space-y-3">
             {laterMeetings.map((meeting) => (
               <li key={meeting.id}>
@@ -162,11 +167,11 @@ export const DashboardPage = () => {
                   ) : null}
                   <span className="min-w-0">
                     <span className="block text-lg font-bold">
-                      {formatDate(meeting.date)}
+                      {capitalize(formatDate(meeting.date))}
                     </span>
                     <span className="block">
                       {meeting.books.map((book) => book.title).join(', ') ||
-                        'Books to be chosen'}
+                        t('Books to be chosen')}
                     </span>
                   </span>
                 </Link>
@@ -177,7 +182,7 @@ export const DashboardPage = () => {
       ) : null}
 
       {laterBooks.length ? (
-        <Section title="Books for later">
+        <Section title={t('Books for later')}>
           <BookGrid
             books={laterBooks}
             note={(book) => <SuggestedMonth month={book.plannedMonth} />}
@@ -192,7 +197,7 @@ export const DashboardPage = () => {
               <Link className="text-link" to={prompt.to}>
                 {prompt.title}
               </Link>{' '}
-              ({prompt.detail.replace('Until', 'until')})
+              ({t('until {date}', { date: prompt.date })})
             </li>
           ))}
         </ul>

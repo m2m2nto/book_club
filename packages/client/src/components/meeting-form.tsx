@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useBooks } from '../hooks/use-books';
 import type { MeetingBook, MeetingInput } from '../hooks/use-meetings';
 import { today } from '../lib/format';
+import { t } from '../lib/i18n';
 import { BookChecklist } from './book-row';
 import { NotifyCheckbox } from './notify-checkbox';
 import { Button } from './ui/button';
@@ -27,7 +28,7 @@ export const TimeAndPlace = ({
 }) => (
   <>
     <label className="field-shell">
-      Time
+      {t('Time')}
       <input
         className="field-input"
         onChange={(event) => onChange({ time: event.target.value })}
@@ -37,7 +38,7 @@ export const TimeAndPlace = ({
       />
     </label>
     <label className="field-shell">
-      Place
+      {t('Place')}
       <input
         className="field-input"
         onChange={(event) => onChange({ location: event.target.value })}
@@ -77,7 +78,7 @@ export const MeetingForm = ({
       }}
     >
       <label className="field-shell">
-        Date
+        {t('Date')}
         <input
           className="field-input"
           onChange={(event) => change({ date: event.target.value })}
@@ -101,11 +102,11 @@ export const MeetingForm = ({
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button disabled={isSaving} type="submit">
-          {isSaving ? 'Saving…' : submitLabel}
+          {isSaving ? t('Saving…') : submitLabel}
         </Button>
         {onCancel ? (
           <Button onClick={onCancel} type="button" variant="ghost">
-            Back
+            {t('Back')}
           </Button>
         ) : null}
       </div>

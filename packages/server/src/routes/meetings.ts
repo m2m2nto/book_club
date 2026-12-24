@@ -170,7 +170,7 @@ router.get('/:id/calendar.ics', requireAuth, async (req, res) => {
     .type('text/calendar')
     // Inline lets iPhones offer to add the event instead of saving a file.
     .set('Content-Disposition', 'inline; filename="meeting.ics"')
-    .send(renderCalendar(meeting));
+    .send(renderCalendar(meeting, req.user!.language ?? 'en'));
 });
 
 router.post('/', requireAdmin, async (req, res) => {
@@ -208,9 +208,10 @@ router.post('/', requireAdmin, async (req, res) => {
 
   const meeting = (await mapMeeting(created!.id))!;
   const emailed = notify
-    ? await notifyMembers(meetingPlanned(meeting, env.clientUrl), {
-        calendar: renderCalendar(meeting),
-      })
+    ? await notifyMembers(
+        (language) => meetingPlanned(meeting, env.clientUrl, language),
+        { calendar: (language) => renderCalendar(meeting, language) },
+      )
     : undefined;
   res.status(201).json({ data: { ...meeting, emailed }, error: null });
 });
@@ -328,10 +329,9 @@ router.patch('/:id', requireAdmin, async (req, res) => {
   const emailed =
     req.body.notify === true && hasNews
       ? await notifyMembers(
-          meetingChanged(saved, existing.date, env.clientUrl),
-          {
-            calendar: renderCalendar(saved),
-          },
+          (language) =>
+            meetingChanged(saved, existing.date, env.clientUrl, language),
+          { calendar: (language) => renderCalendar(saved, language) },
         )
       : undefined;
   res.json({ data: { ...saved, emailed }, error: null });
@@ -385,7 +385,7 @@ router.delete('/:id', requireAdmin, async (req, res) => {
   const cancelled = (await mapMeeting(id))!;
   const emailed =
     req.query.notify === 'true' && existing.status === 'scheduled'
-      ? await notifyMembers(meetingCancelled(cancelled))
+      ? await notifyMembers((language) => meetingCancelled(cancelled, language))
       : undefined;
   res.json({ data: { ...cancelled, emailed }, error: null });
 });

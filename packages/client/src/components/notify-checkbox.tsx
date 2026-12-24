@@ -1,7 +1,8 @@
+import { t } from '../lib/i18n';
 // Lets an organizer decide whether members get an email about a change.
 export const NotifyCheckbox = ({
   checked,
-  label = 'Email members about this',
+  label = t('Email members about this'),
   onChange,
 }: {
   checked: boolean;

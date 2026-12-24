@@ -16,6 +16,7 @@ import {
   type Book,
 } from '../hooks/use-books';
 import { statusLabels } from '../lib/books';
+import { t } from '../lib/i18n';
 
 const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
   const navigate = useNavigate();
@@ -55,17 +56,17 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
           {
             onSuccess: () => {
               onDone();
-              showToast({ title: 'Saved the book.', variant: 'success' });
+              showToast({ title: t('Saved the book.'), variant: 'success' });
             },
           },
         )
       }
-      submitLabel="Save"
+      submitLabel={t('Save')}
     >
       {/* Meetings decide when a book is planned, so it isn't offered here. */}
       {book.status === 'reading' ? null : (
         <label className="field-shell">
-          Status
+          {t('Status')}
           <select
             className="field-input"
             onChange={(event) => setStatus(event.target.value as BookStatus)}
@@ -73,7 +74,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
           >
             {(['wishlist', 'pipeline', 'read'] as const).map((value) => (
               <option key={value} value={value}>
-                {statusLabels[value]}
+                {t(statusLabels[value])}
               </option>
             ))}
           </select>
@@ -81,7 +82,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
       )}
       {status === 'read' ? (
         <label className="field-shell">
-          Date read
+          {t('Date read')}
           <input
             className="field-input"
             onChange={(event) => setDateRead(event.target.value)}
@@ -91,7 +92,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
         </label>
       ) : (
         <label className="field-shell">
-          Suggested month
+          {t('Suggested month')}
           <input
             className="field-input"
             onChange={(event) => setPlannedMonth(event.target.value)}
@@ -103,7 +104,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
         </label>
       )}
       <label className="field-shell">
-        Proposed by
+        {t('Proposed by')}
         <input
           className="field-input"
           maxLength={200}
@@ -112,7 +113,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
         />
       </label>
       <label className="field-shell">
-        Year published
+        {t('Year published')}
         <input
           className="field-input"
           max={9999}
@@ -123,7 +124,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
         />
       </label>
       <label className="field-shell">
-        Pages
+        {t('Pages')}
         <input
           className="field-input"
           max={99999}
@@ -135,12 +136,12 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
       </label>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onDone} type="button" variant="ghost">
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button
           className="text-[color:var(--color-error-base)]"
           onClick={() => {
-            if (window.confirm(`Delete “${book.title}”?`)) {
+            if (window.confirm(t('Delete “{title}”?', { title: book.title }))) {
               deleteBook.mutate(undefined, {
                 onSuccess: () => navigate('/books'),
               });
@@ -149,7 +150,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
           type="button"
           variant="ghost"
         >
-          Delete book
+          {t('Delete book')}
         </Button>
       </div>
     </BookForm>
@@ -161,7 +162,10 @@ export const BookDetailPage = () => {
   const isAdmin = useAuth().data?.role === 'admin';
   const [isEditing, setIsEditing] = useState(false);
   if (!book) return <PageStatus error={error} />;
-  const edition = [book.publishedYear, book.pages && `${book.pages} pages`]
+  const edition = [
+    book.publishedYear,
+    book.pages && t('{count} pages', { count: book.pages }),
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -173,7 +177,7 @@ export const BookDetailPage = () => {
         <>
           <BookCover book={book} className="w-48" />
           <p>
-            <span className="tag">{statusLabels[book.status]}</span>
+            <span className="tag">{t(statusLabels[book.status])}</span>
           </p>
           <div>
             <BookFacts book={book} />
@@ -189,11 +193,11 @@ export const BookDetailPage = () => {
                 type="button"
                 variant="secondary"
               >
-                Edit
+                {t('Edit')}
               </Button>
             ) : null}
             <Link className="text-link" to="/books">
-              All books
+              {t('All books')}
             </Link>
           </div>
         </>

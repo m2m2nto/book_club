@@ -1,0 +1,484 @@
+// The French text for every English one in the app, by page or component.
+// Words in {braces} are filled in, so keep them as they are.
+export const fr = {
+  // Menu and shared pieces
+  Main: 'Menu principal',
+  Home: 'Accueil',
+  Books: 'Livres',
+  Manage: 'Gérer',
+  Settings: 'Réglages',
+  'Log out': 'Déconnexion',
+  Close: 'Fermer',
+  'Loading…': 'Chargement…',
+  'Saving…': 'Enregistrement…',
+  Save: 'Enregistrer',
+  Cancel: 'Annuler',
+  Back: 'Retour',
+  Edit: 'Modifier',
+  Remove: 'Retirer',
+  'Please try again.': 'Réessaie.',
+  'Could not load this page. {message}':
+    'Impossible de charger cette page. {message}',
+  'Rendering issue': 'Problème d’affichage',
+  'Something went wrong while rendering this page.':
+    'Cette page n’a pas pu s’afficher.',
+  'Try refreshing the page. If the problem continues, go back to the previous screen and try again.':
+    'Actualise la page. Si le problème continue, reviens à l’écran précédent et réessaie.',
+  'Page not found': 'Page introuvable',
+  'It may have moved or no longer exist.':
+    'Elle a peut-être été déplacée ou n’existe plus.',
+  'Back to Home': 'Retour à l’accueil',
+  'For organizers': 'Pour l’organisation',
+  'Link copied.': 'Lien copié.',
+  'Could not copy the link.': 'Impossible de copier le lien.',
+  'Copy it from the address bar instead.':
+    'Copie-le depuis la barre d’adresse.',
+  'Copy link to share': 'Copier le lien à partager',
+  'Message copied.': 'Message copié.',
+  'Paste it in the group chat.': 'Colle-le dans la discussion de groupe.',
+  'Could not copy the message.': 'Impossible de copier le message.',
+  'Copy message for the chat': 'Copier le message',
+  'Email members about this': 'Prévenir les membres par e-mail',
+  'Email members the result': 'Envoyer le résultat aux membres par e-mail',
+  'Emailed 1 member.': 'E-mail envoyé à 1 membre.',
+  'Emailed {count} members.': 'E-mail envoyé à {count} membres.',
+  'Saved, but the email to members failed.':
+    'Enregistré, mais l’e-mail aux membres n’est pas parti.',
+  'Copy the message into the group chat instead.':
+    'Copie plutôt le message dans la discussion de groupe.',
+
+  // Failed saves
+  'Could not add the book.': 'Impossible d’ajouter le livre.',
+  'Could not save the book.': 'Impossible d’enregistrer le livre.',
+  'Could not delete the book.': 'Impossible de supprimer le livre.',
+  'Could not create the meeting.': 'Impossible de créer la rencontre.',
+  'Could not save the meeting.': 'Impossible d’enregistrer la rencontre.',
+  'Could not cancel the meeting.': 'Impossible d’annuler la rencontre.',
+  'Could not save your answer.': 'Impossible d’enregistrer ta réponse.',
+  'Could not ask for dates.': 'Impossible de demander les dates.',
+  'Could not save your dates.': 'Impossible d’enregistrer tes dates.',
+  'Could not confirm the date.': 'Impossible de confirmer la date.',
+  'Could not save your choice.': 'Impossible d’enregistrer ton choix.',
+  'Could not start the session.': 'Impossible de lancer la session.',
+  'Could not add your suggestion.': 'Impossible d’ajouter ta proposition.',
+  'Could not remove the suggestion.': 'Impossible de retirer la proposition.',
+  'Could not open voting.': 'Impossible d’ouvrir le vote.',
+  'Could not save your points.': 'Impossible d’enregistrer tes points.',
+  'Could not close voting.': 'Impossible de clore le vote.',
+  'Could not save the list.': 'Impossible d’enregistrer la liste.',
+
+  // Signing in
+  Email: 'E-mail',
+  Password: 'Mot de passe',
+  'Sign in': 'Se connecter',
+  'Signing in…': 'Connexion…',
+  'Forgot your password?': 'Mot de passe oublié ?',
+  'We will email you a link to set a new one.':
+    'Nous t’enverrons un lien par e-mail pour en choisir un nouveau.',
+  'Send reset link': 'Envoyer le lien',
+  'Sending reset link…': 'Envoi du lien…',
+  'Back to sign in': 'Retour à la connexion',
+  'New here? Ask your organizer for an invite link.':
+    'Première visite ? Demande un lien d’invitation à la personne qui organise le club.',
+  'Password updated.': 'Mot de passe modifié.',
+  'Sign in with your new password.':
+    'Connecte-toi avec ton nouveau mot de passe.',
+  'Reset email requested.': 'Demande envoyée.',
+  'Could not sign you in.': 'Connexion impossible.',
+  'Could not request the reset link.': 'Impossible de demander le lien.',
+  'Set your password': 'Choisis ton mot de passe',
+  'Choose a password, then sign in with it.':
+    'Choisis un mot de passe, puis connecte-toi avec.',
+  'New password': 'Nouveau mot de passe',
+  'Confirm password': 'Confirme le mot de passe',
+  'Save password': 'Enregistrer le mot de passe',
+  'Updating password…': 'Enregistrement du mot de passe…',
+  'Password could not be updated.': 'Impossible de modifier le mot de passe.',
+  'This reset link is missing its token.': 'Ce lien est incomplet.',
+  'Choose a password with at least 8 characters.':
+    'Choisis un mot de passe d’au moins 8 caractères.',
+  'Passwords must match.': 'Les deux mots de passe doivent être identiques.',
+
+  // Settings
+  Emails: 'E-mails',
+  'Email me club news and meeting reminders':
+    'M’envoyer les nouvelles du club et les rappels de rencontre par e-mail',
+  'You will get club emails.': 'Tu recevras les e-mails du club.',
+  'You will not get club emails.': 'Tu ne recevras plus les e-mails du club.',
+  Language: 'Langue',
+  'For the app and the emails you get.':
+    'Pour l’application et les e-mails que tu reçois.',
+
+  // Home
+  'Until {date}': 'Jusqu’au {date}',
+  'until {date}': 'jusqu’au {date}',
+  'Suggest books for the {title}': 'Propose des livres : {title}',
+  'Vote for the {title}': 'Vote : {title}',
+  'Change your book points': 'Modifier tes points',
+  'Change the dates that suit you': 'Modifier les dates qui te conviennent',
+  'Which dates suit you for the next meeting?':
+    'Quelles dates te conviennent pour la prochaine rencontre ?',
+  'Next meeting': 'Prochaine rencontre',
+  'by {author}': 'de {author}',
+  "The books haven't been chosen yet.":
+    'Les livres ne sont pas encore choisis.',
+  "See who's coming": 'Voir qui vient',
+  'No meeting planned yet': 'Aucune rencontre prévue',
+  'The next date and books will appear here.':
+    'La prochaine date et les livres apparaîtront ici.',
+  'Plan a meeting': 'Prévoir une rencontre',
+  'Later meetings': 'Rencontres suivantes',
+  'Books to be chosen': 'Livres à choisir',
+  'Books for later': 'Livres pour plus tard',
+
+  // Books
+  Suggested: 'Proposé',
+  'On the reading list': 'Sur la liste de lecture',
+  'Planned for a meeting': 'Prévu pour une rencontre',
+  Read: 'Lu',
+  Planned: 'Prévu',
+  'Reading list': 'Liste de lecture',
+  'Read · {year}': 'Lus · {year}',
+  'Date unknown': 'Date inconnue',
+  'The books chosen for the year will appear here.':
+    'Les livres choisis pour l’année apparaîtront ici.',
+  'Suggested for {month}': 'Proposé pour {month}',
+  'Proposed by {name}': 'Proposé par {name}',
+  'Add a book': 'Ajouter un livre',
+  'Add book': 'Ajouter le livre',
+  'Added “{title}”.': '« {title} » est ajouté.',
+  'The club has already read it': 'Le club l’a déjà lu',
+  'Date read': 'Date de lecture',
+  'Find a book': 'Chercher un livre',
+  'Title or author': 'Titre ou auteur',
+  'Searching…': 'Recherche…',
+  "Search isn't working. Type the title and author below.":
+    'La recherche ne fonctionne pas. Écris le titre et l’auteur ci-dessous.',
+  'Nothing found. Type the title and author below.':
+    'Aucun résultat. Écris le titre et l’auteur ci-dessous.',
+  Title: 'Titre',
+  Author: 'Auteur',
+  'Cover image address': 'Adresse de l’image de couverture',
+  Description: 'Description',
+  Status: 'Statut',
+  'Suggested month': 'Mois proposé',
+  'Proposed by': 'Proposé par',
+  'Year published': 'Année de publication',
+  Pages: 'Pages',
+  '{count} pages': '{count} pages',
+  'Saved the book.': 'Livre enregistré.',
+  'Delete book': 'Supprimer le livre',
+  'Delete “{title}”?': 'Supprimer « {title} » ?',
+  'All books': 'Tous les livres',
+  'Books to discuss': 'Livres au programme',
+  'No books are waiting on the reading list. You can add them later.':
+    'Aucun livre n’attend sur la liste de lecture. Tu pourras en ajouter plus tard.',
+
+  // Meetings
+  Date: 'Date',
+  Time: 'Heure',
+  Place: 'Lieu',
+  // Short, because these are three buttons side by side.
+  Coming: 'Oui',
+  Maybe: 'Peut-être',
+  'Not coming': 'Non',
+  'Are you coming?': 'Tu viens ?',
+  'Your answer': 'Ta réponse : tu viens ?',
+  'Who’s coming': 'Qui vient ?',
+  'No answers yet.': 'Aucune réponse pour l’instant.',
+  'Add to calendar': 'Ajouter au calendrier',
+  'This meeting was cancelled.': 'Cette rencontre est annulée.',
+  'Saved the meeting.': 'Rencontre enregistrée.',
+  'Cancel meeting': 'Annuler la rencontre',
+  'Cancel this meeting?': 'Annuler cette rencontre ?',
+  'Its books go back to the reading list.':
+    'Ses livres retournent sur la liste de lecture.',
+  'Yes, cancel it': 'Oui, l’annuler',
+  'We met: mark books as read':
+    'La rencontre a eu lieu : marquer les livres comme lus',
+  'Moved the books to the ones you have read.':
+    'Les livres sont maintenant parmi ceux que le club a lus.',
+  'Ask which dates suit': 'Demander les dates possibles',
+  'I know the date': 'Je connais la date',
+  'Create the meeting': 'Créer la rencontre',
+  'Possible date {number}': 'Date possible {number}',
+  'Add another date': 'Ajouter une date',
+  'Last day to answer': 'Dernier jour pour répondre',
+  'You choose the books when you confirm the date.':
+    'Tu choisiras les livres en confirmant la date.',
+  'Ask members': 'Demander aux membres',
+
+  // Date polls
+  'Which dates suit you?': 'Quelles dates te conviennent ?',
+  '{time} · {location}. Choose every date you could come, until {date}.':
+    '{time} · {location}. Choisis toutes les dates où tu pourrais venir, jusqu’au {date}.',
+  'Answers are closed. The organizer will confirm the date soon.':
+    'Les réponses sont closes. La date sera bientôt confirmée.',
+  'Suits me': 'Me convient',
+  'Save my dates': 'Enregistrer mes dates',
+  'Saved your dates.': 'Tes dates sont enregistrées.',
+  'Your dates are saved': 'Tes dates sont enregistrées',
+  'Confirm a date': 'Confirmer une date',
+  '{date} · suits {count}': '{date} · convient à {count}',
+  'Confirm the meeting': 'Confirmer la rencontre',
+  'The date is set': 'La date est fixée',
+  'The meeting is on {date}.': 'La rencontre a lieu le {date}.',
+  'This is no longer open.': 'Ce n’est plus ouvert.',
+  'See the meeting': 'Voir la rencontre',
+
+  // Yearly session
+  '1 point': '1 point',
+  '{count} points': '{count} points',
+  'Suggestions are closed. Voting will open soon.':
+    'Les propositions sont closes. Le vote ouvrira bientôt.',
+  'Suggest books until {date}. Then everyone gives points to {count} of them.':
+    'Propose des livres jusqu’au {date}. Ensuite, chacun donnera des points à {count} d’entre eux.',
+  'Suggest a book': 'Proposer un livre',
+  'Suggest this book': 'Proposer ce livre',
+  'Suggested “{title}”.': '« {title} » est proposé.',
+  'Suggestions so far ({count})': 'Propositions jusqu’ici ({count})',
+  'No suggestions yet. Be the first.':
+    'Aucune proposition pour l’instant. Lance-toi !',
+  'Remove {title}': 'Retirer {title}',
+  'Last day to vote': 'Dernier jour pour voter',
+  'Opening the vote closes suggestions.':
+    'Ouvrir le vote met fin aux propositions.',
+  'With {count} suggestions or fewer, every book makes the list.':
+    'Avec {count} propositions ou moins, tous les livres sont retenus.',
+  'The {count} books with the most points make the list.':
+    'Les {count} livres qui ont le plus de points sont retenus.',
+  'Open voting': 'Ouvrir le vote',
+  'Voting has ended. The results will be here soon.':
+    'Le vote est terminé. Les résultats arrivent bientôt.',
+  'Choose up to {count} books until {date}. Give {count} points to your favourite, then {next}, down to 1. Use each number once. You can change your points until then.':
+    'Choisis au maximum {count} livres jusqu’au {date}. Donne {count} points à ton préféré, puis {next}, jusqu’à 1. Utilise chaque nombre une seule fois. Tu peux modifier tes points d’ici là.',
+  '1 member has voted.': '1 membre a voté.',
+  '{count} members have voted.': '{count} membres ont voté.',
+  'Results stay hidden until you close the vote.':
+    'Les résultats restent cachés jusqu’à la clôture du vote.',
+  'Close voting': 'Clore le vote',
+  'Close the vote? It cannot be reopened.':
+    'Clore le vote ? Il ne pourra pas être rouvert.',
+  'Your suggestion': 'Ta proposition',
+  'Points for {title}': 'Points pour {title}',
+  'No points': 'Aucun point',
+  '{points} (now on {title})': '{points} (déjà à {title})',
+  'About this book': 'À propos de ce livre',
+  'Your points are saved': 'Tes points sont enregistrés',
+  '{chosen} of {count} books chosen': '{chosen} livres choisis sur {count}',
+  'Save my points': 'Enregistrer mes points',
+  'Saved your points.': 'Tes points sont enregistrés.',
+  'Voting has ended with a tie for the last places. The organizer is completing the list.':
+    'Le vote s’est terminé par une égalité pour les dernières places. La liste sera bientôt complétée.',
+  'These books tied for the last place. Choose 1 to complete the list.':
+    'Ces livres sont à égalité pour la dernière place. Choisis-en 1 pour compléter la liste.',
+  'These books tied for the last {count} places. Choose {count} to complete the list.':
+    'Ces livres sont à égalité pour les {count} dernières places. Choisis-en {count} pour compléter la liste.',
+  'Complete the list ({picked} of {count})':
+    'Compléter la liste ({picked} sur {count})',
+  'Voting has ended. Here is the result.':
+    'Le vote est terminé. Voici le résultat.',
+  'Not chosen this time': 'Pas retenus cette fois',
+
+  // Manage
+  Meetings: 'Rencontres',
+  'Answers until {date}': 'Réponses jusqu’au {date}',
+  'Date still open: see answers and confirm':
+    'Date à fixer : voir les réponses et confirmer',
+  'Already happened: mark its books as read':
+    'Déjà passée : marquer ses livres comme lus',
+  'Choose the year’s books': 'Choisir les livres de l’année',
+  'Collecting suggestions': 'Propositions en cours',
+  'Voting is open': 'Le vote est ouvert',
+  'A tie needs your decision': 'Une égalité attend ta décision',
+  Finished: 'Terminé',
+  'See the result': 'Voir le résultat',
+  '{year} reading list': 'Liste de lecture {year}',
+  'Members suggest books, then each gives 1 to 5 points to 5 books suggested by others. The 12 books with the most points become the reading list.':
+    'Les membres proposent des livres, puis chacun donne de 1 à 5 points à 5 livres proposés par d’autres. Les 12 livres qui ont le plus de points forment la liste de lecture.',
+  Name: 'Nom',
+  'Last day to suggest books': 'Dernier jour pour proposer des livres',
+  "Include earlier suggestions that weren't chosen ({count})":
+    'Inclure les anciennes propositions non retenues ({count})',
+  'Start the session': 'Lancer la session',
+  Club: 'Club',
+  Members: 'Membres',
+  'Invite people, reset passwords, remove access':
+    'Inviter, réinitialiser les mots de passe, retirer l’accès',
+  Backup: 'Sauvegarde',
+  'Download a copy of all the club’s data':
+    'Télécharger une copie de toutes les données du club',
+
+  // Members
+  'Admin access is required to manage users.':
+    'Seule l’organisation peut gérer les membres.',
+  'Invite someone': 'Inviter quelqu’un',
+  'Add them here, then send an invite link so they can set a password.':
+    'Ajoute la personne ici, puis envoie-lui un lien d’invitation pour choisir son mot de passe.',
+  Role: 'Rôle',
+  Member: 'Membre',
+  Organizer: 'Organisation',
+  'Add member': 'Ajouter',
+  'Saving...': 'Enregistrement…',
+  'Created {email}.': '{email} est ajouté.',
+  'Send them an invite link so they can set a password.':
+    'Envoie un lien d’invitation à cette personne pour qu’elle choisisse son mot de passe.',
+  'Could not add the user.': 'Impossible d’ajouter cette personne.',
+  'Invite link ready.': 'Lien d’invitation prêt.',
+  'Invite link sent.': 'Lien d’invitation envoyé.',
+  'Copy the link shown above the member list and share it.':
+    'Copie le lien affiché au-dessus de la liste des membres et partage-le.',
+  'The user can now open the link from their email to set a password.':
+    'Cette personne peut ouvrir le lien reçu par e-mail pour choisir son mot de passe.',
+  'Password reset link ready.': 'Lien de réinitialisation prêt.',
+  'Password reset sent.': 'Lien de réinitialisation envoyé.',
+  'The user can now open the reset link from their email.':
+    'Cette personne peut ouvrir le lien reçu par e-mail.',
+  'Current members': 'Membres actuels',
+  'Share this link privately. It works once and expires on {date}.':
+    'Partage ce lien en privé. Il fonctionne une seule fois et expire le {date}.',
+  'Password set': 'Mot de passe choisi',
+  Pending: 'En attente',
+  Removed: 'Accès retiré',
+  Active: 'Accès actif',
+  Inactive: 'Accès suspendu',
+  'Send invite': 'Envoyer l’invitation',
+  'Could not send the invite.': 'Impossible d’envoyer l’invitation.',
+  'Reset password': 'Réinitialiser le mot de passe',
+  'Could not send the reset link.': 'Impossible d’envoyer le lien.',
+  Deactivate: 'Suspendre',
+  Activate: 'Activer',
+  Reactivate: 'Réactiver',
+  'Remove {name}?': 'Retirer {name} ?',
+
+  // Backup
+  'Could not create the Excel file.': 'Impossible de créer le fichier Excel.',
+  'Book list': 'Liste des livres',
+  'An Excel file with every book: month, author, title, year, pages, proposer, and status.':
+    'Un fichier Excel avec tous les livres : mois, auteur, titre, année, pages, qui l’a proposé et statut.',
+  'Preparing…': 'Préparation…',
+  'Download Excel file': 'Télécharger le fichier Excel',
+  Month: 'Mois',
+  Year: 'Année',
+  'Failed to confirm database export.':
+    'Impossible de confirmer le téléchargement.',
+  'Full database': 'Base de données complète',
+  "Download a copy of all the club's data. It includes private information, so keep the file somewhere safe.":
+    'Télécharge une copie de toutes les données du club. Elle contient des informations privées, alors garde le fichier en lieu sûr.',
+  'Download backup': 'Télécharger la sauvegarde',
+  "The file holds every member's data and sign-in details. Continue?":
+    'Le fichier contient les données et les informations de connexion de tous les membres. Continuer ?',
+  'Preparing download...': 'Préparation du téléchargement…',
+  'Confirm download': 'Confirmer le téléchargement',
+};
+
+// What the server answers, in English, when something is not possible.
+// Anything missing here is shown in English.
+export const serverMessages: Record<string, string> = {
+  'Request failed.': 'La demande a échoué.',
+  'Failed to fetch CSRF token.': 'La demande a échoué.',
+  'Internal server error.': 'Une erreur est survenue sur le serveur.',
+  'Invalid request.': 'Demande non valide.',
+  'Not found.': 'Introuvable.',
+  'Authentication required.': 'Connecte-toi d’abord.',
+  'Admin access required.': 'Réservé à l’organisation.',
+  'A valid CSRF token is required for this request.':
+    'Ta session a expiré. Actualise la page et réessaie.',
+  'Email and password are required.':
+    'Il faut un e-mail et un mot de passe d’au moins 8 caractères.',
+  'Invalid email or password.': 'E-mail ou mot de passe incorrect.',
+  'A valid email is required.': 'Il faut une adresse e-mail valide.',
+  'If that account exists and is active, a reset link has been sent.':
+    'Si ce compte existe et est actif, un lien a été envoyé.',
+  'A valid reset token and password are required.':
+    'Il faut un lien valide et un mot de passe.',
+  'Reset link is invalid or expired.': 'Ce lien n’est pas valide ou a expiré.',
+  'Choose one of the options.': 'Choisis une des options.',
+  'User not found.': 'Membre introuvable.',
+  'Invalid user id.': 'Membre introuvable.',
+  'Name, email, and role are required.':
+    'Il faut un nom, un e-mail et un rôle.',
+  'A user with this email already exists.':
+    'Un membre utilise déjà cette adresse e-mail.',
+  'No valid fields to update.': 'Rien à modifier.',
+  'Book not found.': 'Livre introuvable.',
+  'Invalid book id.': 'Livre introuvable.',
+  'Invalid books.': 'Ces livres ne sont pas valides.',
+  'Invalid book status.': 'Ce statut n’est pas valide.',
+  'Title, author, and status are required.':
+    'Il faut un titre, un auteur et un statut.',
+  'Check the year, pages, month, and proposer.':
+    'Vérifie l’année, les pages, le mois et qui l’a proposé.',
+  'This book is part of a meeting or survey.':
+    'Ce livre fait partie d’une rencontre ou d’un vote.',
+  'Meeting not found.': 'Rencontre introuvable.',
+  'Invalid meeting id.': 'Rencontre introuvable.',
+  'Date, time, and location are required.':
+    'Il faut une date, une heure et un lieu.',
+  'A finished meeting cannot be cancelled.':
+    'Une rencontre terminée ne peut pas être annulée.',
+  'Meeting id and valid RSVP status are required.':
+    'Cette réponse n’est pas valide.',
+  'Cannot RSVP to a cancelled meeting.': 'Cette rencontre est annulée.',
+  'RSVPs are closed for this meeting.':
+    'Il n’est plus possible de répondre pour cette rencontre.',
+  'Date survey not found.': 'Demande de dates introuvable.',
+  'Invalid date survey id.': 'Demande de dates introuvable.',
+  'Title, closesAt, time, location, and at least two dates are required.':
+    'Il faut au moins deux dates, une heure, un lieu et un dernier jour pour répondre.',
+  'Date survey options must be unique.':
+    'Les dates doivent être différentes les unes des autres.',
+  'Date survey id and selected options are required.':
+    'Choisis au moins une date.',
+  'Selected options must be unique.':
+    'Les dates doivent être différentes les unes des autres.',
+  'Voting is closed for this date survey.': 'Les réponses sont closes.',
+  'Votes must reference valid date options.':
+    'Ces dates ne sont plus proposées.',
+  'Date survey id and selected option are required.': 'Choisis une date.',
+  'This survey is closed.': 'Les réponses sont closes.',
+  'Selected option must belong to the survey.':
+    'Cette date n’est plus proposée.',
+  'Yearly session not found.': 'Session introuvable.',
+  'A title and a deadline are required.': 'Il faut un nom et un dernier jour.',
+  'Finish the current session before starting another.':
+    'Termine la session en cours avant d’en lancer une autre.',
+  'Only books that were not chosen yet can be added.':
+    'Seuls les livres pas encore choisis peuvent être ajoutés.',
+  'Title and author are required.': 'Il faut un titre et un auteur.',
+  'Suggestions are closed.': 'Les propositions sont closes.',
+  'Someone has already suggested this book.': 'Ce livre est déjà proposé.',
+  'The club has already read or planned this book.':
+    'Le club a déjà lu ou prévu ce livre.',
+  'Suggestion not found.': 'Proposition introuvable.',
+  'You can only remove your own suggestions.':
+    'Tu ne peux retirer que tes propres propositions.',
+  'A voting deadline is required.': 'Il faut un dernier jour pour voter.',
+  'Voting has already been opened.': 'Le vote est déjà ouvert.',
+  'Add at least one suggestion first.': 'Ajoute d’abord une proposition.',
+  'Give points to at least one book.': 'Donne des points à au moins un livre.',
+  'Voting is closed.': 'Le vote est clos.',
+  'You cannot vote for your own books.':
+    'Tu ne peux pas voter pour tes propres livres.',
+  'Voting is not open.': 'Le vote n’est pas ouvert.',
+  'Choose which tied books to add.':
+    'Choisis les livres à ajouter parmi ceux à égalité.',
+  'There is no tie to settle.': 'Il n’y a pas d’égalité à départager.',
+  'Export confirmation is required.': 'Il faut confirmer le téléchargement.',
+};
+
+// The same, for answers that contain a title or a number.
+export const serverPatterns: Array<[RegExp, string]> = [
+  [
+    /^“(.+)” is already planned for another meeting\.$/,
+    '« $1 » est déjà prévu pour une autre rencontre.',
+  ],
+  [
+    /^Give 1 to (\d+) points to different books, using each number once\.$/,
+    'Donne de 1 à $1 points à des livres différents, en utilisant chaque nombre une seule fois.',
+  ],
+  [
+    /^Choose exactly (\d+) of the tied books\.$/,
+    'Choisis exactement $1 des livres à égalité.',
+  ],
+];

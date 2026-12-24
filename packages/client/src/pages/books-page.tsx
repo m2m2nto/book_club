@@ -9,6 +9,7 @@ import { useToast } from '../components/ui/toast-provider';
 import { useAuth } from '../hooks/use-auth';
 import { useBooks, useCreateBook, type Book } from '../hooks/use-books';
 import { today } from '../lib/format';
+import { t } from '../lib/i18n';
 
 const AddBook = () => {
   const { showToast } = useToast();
@@ -20,7 +21,7 @@ const AddBook = () => {
   if (!isOpen) {
     return (
       <Button onClick={() => setIsOpen(true)} type="button" variant="secondary">
-        Add a book
+        {t('Add a book')}
       </Button>
     );
   }
@@ -39,14 +40,14 @@ const AddBook = () => {
             onSuccess: () => {
               setIsOpen(false);
               showToast({
-                title: `Added “${book.title}”.`,
+                title: t('Added “{title}”.', { title: book.title }),
                 variant: 'success',
               });
             },
           },
         )
       }
-      submitLabel="Add book"
+      submitLabel={t('Add book')}
     >
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input
@@ -55,11 +56,11 @@ const AddBook = () => {
           onChange={(event) => setIsRead(event.target.checked)}
           type="checkbox"
         />
-        The club has already read it
+        {t('The club has already read it')}
       </label>
       {isRead ? (
         <label className="field-shell">
-          Date read
+          {t('Date read')}
           <input
             className="field-input"
             onChange={(event) => setDateRead(event.target.value)}
@@ -85,14 +86,14 @@ export const BooksPage = () => {
   // The server sorts by date read, newest first, so the years stay in order.
   const readByYear = new Map<string, Book[]>();
   for (const book of books.filter((item) => item.status === 'read')) {
-    const year = book.dateRead?.slice(0, 4) || 'Date unknown';
+    const year = book.dateRead?.slice(0, 4) || t('Date unknown');
     readByYear.set(year, [...(readByYear.get(year) ?? []), book]);
   }
 
   return (
-    <Page title="Books">
+    <Page title={t('Books')}>
       {isAdmin ? <AddBook /> : null}
-      <Section title="Reading list">
+      <Section title={t('Reading list')}>
         {readingList.length ? (
           <BookGrid
             books={readingList}
@@ -100,17 +101,19 @@ export const BooksPage = () => {
               <>
                 <BookFacts book={book} />
                 {book.status === 'reading' ? (
-                  <span className="tag mt-1.5 inline-block">Planned</span>
+                  <span className="tag mt-1.5 inline-block">
+                    {t('Planned')}
+                  </span>
                 ) : null}
               </>
             )}
           />
         ) : (
-          <p>The books chosen for the year will appear here.</p>
+          <p>{t('The books chosen for the year will appear here.')}</p>
         )}
       </Section>
       {[...readByYear].map(([year, yearBooks]) => (
-        <Section key={year} title={`Read · ${year}`}>
+        <Section key={year} title={t('Read · {year}', { year })}>
           <BookGrid
             books={yearBooks}
             note={(book) => <BookFacts book={book} />}

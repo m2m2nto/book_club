@@ -17,9 +17,13 @@ describe('email templates', () => {
       meetingId: 42,
     };
 
-    expect(renderSevenDayReminder(input).subject).toMatch(/Dune Discussion/);
-    expect(renderRsvpRequest(input).text).toMatch(/RSVP/);
-    expect(renderOneDayFollowUp(input).subject).toMatch(/Final RSVP reminder/);
+    expect(renderSevenDayReminder(input, 'en').subject).toMatch(
+      /Dune Discussion/,
+    );
+    expect(renderRsvpRequest(input, 'en').text).toMatch(/RSVP/);
+    expect(renderOneDayFollowUp(input, 'en').subject).toMatch(
+      /Final RSVP reminder/,
+    );
   });
 
   it('logs in development mode instead of sending', async () => {

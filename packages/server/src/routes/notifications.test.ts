@@ -108,6 +108,37 @@ describe('notifying members', () => {
     expect(lastEmail().bcc).toHaveLength(2);
   });
 
+  it('writes to each member in their own language', async () => {
+    const save = (language: string) =>
+      request(member).patch('/settings').send({ language });
+    expect((await save('de')).status).toBe(422);
+    expect((await save('fr')).body.data).toEqual({
+      emailsOn: true,
+      language: 'fr',
+    });
+
+    const response = await plan({ notify: true });
+    expect(response.body.data.emailed).toBe(2);
+    const emails = sendEmail.mock.calls.map(([email]) => email);
+    expect(emails.map((email) => email.bcc)).toEqual([
+      ['admin@example.com'],
+      ['member@example.com'],
+    ]);
+    expect(emails[0]!.text).toContain('When: Tue 13 January 2099');
+    expect(emails[0]!.calendar).toContain('SUMMARY:Book club: Dune');
+    expect(emails[1]!.text).toContain('Quand : mardi 13 janvier 2099, 19:00');
+    expect(emails[1]!.text).toContain('Pour ne plus recevoir ces e-mails');
+    expect(emails[1]!.calendar).toContain('SUMMARY:Club de lecture : Dune');
+
+    // One language failing is reported, and the other still goes out.
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    sendEmail.mockClear().mockRejectedValueOnce(new Error('SMTP down'));
+    const failed = await plan({ bookIds: [], notify: true });
+    expect(failed.body.data.emailed).toBeNull();
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
   it('keeps the meeting and says so when the email fails', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     sendEmail.mockRejectedValue(new Error('SMTP down'));

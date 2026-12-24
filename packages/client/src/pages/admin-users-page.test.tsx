@@ -20,6 +20,7 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
           avatarUrl: null,
           role: 'admin',
           active: true,
+          language: 'en',
         },
         error: null,
       }),

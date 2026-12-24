@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../hooks/use-auth';
+import { t } from '../lib/i18n';
 
 export const ProtectedRoute = ({ children }: PropsWithChildren) => {
   const authQuery = useAuth();
@@ -10,7 +11,7 @@ export const ProtectedRoute = ({ children }: PropsWithChildren) => {
   if (authQuery.isLoading) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <p role="status">Loading…</p>
+        <p role="status">{t('Loading…')}</p>
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { translateServerMessage } from './i18n';
 export class ApiError extends Error {
   status: number;
   code: string | undefined;
@@ -28,7 +29,9 @@ const getCsrfToken = async () => {
 
         if (!response.ok || !payload.data?.csrfToken) {
           throw new ApiError(
-            payload.error?.message ?? 'Failed to fetch CSRF token.',
+            translateServerMessage(
+              payload.error?.message ?? 'Failed to fetch CSRF token.',
+            ),
             response.status,
             payload.error?.code,
           );
@@ -85,7 +88,7 @@ const sendRequest = async <T>(input: string, init?: RequestInit) => {
 
   if (!response.ok || payload.error) {
     throw new ApiError(
-      payload.error?.message ?? 'Request failed.',
+      translateServerMessage(payload.error?.message ?? 'Request failed.'),
       response.status,
       payload.error?.code,
     );

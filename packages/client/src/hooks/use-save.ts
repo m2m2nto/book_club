@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useToast } from '../components/ui/toast-provider';
+import { t, type Text } from '../lib/i18n';
 
 // Saves something, refreshes what is on screen, and reports a failure.
 export const useSave = <Input, Result>(
   save: (input: Input) => Promise<Result>,
-  failureTitle: string,
+  failureTitle: Text,
 ) => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -21,22 +22,24 @@ export const useSave = <Input, Result>(
       const emailed = (result as { emailed?: number | null } | null)?.emailed;
       if (emailed === null) {
         showToast({
-          title: 'Saved, but the email to members failed.',
-          description: 'Copy the message into the group chat instead.',
+          title: t('Saved, but the email to members failed.'),
+          description: t('Copy the message into the group chat instead.'),
           variant: 'error',
           durationMs: 10_000,
         });
       } else if (emailed !== undefined) {
         showToast({
           title:
-            emailed === 1 ? 'Emailed 1 member.' : `Emailed ${emailed} members.`,
+            emailed === 1
+              ? t('Emailed 1 member.')
+              : t('Emailed {count} members.', { count: emailed }),
           variant: 'success',
         });
       }
     },
     onError: (error) =>
       showToast({
-        title: failureTitle,
+        title: t(failureTitle),
         description: error.message,
         variant: 'error',
       }),

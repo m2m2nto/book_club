@@ -3,6 +3,7 @@ import { House, LibraryBig, LogOut, Settings2, UserRound } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 
 import type { CurrentUser } from '../hooks/use-auth';
+import { t } from '../lib/i18n';
 
 type AppShellProps = PropsWithChildren & {
   currentUser?: CurrentUser | null;
@@ -18,10 +19,10 @@ export const AppShell = ({
   onLogout,
 }: AppShellProps) => {
   const navigation = [
-    { to: '/', label: 'Home', Icon: House },
-    { to: '/books', label: 'Books', Icon: LibraryBig },
+    { to: '/', label: t('Home'), Icon: House },
+    { to: '/books', label: t('Books'), Icon: LibraryBig },
     ...(currentUser?.role === 'admin'
-      ? [{ to: '/manage', label: 'Manage', Icon: Settings2 }]
+      ? [{ to: '/manage', label: t('Manage'), Icon: Settings2 }]
       : []),
   ];
 
@@ -31,7 +32,7 @@ export const AppShell = ({
         <Link className="mr-auto text-xl font-extrabold" to="/">
           Book Club
         </Link>
-        <nav aria-label="Main" className="menu">
+        <nav aria-label={t('Main')} className="menu">
           {navigation.map(({ to, label, Icon }) => (
             <NavLink key={to} to={to}>
               <Icon aria-hidden className="h-5 w-5" />
@@ -42,7 +43,7 @@ export const AppShell = ({
         {currentUser ? (
           <Link className={accountActionClass} to="/settings">
             <UserRound aria-hidden className="h-4 w-4" />
-            Settings
+            {t('Settings')}
           </Link>
         ) : null}
         {currentUser ? (
@@ -52,7 +53,7 @@ export const AppShell = ({
             type="button"
           >
             <LogOut aria-hidden className="h-4 w-4" />
-            Log out
+            {t('Log out')}
           </button>
         ) : null}
       </header>
