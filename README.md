@@ -144,7 +144,7 @@ They are stored in Vercel, for Production only. A change takes effect at the nex
 
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`: set by the Turso integration. `DATABASE_URL` and `DATABASE_AUTH_TOKEN` win if set.
 - `SESSION_SECRET`: changing it signs everyone out.
-- `CRON_SECRET`: protects the daily job.
+- `CRON_SECRET`: protects the daily job, which sends meeting reminders and keeps the database active.
 - `CLIENT_URL`: the public address, used in email links.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: the club's Gmail account. `SMTP_PASS` is a Google app password. If Gmail answers `535 Username and Password not accepted`, create a new one.
 

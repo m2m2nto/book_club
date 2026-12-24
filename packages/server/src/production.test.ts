@@ -9,9 +9,11 @@ import { createApp } from './app.js';
 import { createAuthToken } from './auth/reset-tokens.js';
 import { hashPassword } from './auth/password-auth.js';
 import { db } from './db/client.js';
-import { sessionsTable, usersTable } from './db/schema.js';
+import { meetingsTable, sessionsTable, usersTable } from './db/schema.js';
 import { resetDatabase } from './db/test-cleanup.js';
 import { env, findMissingSettings } from './env.js';
+import * as emailService from './services/email.js';
+import { getLuxembourgDateString } from './services/reminders.js';
 
 describe('production behavior', () => {
   beforeEach(() => resetDatabase());
@@ -107,6 +109,43 @@ describe('production behavior', () => {
     expect(await db.$count(sessionsTable, eq(sessionsTable.sid, 'old'))).toBe(
       0,
     );
+  });
+
+  it('sends meeting reminders from the daily job, once', async () => {
+    await db
+      .insert(usersTable)
+      .values({ email: 'member@example.com', name: 'Member' })
+      .run();
+    const inSevenDays = new Date(
+      `${getLuxembourgDateString(new Date())}T12:00:00Z`,
+    );
+    inSevenDays.setUTCDate(inSevenDays.getUTCDate() + 7);
+    await db
+      .insert(meetingsTable)
+      .values({
+        date: getLuxembourgDateString(inSevenDays),
+        time: '19:00',
+        location: 'Library',
+      })
+      .run();
+    env.cronSecret = 'a-long-test-secret';
+    const sendSpy = vi
+      .spyOn(emailService, 'sendEmail')
+      .mockResolvedValue({ delivered: true, mode: 'smtp' });
+    try {
+      const app = createApp();
+      for (let i = 0; i < 2; i += 1) {
+        const response = await request(app)
+          .get('/api/cron/keep-alive')
+          .set('Authorization', 'Bearer a-long-test-secret');
+        expect(response.status).toBe(200);
+      }
+
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      expect(sendSpy.mock.calls[0]?.[0].to).toBe('member@example.com');
+    } finally {
+      sendSpy.mockRestore();
+    }
   });
 
   it('keeps session ids out of the error log', async () => {

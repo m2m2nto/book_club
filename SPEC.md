@@ -48,7 +48,7 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 | ORM | Drizzle ORM |
 | Auth | Session-based email/password auth with admin-created users |
 | Email | Nodemailer over SMTP (production only; logged to the console otherwise) |
-| Scheduler | `node-cron`, inside the server process |
+| Scheduler | Vercel Cron in production; `node-cron` inside the server process when self-hosted |
 | Book metadata | Open Library search API (free, no account) |
 | Monorepo | npm workspaces |
 | Runtime | Node.js 20+ |
@@ -186,7 +186,7 @@ Called a book survey in the code and API.
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
-| R1 | Daily job | Runs at 08:00 Europe/Luxembourg inside the server process. Skipped in production without SMTP. |
+| R1 | Daily job | On Vercel, runs with the daily job at 05:00 UTC, which can start up to an hour late. Self-hosted, runs at 08:00 Europe/Luxembourg inside the server process. Skipped in production without SMTP. |
 | R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting, with an RSVP request. |
 | R3 | One-day follow-up | Sent the day before to active members who have not responded. |
 | R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
