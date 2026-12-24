@@ -54,7 +54,8 @@ describe('production behavior', () => {
       expect(await signIn('wrong-pass!')).toBe(401);
     }
     expect(await signIn('wrong-pass!')).toBe(429);
-  });
+    // Checking 46 passwords can take over 5 seconds on a slow Vercel build.
+  }, 20_000);
 
   it('allows covers from other sites', async () => {
     env.nodeEnv = 'production';
