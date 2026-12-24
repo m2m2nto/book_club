@@ -106,7 +106,7 @@ export const DateSurveyDetailPage = () => {
         title={t('The date is set')}
       >
         <Link
-          className="text-link"
+          className="text-link inline-block"
           to={poll.meetingId ? `/meetings/${poll.meetingId}` : '/'}
         >
           {t('See the meeting')}
