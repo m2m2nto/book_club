@@ -11,7 +11,7 @@ type AppShellProps = PropsWithChildren & {
 };
 
 const accountActionClass =
-  'inline-flex min-h-11 items-center gap-2 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-text-primary)]';
+  'inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-text-primary)]';
 
 export const AppShell = ({
   children,
@@ -28,8 +28,11 @@ export const AppShell = ({
 
   return (
     <div className="app-shell">
-      <header className="flex min-h-16 items-center gap-6 sm:min-h-20">
-        <Link className="mr-auto text-xl font-extrabold" to="/">
+      <header className="flex min-h-16 items-center gap-3 min-[390px]:gap-6 sm:min-h-20 sm:gap-4">
+        <Link
+          className="mr-auto whitespace-nowrap text-xl font-extrabold"
+          to="/"
+        >
           Book Club
         </Link>
         <nav aria-label={t('Main')} className="menu">
@@ -42,7 +45,10 @@ export const AppShell = ({
         </nav>
         {currentUser ? (
           <Link className={accountActionClass} to="/settings">
-            <UserRound aria-hidden className="h-4 w-4" />
+            <UserRound
+              aria-hidden
+              className="hidden h-4 w-4 min-[390px]:block"
+            />
             {t('Settings')}
           </Link>
         ) : null}
@@ -52,7 +58,7 @@ export const AppShell = ({
             onClick={onLogout}
             type="button"
           >
-            <LogOut aria-hidden className="h-4 w-4" />
+            <LogOut aria-hidden className="hidden h-4 w-4 min-[390px]:block" />
             {t('Log out')}
           </button>
         ) : null}

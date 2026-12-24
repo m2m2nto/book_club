@@ -194,11 +194,10 @@ export const fr = {
   'Its books go back to the reading list.':
     'Ses livres retournent sur la liste de lecture.',
   'Yes, cancel it': 'Oui, l’annuler',
-  'We met: mark books as read':
-    'La rencontre a eu lieu : marquer les livres comme lus',
+  'We met: mark books as read': 'Marquer les livres comme lus',
   'Moved the books to the ones you have read.':
     'Les livres sont maintenant parmi ceux que le club a lus.',
-  'Ask which dates suit': 'Demander les dates possibles',
+  'Ask which dates suit': 'Proposer des dates',
   'I know the date': 'Je connais la date',
   'Create the meeting': 'Créer la rencontre',
   'Possible date {number}': 'Date possible {number}',
@@ -227,6 +226,7 @@ export const fr = {
   'See the meeting': 'Voir la rencontre',
 
   // Yearly session
+  '0 points': '0 point',
   '1 point': '1 point',
   '{count} points': '{count} points',
   'Suggestions are closed. Voting will open soon.':
@@ -253,7 +253,7 @@ export const fr = {
   'Choose up to {count} books until {date}. Give {count} points to your favourite, then {next}, down to 1. Use each number once. You can change your points until then.':
     'Choisis au maximum {count} livres jusqu’au {date}. Donne {count} points à ton préféré, puis {next}, jusqu’à 1. Utilise chaque nombre une seule fois. Tu peux modifier tes points d’ici là.',
   '1 member has voted.': '1 membre a voté.',
-  '{count} members have voted.': '{count} membres ont voté.',
+  '{count} members have voted.': 'Votes reçus : {count}.',
   'Results stay hidden until you close the vote.':
     'Les résultats restent cachés jusqu’à la clôture du vote.',
   'Close voting': 'Clore le vote',
@@ -261,12 +261,12 @@ export const fr = {
     'Clore le vote ? Il ne pourra pas être rouvert.',
   'Your suggestion': 'Ta proposition',
   'Points for {title}': 'Points pour {title}',
-  'No points': 'Aucun point',
+  'No points': '0 point',
   '{points} (now on {title})': '{points} (déjà à {title})',
   'About this book': 'À propos de ce livre',
   'Your points are saved': 'Tes points sont enregistrés',
-  '{chosen} of {count} books chosen': '{chosen} livres choisis sur {count}',
-  'Save my points': 'Enregistrer mes points',
+  '{chosen} of {count} books chosen': 'Livres choisis : {chosen} sur {count}',
+  'Save my points': 'Enregistrer',
   'Saved your points.': 'Tes points sont enregistrés.',
   'Voting has ended with a tie for the last places. The organizer is completing the list.':
     'Le vote s’est terminé par une égalité pour les dernières places. La liste sera bientôt complétée.',

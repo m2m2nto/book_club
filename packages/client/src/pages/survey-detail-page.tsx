@@ -36,7 +36,11 @@ type StageProps = { session: YearlySession; user: CurrentUser };
 
 const listClass = 'divide-y divide-[color:var(--color-border-soft)]';
 const pointsLabel = (count: number | null) =>
-  count === 1 ? t('1 point') : t('{count} points', { count: count ?? 0 });
+  !count
+    ? t('0 points')
+    : count === 1
+      ? t('1 point')
+      : t('{count} points', { count });
 
 const Suggesting = ({ session, user }: StageProps) => {
   const { showToast } = useToast();
