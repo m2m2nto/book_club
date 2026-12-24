@@ -151,9 +151,9 @@ This section describes what the app does today.
 | B1 | Book list | Members can view the reading list and the books read. |
 | B2 | Book details | Shows title, author, cover, description, status, month, year published, pages, and proposer. A book without a cover gets a drawn one with its title. |
 | B3 | Book statuses | `wishlist` (suggested), `pipeline` (on the reading list), `reading` (planned for a meeting), and `read`. |
-| B4 | Reading list and history | The Books page shows the reading list, then the books read, by year. Each book shows its author, month, year published, pages, and proposer, when known. The month is the date read, or the planned month before that. |
+| B4 | Reading list and history | The Books page shows the reading list, then the books read, by year. Each book shows its author, month, year published, pages, and proposer, when known. The month is the date read, or before that the month suggested for it, which is also shown on Home and when planning a meeting. |
 | B5 | Open Library search | Title, author, cover, and description can be filled from an Open Library search. If the lookup fails, details are entered by hand. |
-| B6 | Admin book management | Admin can add, edit, and delete books, and change status, `dateRead`, planned month, year published, pages, and proposer. A proposer's name links the member with that name; without exactly one match it is kept as text. |
+| B6 | Admin book management | Admin can add, edit, and delete books, and change status, `dateRead`, suggested month, year published, pages, and proposer. A proposer's name links the member with that name; without exactly one match it is kept as text. |
 | B7 | Ratings (hidden) | No screen. The API and saved ratings are kept. |
 | B8 | Comments and private notes (hidden) | No screen. The API and saved comments are kept. |
 

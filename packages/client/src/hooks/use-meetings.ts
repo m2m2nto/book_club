@@ -10,6 +10,7 @@ export type MeetingBook = {
   title: string;
   author: string;
   coverUrl: string | null;
+  plannedMonth: string | null;
 };
 
 export type Meeting = {

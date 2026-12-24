@@ -91,7 +91,7 @@ const EditBook = ({ book, onDone }: { book: Book; onDone: () => void }) => {
         </label>
       ) : (
         <label className="field-shell">
-          Planned month
+          Suggested month
           <input
             className="field-input"
             onChange={(event) => setPlannedMonth(event.target.value)}
