@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../hooks/use-auth';
 import { t } from '../lib/i18n';
+import { WelcomePage } from '../pages/welcome-page';
 
 export const ProtectedRoute = ({ children }: PropsWithChildren) => {
   const authQuery = useAuth();
@@ -17,6 +18,9 @@ export const ProtectedRoute = ({ children }: PropsWithChildren) => {
   }
 
   if (!authQuery.data) {
+    // The address people share. Links to other pages go to the sign-in form.
+    if (location.pathname === '/') return <WelcomePage />;
+
     const redirectTo = encodeURIComponent(
       `${location.pathname}${location.search}`,
     );

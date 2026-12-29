@@ -417,6 +417,9 @@ These pages serve the usage story in `SPEC.md`: an occasional member, on a phone
 - Dates read like "Wed 13 January", never `2027-01-13`.
 - Admin tools sit in one box, "For organizers", apart from what members use.
 
+## 11.0a Welcome page
+The one page made to impress: a pop-up book that turns its pages as visitors scroll, in the app's colours, typeface and drawn covers. The rules on motion, slogans and one colour field do not apply here. With reduced motion, pages change without moving.
+
 ## 11.1 Login page
 Only the form, with a way to reset the password.
 

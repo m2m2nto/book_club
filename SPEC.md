@@ -144,6 +144,7 @@ This section describes what the app does today.
 | A7 | Access revocation | Deactivated or soft-deleted users cannot log in and are blocked from protected API requests. |
 | A8 | Historical retention | Ratings, comments, votes, and RSVPs remain after user soft-delete. |
 | A9 | Role enforcement | Admin-only actions are blocked for regular users in both API and UI. |
+| A10 | Welcome page | Someone who is not signed in sees a public page at `/` that says what the site is, why it was made and what it does, with a link to sign in. It shows no club data; its books and dates are examples. Links to other pages lead to the sign-in form, then to the page. |
 
 ### Books & Reading History
 
@@ -217,7 +218,7 @@ Called a book survey in the code and API.
 | D4 | Share links | Admins can copy the link of a session, date survey, or meeting for the group chat. |
 | D5 | Stats (hidden) | No screen. The API is kept. |
 | D6 | Settings | Each member's own choices. Club emails on or off, the day-before reminder on or off, the calendar subscription, and the language. Saved at once. |
-| D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser. Names and titles that people typed are not translated. |
+| D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser, or the language chosen on the welcome page. Names and titles that people typed are not translated. |
 
 ### Admin Utilities
 
