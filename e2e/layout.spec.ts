@@ -36,6 +36,8 @@ const measure = (language: string) => {
     const style = getComputedStyle(element);
     const box = element.getBoundingClientRect();
     if (!box.width || !box.height || style.visibility === 'hidden') continue;
+    // The drawn book on the welcome page is cropped on purpose.
+    if (element.closest('.popup-view')) continue;
 
     if (box.left < -1 || box.right > width + 1) {
       problems.add(`${name(element)} is past the edge of the screen`);
@@ -98,8 +100,13 @@ const measure = (language: string) => {
 const languages = ['en', 'fr'] as const;
 
 // Measures the page as it is now at every width.
-const checkLayout = async (page: Page, state: string, language: string) => {
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+const checkLayout = async (
+  page: Page,
+  state: string,
+  language: string,
+  level = 1,
+) => {
+  await expect(page.getByRole('heading', { level }).first()).toBeVisible();
   await expect(page.getByText(/^(Loading|Chargement)…$/)).toHaveCount(0);
   // The fallback font has other widths, so the result would vary.
   const fonts = await page.evaluate(async () => {
@@ -152,6 +159,15 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 test('pages for visitors fit in both languages', async ({ newContext }) => {
   for (const language of languages) {
     const page = await (await newContext({ locale: language })).newPage();
+    // Home for members is the welcome page for visitors. Every caption takes
+    // the same place, so each page of its book is measured.
+    await page.goto('/');
+    await checkLayout(page, 'welcome', language);
+    for (let turned = 1; turned < 6; turned += 1) {
+      await page.locator('.popup-turn button').last().click();
+      await expect(page.locator('.popup-turn i').nth(turned)).toHaveClass('on');
+      await checkLayout(page, `welcome, page ${turned + 1}`, language, 2);
+    }
     for (const route of ['/login', '/reset-password', '*']) {
       await page.goto(route === '*' ? '/nowhere' : route);
       await checkLayout(page, route, language);

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from './components/app-shell';
 import { CopyMessage } from './components/copy-message';
 import { LanguageRoot } from './components/language-root';
+import { ProtectedRoute } from './components/protected-route';
 import { ToastProvider } from './components/ui/toast-provider';
 import type { CurrentUser } from './hooks/use-auth';
 import { formatDate, formatDeadline } from './lib/format';
@@ -36,7 +37,10 @@ const closesAt = '2099-12-29T22:59:00.000Z';
 let responses: Record<string, unknown>;
 const fetchMock = vi.fn(async (input: RequestInfo | URL) => ({
   ok: true,
-  json: async () => ({ data: responses[String(input)] ?? {}, error: null }),
+  json: async () => ({
+    data: String(input) in responses ? responses[String(input)] : {},
+    error: null,
+  }),
 }));
 
 const renderAt = (path: string) =>
@@ -95,6 +99,47 @@ describe('navigation', () => {
 
     renderShell({ ...member, role: 'admin' });
     expect(screen.getByRole('link', { name: 'Manage' })).toBeVisible();
+  });
+});
+
+describe('someone who is not signed in', () => {
+  const visit = (path: string) => {
+    responses['/auth/me'] = null;
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LanguageRoot>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route element={<p>Sign-in form</p>} path="/login" />
+              <Route
+                element={<ProtectedRoute>Members only</ProtectedRoute>}
+                path="*"
+              />
+            </Routes>
+          </MemoryRouter>
+        </LanguageRoot>
+      </QueryClientProvider>,
+    );
+  };
+
+  it('is welcomed at the main address and can change the language', async () => {
+    visit('/');
+    expect(
+      await screen.findByRole('heading', { name: 'Open up our book club' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Members only')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Passer en français' }));
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Ouvre notre club de lecture',
+      }),
+    ).toBeInTheDocument();
+    localStorage.clear();
+  });
+
+  it('is asked to sign in when a link leads to another page', async () => {
+    visit('/meetings/5');
+    expect(await screen.findByText('Sign-in form')).toBeVisible();
   });
 });
 

@@ -31,8 +31,24 @@ const loginAs = async (page: Page, email: string, password: string) => {
 
 const logout = async (page: Page) => {
   await page.getByRole('button', { name: /log out/i }).click();
-  await page.waitForURL(/\/login/);
+  // The welcome page, or the sign-in form for any other address.
+  await expect(page.getByRole('button', { name: /log out/i })).toHaveCount(0);
 };
+
+test('visitors are welcomed and can go to the sign-in form', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'Open up our book club' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'We used to go digging' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Sign in' }).first().click();
+  await expect(page.getByLabel('Password')).toBeVisible();
+});
 
 test('login page renders for password access', async ({ page }) => {
   await page.goto('/login');

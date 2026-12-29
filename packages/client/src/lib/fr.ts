@@ -69,6 +69,66 @@ export const fr = {
   'Could not close voting.': 'Impossible de clore le vote.',
   'Could not save the list.': 'Impossible d’enregistrer la liste.',
 
+  // Welcome page
+  'What are we': 'On lit quoi,',
+  'reading now?': 'déjà ?',
+  'Which date': 'Quelle date,',
+  'was it?': 'déjà ?',
+  'And where?': 'Et c’est où ?',
+  'Who is coming?': 'Qui vient ?',
+  'Did we already': 'On l’a déjà lu,',
+  'read that one?': 'celui-là ?',
+  January: 'Janvier',
+  'Tue 12': 'Mar. 12',
+  'Wed 13': 'Mer. 13',
+  'Thu 14': 'Jeu. 14',
+  'Tue 19': 'Mar. 19',
+  'Wed 20': 'Mer. 20',
+  'Previous page': 'Page précédente',
+  'Next page': 'Page suivante',
+  'Open up our book club': 'Ouvre notre club de lecture',
+  'A small website for our books, our votes and our meetings. Turn the page.':
+    'Un petit site pour nos livres, nos votes et nos rencontres. Tourne la page.',
+  'We used to go digging': 'Avant, il fallait fouiller',
+  'In December our list ended up between WhatsApp and an Excel file. Then we had to find the book, the date and the place again.':
+    'En décembre, la liste finissait entre WhatsApp et un fichier Excel. Ensuite, il fallait retrouver le livre, la date et le lieu.',
+  'In December, we choose together': 'En décembre, on choisit ensemble',
+  'Everyone suggests books, then gives points to five of them, from 5 down to 1. The top twelve make our year.':
+    'Chacun propose des livres, puis donne des points à cinq d’entre eux, de 5 à 1. Les douze premiers font notre année.',
+  'We find the day that suits us': 'On trouve le jour qui nous va',
+  'Tick every date you can make. The one that works for most of us can become our meeting.':
+    'Coche toutes les dates possibles. Celle qui convient au plus grand nombre peut devenir notre rencontre.',
+  'Then we meet around a table': 'Puis on se retrouve à table',
+  'Answer Coming, Maybe or Not coming. A reminder arrives by email before the day.':
+    'Réponds Oui, Peut-être ou Non. Un rappel arrive par e-mail avant le jour J.',
+  'It grows with us, if we want it to': 'Il grandira avec nous, si on le veut',
+  'The empty leaves are for our ideas: a note on the book you suggest, our ratings, a memory of the evening. Nothing is decided.':
+    'Les feuilles vides sont pour nos idées : un mot sur le livre qu’on propose, nos notes, un souvenir de la soirée. Rien n’est décidé.',
+  'Lift the flaps': 'Soulève les rabats',
+  'This is what you’ll find once you’re in.':
+    'Voici ce que tu trouveras à l’intérieur.',
+  'The date, the place, the books and who is coming, as soon as you open it.':
+    'La date, le lieu, les livres et qui vient, dès l’ouverture.',
+  'Our books': 'Nos livres',
+  'This year’s list, then everything we’ve read, year by year.':
+    'La liste de l’année, puis tout ce qu’on a lu, année par année.',
+  Reminders: 'Rappels',
+  'One email a week before, one the day before. You can turn them off.':
+    'Un e-mail une semaine avant, un autre la veille. Tu peux les désactiver.',
+  'Your calendar': 'Ton agenda',
+  'Subscribe once, and our meetings appear in your own calendar.':
+    'Abonne-toi une fois, et nos rencontres apparaissent dans ton agenda.',
+  'English or French': 'Français ou anglais',
+  'Each of us chooses. It opens on your phone, with nothing to install.':
+    'Chacun choisit. Ça s’ouvre sur ton téléphone, sans rien installer.',
+  'Made by one of us, for all of us': 'Fait par l’un de nous, pour nous tous',
+  'There are about fifteen of us, and this is only for us. You join by invitation, with no subscription and no ads.':
+    'Nous sommes une quinzaine, et ce site ne sert qu’à nous. On y entre sur invitation, sans abonnement ni publicité.',
+  'The talking stays on WhatsApp.': 'Les conversations restent sur WhatsApp.',
+  'You’re in the next chapter': 'La suite s’écrit avec toi',
+  'The books and dates on this page are examples.':
+    'Les livres et les dates de cette page sont des exemples.',
+
   // Signing in
   Email: 'E-mail',
   Password: 'Mot de passe',
