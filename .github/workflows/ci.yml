@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:repo
+      - run: npm run check:function
+
+  tests:
+    # Vercel runs in UTC and members do not, so dates must work in both. The
+    # third zone is far enough away for its day to differ from Luxembourg's.
+    strategy:
+      fail-fast: false
+      matrix:
+        zone: [UTC, Europe/Luxembourg, Pacific/Auckland]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: ${{ matrix.zone }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  docker:
+    # A new installation without email: it has to start, create the admin, and
+    # keep working after a restart.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SESSION_SECRET: only-for-this-check
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: only-for-this-check
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - run: node scripts/smoke-container.mjs
+      - run: docker compose restart && docker compose up --detach --wait --wait-timeout 120
+      - run: node scripts/smoke-container.mjs
+      - if: failure()
+        run: docker compose logs

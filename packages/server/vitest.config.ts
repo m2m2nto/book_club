@@ -10,6 +10,10 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     fileParallelism: false,
+    // Checking passwords is slow on purpose, and a busy Vercel machine can take
+    // more than the usual 5 seconds, which stops the deployment.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     globalSetup: ['./src/db/test-global-setup.ts'],
     setupFiles: ['./src/test-setup.ts'],
     // Tests erase their database, so never let them inherit DATABASE_URL. The
