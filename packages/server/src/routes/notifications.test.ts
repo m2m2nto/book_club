@@ -5,9 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../db/client.js';
 import { booksTable, usersTable } from '../db/schema.js';
 import { resetDatabase } from '../db/test-cleanup.js';
-import { sendLastChanceEmails } from '../services/reminders.js';
+import {
+  sendLastChanceEmails,
+  sendOrganizerAlerts,
+  sendReminderBatchForDate,
+} from '../services/reminders.js';
 import * as emailService from '../services/email.js';
 import { bookSurveysRouter } from './book-surveys.js';
+import { calendarRouter } from './calendar.js';
 import { dateSurveysRouter } from './date-surveys.js';
 import { meetingsRouter } from './meetings.js';
 import { settingsRouter } from './settings.js';
@@ -20,6 +25,7 @@ const createApp = (user: Express.User) => {
     next();
   });
   app.use('/settings', settingsRouter);
+  app.use('/api/calendar', calendarRouter);
   app.use('/meetings', meetingsRouter);
   app.use('/polls', dateSurveysRouter);
   app.use('/sessions', bookSurveysRouter);
@@ -44,9 +50,11 @@ describe('notifying members', () => {
 
   beforeEach(async () => {
     await resetDatabase();
-    sendEmail
-      .mockReset()
-      .mockResolvedValue({ delivered: true, mode: 'smtp' as const });
+    sendEmail.mockReset().mockResolvedValue({
+      delivered: true,
+      mode: 'smtp' as const,
+      refused: 0,
+    });
     const users = await db
       .insert(usersTable)
       .values([
@@ -112,8 +120,9 @@ describe('notifying members', () => {
     const save = (language: string) =>
       request(member).patch('/settings').send({ language });
     expect((await save('de')).status).toBe(422);
-    expect((await save('fr')).body.data).toEqual({
+    expect((await save('fr')).body.data).toMatchObject({
       emailsOn: true,
+      dayBeforeOn: true,
       language: 'fr',
     });
 
@@ -168,6 +177,118 @@ describe('notifying members', () => {
     // Cancelling twice tells members once.
     await request(admin).delete(`/meetings/${id}?notify=true`);
     expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts only the addresses the mail server accepted', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    sendEmail.mockResolvedValue({ delivered: true, mode: 'smtp', refused: 1 });
+    expect((await plan({ notify: true })).body.data.emailed).toBe(1);
+    log.mockRestore();
+  });
+
+  it('asks and reminds again when a meeting moves to another day', async () => {
+    const { id } = (await plan()).body.data;
+    const edit = (changes: object) =>
+      request(admin).patch(`/meetings/${id}`).send(changes);
+    const answers = async () =>
+      (await request(member).get(`/meetings/${id}/rsvps`)).body.data.length;
+    await request(member).put(`/meetings/${id}/rsvp`).send({ status: 'yes' });
+    await sendReminderBatchForDate('2099-01-06');
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+
+    // Another time or place on the same day keeps the answers.
+    await edit({ time: '20:00' });
+    expect(await answers()).toBe(1);
+    await edit({ date: '2099-01-20' });
+    expect(await answers()).toBe(0);
+    await sendReminderBatchForDate('2099-01-13');
+    expect(sendEmail).toHaveBeenCalledTimes(4);
+    expect(lastEmail().text).toContain("Tell us if you're coming:");
+
+    // Correcting the date of a meeting that took place keeps who came.
+    await request(member).put(`/meetings/${id}/rsvp`).send({ status: 'yes' });
+    await edit({ date: '2020-01-14', status: 'completed' });
+    await edit({ date: '2020-01-15' });
+    expect(await answers()).toBe(1);
+  });
+
+  it('lets members turn off only the day-before reminder', async () => {
+    await plan();
+    const saved = await request(member)
+      .patch('/settings')
+      .send({ dayBeforeOn: false });
+    expect(saved.body.data).toMatchObject({
+      emailsOn: true,
+      dayBeforeOn: false,
+    });
+    await sendReminderBatchForDate('2099-01-12');
+    expect(sendEmail.mock.calls.map(([email]) => email.to)).toEqual([
+      'admin@example.com',
+    ]);
+    sendEmail.mockClear();
+    await sendReminderBatchForDate('2099-01-06');
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells organizers the day after a deadline', async () => {
+    await request(admin)
+      .post('/polls')
+      .send({
+        title: 'Next meeting',
+        closesAt,
+        dates: ['2100-01-13', '2100-01-20'],
+        time: '19:00',
+        location: 'Library',
+      });
+    const { id } = (
+      await request(admin)
+        .post('/sessions')
+        .send({ title: '2100 reading list', closesAt })
+    ).body.data;
+    await sendOrganizerAlerts('2099-12-29');
+    await sendOrganizerAlerts('2099-12-31');
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await sendOrganizerAlerts('2099-12-30');
+    expect(sendEmail.mock.calls.map(([email]) => email.subject)).toEqual([
+      'Your turn: confirm the meeting date',
+      'Your turn: open voting, 2100 reading list',
+    ]);
+    expect(lastEmail().bcc).toEqual(['admin@example.com']);
+
+    await request(member)
+      .post(`/sessions/${id}/suggestions`)
+      .send({ title: 'Piranesi', author: 'Susanna Clarke' });
+    await request(admin)
+      .patch(`/sessions/${id}/open-voting`)
+      .send({ closesAt });
+    await sendOrganizerAlerts('2099-12-30');
+    expect(lastEmail().subject).toBe(
+      'Your turn: close voting, 2100 reading list',
+    );
+  });
+
+  it('gives each member a calendar that follows the meetings', async () => {
+    const { id } = (await plan()).body.data;
+    const url = new URL(
+      (await request(member).get('/settings')).body.data.calendarUrl,
+    ).pathname;
+    // Calendar apps are not signed in; the address is the secret.
+    const feed = await request(member).get(url);
+    expect(feed.headers['content-type']).toContain('text/calendar');
+    expect(feed.text).toContain('SUMMARY:Book club: Dune');
+    expect(feed.text.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
+
+    const adminUrl = new URL(
+      (await request(admin).get('/settings')).body.data.calendarUrl,
+    ).pathname;
+    const mixed = url.replace(/\/\d+\//, `/${adminUrl.split('/')[3]}/`);
+    expect((await request(member).get(mixed)).status).toBe(404);
+
+    await request(admin).delete(`/meetings/${id}`);
+    expect((await request(member).get(url)).text).not.toContain('VEVENT');
+    await db.update(usersTable).set({ active: false }).run();
+    expect((await request(member).get(url)).status).toBe(404);
   });
 
   it('emails about a date poll and the date it leads to', async () => {

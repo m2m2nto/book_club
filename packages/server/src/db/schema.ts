@@ -22,6 +22,11 @@ export const usersTable = sqliteTable('users', {
   emailReminderOptOut: integer('email_reminder_opt_out', { mode: 'boolean' })
     .notNull()
     .default(false),
+  dayBeforeReminderOptOut: integer('day_before_reminder_opt_out', {
+    mode: 'boolean',
+  })
+    .notNull()
+    .default(false),
   // Null until the member first opens the app.
   language: text('language', { enum: ['en', 'fr'] }),
   createdAt: text('created_at')

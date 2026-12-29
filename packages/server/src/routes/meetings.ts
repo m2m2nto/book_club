@@ -12,6 +12,7 @@ import {
   booksTable,
   meetingBooksTable,
   meetingsTable,
+  reminderDeliveriesTable,
   rsvpsTable,
   usersTable,
 } from '../db/schema.js';
@@ -24,6 +25,7 @@ import {
   linkBooksToNewMeeting,
 } from '../services/meeting-books.js';
 import { notifyMembers } from '../services/notifications.js';
+import { getLuxembourgDateString } from '../services/reminders.js';
 
 const router = Router();
 
@@ -291,11 +293,26 @@ router.patch('/:id', requireAdmin, async (req, res) => {
   const added = bookIds.filter((bookId) => !currentBookIds.includes(bookId));
   const removed = currentBookIds.filter((bookId) => !bookIds.includes(bookId));
 
+  // Answers and reminders were for the old day. Correcting the date of a past
+  // meeting keeps them.
+  const isMoved =
+    meeting.status === 'scheduled' &&
+    meeting.date !== existing.date &&
+    meeting.date >= getLuxembourgDateString(new Date());
+
   await db.batch([
     db
       .update(meetingsTable)
       .set({ ...updates, updatedAt: new Date().toISOString() })
       .where(eq(meetingsTable.id, id)),
+    ...(isMoved
+      ? [
+          db.delete(rsvpsTable).where(eq(rsvpsTable.meetingId, id)),
+          db
+            .delete(reminderDeliveriesTable)
+            .where(eq(reminderDeliveriesTable.meetingId, id)),
+        ]
+      : []),
     ...(removed.length ? releaseBooks(removed) : []),
     ...(added.length
       ? [

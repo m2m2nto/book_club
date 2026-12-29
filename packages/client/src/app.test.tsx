@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppShell } from './components/app-shell';
+import { CopyMessage } from './components/copy-message';
 import { LanguageRoot } from './components/language-root';
 import { ToastProvider } from './components/ui/toast-provider';
 import type { CurrentUser } from './hooks/use-auth';
@@ -236,11 +237,17 @@ describe('French', () => {
   });
 
   it('can be chosen in Settings', async () => {
-    responses['/api/settings'] = { emailsOn: true, language: 'en' };
+    const settings = {
+      emailsOn: true,
+      dayBeforeOn: true,
+      language: 'en',
+      calendarUrl: 'https://club.example/api/calendar/1/abc.ics',
+    };
+    responses['/api/settings'] = settings;
     renderAt('/settings');
     const select = await screen.findByLabelText('Language');
     responses['/auth/me'] = { ...member, language: 'fr' };
-    responses['/api/settings'] = { emailsOn: true, language: 'fr' };
+    responses['/api/settings'] = { ...settings, language: 'fr' };
     fireEvent.change(select, { target: { value: 'fr' } });
 
     expect(await screen.findByLabelText('Langue')).toHaveValue('fr');
@@ -248,7 +255,7 @@ describe('French', () => {
       ([, init]) => (init as RequestInit)?.method === 'PATCH',
     );
     expect(JSON.parse((saved![1] as RequestInit).body as string)).toEqual({
-      emailsOn: true,
+      ...settings,
       language: 'fr',
     });
   });
@@ -262,6 +269,69 @@ describe('French', () => {
     expect(
       translateServerMessage('“Dune” is already planned for another meeting.'),
     ).toBe('«\u00a0Dune\u00a0» est déjà prévu pour une autre rencontre.');
+  });
+});
+
+describe('Settings', () => {
+  const settings = {
+    emailsOn: true,
+    dayBeforeOn: true,
+    language: 'en',
+    calendarUrl: 'https://club.example/api/calendar/1/abc.ics',
+  };
+
+  it('turns off only the day-before reminder', async () => {
+    responses['/api/settings'] = settings;
+    renderAt('/settings');
+    const box = await screen.findByLabelText(
+      'Remind me the day before a meeting',
+    );
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+
+    expect(
+      await screen.findByText('You will not get a reminder the day before.'),
+    ).toBeVisible();
+    const saved = (fetchMock.mock.calls as unknown[][]).find(
+      ([, init]) => (init as RequestInit)?.method === 'PATCH',
+    );
+    expect(JSON.parse((saved![1] as RequestInit).body as string)).toMatchObject(
+      { emailsOn: true, dayBeforeOn: false },
+    );
+  });
+
+  it('offers no day-before reminder when all emails are off', async () => {
+    responses['/api/settings'] = { ...settings, emailsOn: false };
+    renderAt('/settings');
+    const box = await screen.findByLabelText(
+      'Remind me the day before a meeting',
+    );
+    expect(box).toBeDisabled();
+    expect(box).not.toBeChecked();
+    expect(
+      screen.getByRole('link', { name: 'Subscribe to the calendar' }),
+    ).toHaveAttribute('href', 'webcal://club.example/api/calendar/1/abc.ics');
+  });
+});
+
+describe('the message for the chat', () => {
+  it('can be shared where the browser allows it', () => {
+    const show = () =>
+      render(
+        <ToastProvider>
+          <CopyMessage text="Hello" />
+        </ToastProvider>,
+      );
+    const { unmount } = show();
+    expect(screen.queryByRole('button', { name: 'Share message' })).toBeNull();
+    unmount();
+
+    const share = vi.fn(async () => undefined);
+    Object.assign(navigator, { share });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Share message' }));
+    expect(share).toHaveBeenCalledWith({ text: 'Hello' });
+    Reflect.deleteProperty(navigator, 'share');
   });
 });
 

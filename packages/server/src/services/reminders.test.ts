@@ -70,13 +70,18 @@ describe('reminder scheduling', () => {
 
     const sendSpy = vi
       .spyOn(emailService, 'sendEmail')
-      .mockResolvedValue({ delivered: false, mode: 'dev-log' });
+      .mockResolvedValue({ delivered: false, mode: 'dev-log', refused: 0 });
 
     await sendReminderBatchForDate('2099-12-01');
     await sendReminderBatchForDate('2099-12-01');
 
     expect(sendSpy).toHaveBeenCalledTimes(2);
-    expect(sendSpy.mock.calls[0]?.[0].subject).toMatch(/Dune/);
+    const { subject, text } = sendSpy.mock.calls[0]![0];
+    expect(subject).toBe('In a week: book club meeting on Tue 8 December 2099');
+    expect(text).toContain('Books: Dune');
+    // The details and the link appear once.
+    expect(text.match(/Library/g)).toHaveLength(1);
+    expect(text.match(/\/meetings\//g)).toHaveLength(1);
     expect(await db.select().from(reminderDeliveriesTable).all()).toHaveLength(
       2,
     );
@@ -104,7 +109,7 @@ describe('reminder scheduling', () => {
     const sendSpy = vi
       .spyOn(emailService, 'sendEmail')
       .mockRejectedValueOnce(new Error('SMTP down'))
-      .mockResolvedValue({ delivered: true, mode: 'smtp' });
+      .mockResolvedValue({ delivered: true, mode: 'smtp', refused: 0 });
 
     await sendReminderBatchForDate('2099-12-01');
 
@@ -117,7 +122,7 @@ describe('reminder scheduling', () => {
     errorSpy.mockRestore();
   });
 
-  it('sends 1-day follow-up only to members without RSVP', async () => {
+  it('writes the day before to all but those who said no or opted out', async () => {
     const users = await db
       .insert(usersTable)
       .values([
@@ -134,6 +139,12 @@ describe('reminder scheduling', () => {
           role: 'user',
           active: true,
           emailReminderOptOut: false,
+        },
+        { email: 'no@example.com', name: 'No' },
+        {
+          email: 'quiet@example.com',
+          name: 'Quiet',
+          dayBeforeReminderOptOut: true,
         },
       ])
       .returning()
@@ -153,22 +164,27 @@ describe('reminder scheduling', () => {
 
     await db
       .insert(rsvpsTable)
-      .values({
-        meetingId: meeting.id,
-        userId: users[0]!.id,
-        status: 'yes',
-        respondedAt: new Date().toISOString(),
-      })
+      .values([
+        { meetingId: meeting.id, userId: users[0]!.id, status: 'yes' },
+        { meetingId: meeting.id, userId: users[2]!.id, status: 'no' },
+      ])
       .run();
 
     const sendSpy = vi
       .spyOn(emailService, 'sendEmail')
-      .mockResolvedValue({ delivered: false, mode: 'dev-log' });
+      .mockResolvedValue({ delivered: false, mode: 'dev-log', refused: 0 });
 
     await sendReminderBatchForDate('2099-12-01');
 
-    expect(sendSpy).toHaveBeenCalledTimes(1);
-    expect(sendSpy.mock.calls[0]?.[0].to).toBe('member@example.com');
+    const [coming, silent] = sendSpy.mock.calls.map(([email]) => email);
+    expect(sendSpy).toHaveBeenCalledTimes(2);
+    expect(coming!.to).toBe('admin@example.com');
+    expect(coming!.subject).toBe('Tomorrow: book club meeting');
+    expect(coming!.text).toContain('When: Wed 2 December 2099, 19:00');
+    expect(coming!.text).toContain('Change of plans?');
+    expect(silent!.to).toBe('member@example.com');
+    expect(silent!.subject).toContain('Are you coming?');
+    expect(silent!.text).toContain("Tell us if you're coming:");
     sendSpy.mockRestore();
   });
 });

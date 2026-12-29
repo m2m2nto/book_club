@@ -137,7 +137,7 @@ This section describes what the app does today.
 | A1 | Email + password login | Members and admins sign in with email and password. No self-registration. |
 | A2 | Initial admin bootstrap | One initial admin is created with `npm run db:seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The Docker image migrates the database and creates this admin on start if missing. |
 | A3 | User creation | Admin creates a user with email, name, and role. The user has no password until they use an invite link. |
-| A4 | Invite and reset links | Admin can send an invite or password-reset link. Links work once and expire after 24 hours. Without SMTP, and outside production, the admin gets the link to share by hand. |
+| A4 | Invite and reset links | Admin can send an invite or password-reset link. Links work once. Invites expire after 7 days, reset links after 24 hours. Without SMTP, and outside production, the admin gets the link to share by hand. |
 | A5 | Forgot password | A user can request a reset link by email from the login page. Without SMTP they ask the admin for one. |
 | A6 | Admin manages users | Admin can list users, edit name and role, deactivate, reactivate, and soft-delete users. |
 | A7 | Access revocation | Deactivated or soft-deleted users cannot log in and are blocked from protected API requests. |
@@ -189,20 +189,22 @@ Called a book survey in the code and API.
 | N1 | Email members | "Email members about this" is ticked by default when an admin asks for dates, plans, edits or cancels a meeting, confirms a date, starts a session, opens voting, closes voting, or settles a tie. Not offered for a meeting whose day has passed. |
 | N2 | Recipients | Every active member, admins included, except those flagged `emailReminderOptOut`. One email per language, with hidden recipients. |
 | N3 | Nothing to tell | Saving a meeting without changing its date, time, place, or books sends nothing. Closing a vote that ends in a tie sends nothing until the tie is settled. |
-| N4 | Failure | The change is saved even if the email fails, in one language or both. The admin is told either way. |
-| N5 | Message for the chat | Admins can copy the same ready-made text, link included, to paste in the group chat. It is in the admin's own language. Works without SMTP. |
+| N4 | Failure | The change is saved even if the email fails, in one language or both. The admin is told either way, with the number of members whose address the mail server accepted. |
+| N5 | Message for the chat | Admins can copy the same ready-made text, link included, to paste in the group chat. Where the browser allows it, mostly on phones, they can also open the share menu with it. It is in the admin's own language. Works without SMTP. |
 | N6 | Last chance | The daily job emails members who have not answered a date survey, or not voted, the day before it closes. Suggestions have no such email. |
 | N7 | Add to calendar | Every member can add an upcoming meeting to their calendar from its page. Emails about a planned or changed meeting carry the same event as an attachment. Events last 2 hours, as the app does not ask when a meeting ends. |
+| N8 | Organizer alert | The daily job emails admins the day after a date survey, the suggestions, or the vote reaches its deadline, if it still needs them. |
+| N9 | Calendar subscription | Each member has a private calendar address in Settings, with all meetings except cancelled ones. It needs no sign-in, works while the member is active, and changes only if `SESSION_SECRET` does. |
 
 ### Reminder Emails
 
 | # | Feature | Behavior |
 |---|---------|-------------------|
 | R1 | Daily job | On Vercel, runs with the daily job at 05:00 UTC, which can start up to an hour late. Self-hosted, runs at 08:00 Europe/Luxembourg inside the server process. Skipped in production without SMTP. |
-| R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting, with an RSVP request. |
-| R3 | One-day follow-up | Sent the day before to active members who have not responded. |
-| R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. |
-| R5 | Opt-out | Members can turn off reminders and club news with a checkbox in Settings, and every such email says so. Invites and password resets are always sent. |
+| R2 | Seven-day reminder | Sent to active members 7 days before a scheduled meeting. Those who have not answered are asked to. |
+| R3 | Day-before reminder | Sent the day before to active members, except those who answered Not coming. Those who have not answered are asked to. |
+| R4 | No duplicates | Each reminder is recorded and sent once per member and meeting. Moving a meeting to another day, today or later, clears its answers and reminders, so members are asked and reminded again. |
+| R5 | Opt-out | Members can turn off reminders and club news with a checkbox in Settings, and every such email says so. A second checkbox turns off only the day-before reminder. Invites and password resets are always sent. |
 
 ### Home & Manage
 
@@ -213,7 +215,7 @@ Called a book survey in the code and API.
 | D3 | Manage | Admins plan meetings, run the yearly session, and reach members and backup. |
 | D4 | Share links | Admins can copy the link of a session, date survey, or meeting for the group chat. |
 | D5 | Stats (hidden) | No screen. The API is kept. |
-| D6 | Settings | Each member's own choices. Club emails on or off, and the language. Saved at once. |
+| D6 | Settings | Each member's own choices. Club emails on or off, the day-before reminder on or off, the calendar subscription, and the language. Saved at once. |
 | D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser. Names and titles that people typed are not translated. |
 
 ### Admin Utilities
@@ -239,7 +241,7 @@ Considered for v1 but not built:
 User
   id, email UNIQUE, name, avatarUrl nullable, passwordHash nullable,
   passwordSetAt nullable, role (admin|user), active, deletedAt nullable,
-  emailReminderOptOut, language nullable (en|fr), createdAt, updatedAt
+  emailReminderOptOut, dayBeforeReminderOptOut, language nullable (en|fr), createdAt, updatedAt
 
 AuthToken
   id, userId, type (invite|password-reset), tokenHash UNIQUE, expiresAt,
@@ -370,6 +372,7 @@ The answer then has `emailed`: how many members, or null if it failed.
 
 Dashboard and Stats
   GET    /api/dashboard
+  GET    /api/calendar/:userId/:token.ics  # no sign-in, secret address
   GET    /api/settings           # your own choices
   PATCH  /api/settings
   GET    /api/stats/club
@@ -497,7 +500,7 @@ The v1 app is complete when all of the following are true:
 7. Admin can run the yearly session, and the 12 books with the most points become the reading list, including after a tie.
 8. Admin can schedule, edit, and cancel meetings, directly or from a date survey.
 9. Members can RSVP `yes`, `no`, or `maybe` and update it until RSVPs close.
-10. Reminder emails go out 7 days and 1 day before a meeting, once per member.
+10. Reminder emails go out 7 days and 1 day before a meeting, once per member and date.
 11. Home shows the next meeting, its books, and what needs an answer.
 12. Admin can export the SQLite database after a confirmation step.
 13. Core actions provide clear success or error feedback in the UI.

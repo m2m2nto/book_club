@@ -3,99 +3,10 @@ import nodemailer from 'nodemailer';
 import type { Language } from '../../../shared/src/types.js';
 import { env } from '../env.js';
 
-type ReminderTemplateInput = {
-  meetingTitle: string;
-  date: string;
-  time: string;
-  location: string;
-  meetingId: number;
-};
-
 type AuthLinkTemplateInput = {
   name: string;
   resetUrl: string;
   expiresAt: string;
-};
-
-const reminderDetails = (
-  { meetingTitle, date, time, location }: ReminderTemplateInput,
-  language: Language,
-) =>
-  language === 'fr'
-    ? [
-        `Livres : ${meetingTitle}`,
-        `Date : ${date}`,
-        `Heure : ${time}`,
-        `Lieu : ${location}`,
-      ]
-    : [
-        `Books: ${meetingTitle}`,
-        `Date: ${date}`,
-        `Time: ${time}`,
-        `Location: ${location}`,
-      ];
-
-export const renderSevenDayReminder = (
-  input: ReminderTemplateInput,
-  language: Language,
-) => {
-  const isFrench = language === 'fr';
-  return {
-    subject: isFrench
-      ? `Rappel du club de lecture : ${input.meetingTitle}, c’est bientôt`
-      : `Book Club Reminder: ${input.meetingTitle} is coming up`,
-    text: [
-      isFrench
-        ? 'La prochaine rencontre du club de lecture a lieu dans environ 7 jours.'
-        : 'Your next book club meeting is in about 7 days.',
-      '',
-      ...reminderDetails(input, language),
-      '',
-      `${isFrench ? 'Dis-nous ici si tu viens :' : 'Please RSVP here:'} ${env.clientUrl}/meetings/${input.meetingId}`,
-    ].join('\n'),
-  };
-};
-
-export const renderRsvpRequest = (
-  input: ReminderTemplateInput,
-  language: Language,
-) => {
-  const isFrench = language === 'fr';
-  return {
-    subject: isFrench
-      ? `Est-ce que tu viens ? ${input.meetingTitle}`
-      : `Please RSVP for ${input.meetingTitle}`,
-    text: [
-      isFrench
-        ? 'Merci de confirmer ta présence à la prochaine rencontre.'
-        : 'Please confirm your attendance for the upcoming meeting.',
-      '',
-      ...reminderDetails(input, language),
-      '',
-      `${isFrench ? 'Réponds ici :' : 'RSVP here:'} ${env.clientUrl}/meetings/${input.meetingId}`,
-    ].join('\n'),
-  };
-};
-
-export const renderOneDayFollowUp = (
-  input: ReminderTemplateInput,
-  language: Language,
-) => {
-  const isFrench = language === 'fr';
-  return {
-    subject: isFrench
-      ? `Dernier rappel, est-ce que tu viens ? ${input.meetingTitle}`
-      : `Final RSVP reminder for ${input.meetingTitle}`,
-    text: [
-      isFrench
-        ? 'La rencontre a lieu demain et nous attendons encore ta réponse.'
-        : 'Your meeting is tomorrow and we still need your RSVP.',
-      '',
-      ...reminderDetails(input, language),
-      '',
-      `${isFrench ? 'Réponds ici :' : 'Respond here:'} ${env.clientUrl}/meetings/${input.meetingId}`,
-    ].join('\n'),
-  };
 };
 
 export const renderInviteEmail = (
@@ -219,7 +130,7 @@ export const sendEmail = async ({
       subject,
       textPreview: `${text.slice(0, 80)}${text.length > 80 ? '…' : ''}`,
     });
-    return { delivered: false, mode: 'dev-log' as const };
+    return { delivered: false, mode: 'dev-log' as const, refused: 0 };
   }
 
   const transporter = createTransporter();
@@ -227,7 +138,7 @@ export const sendEmail = async ({
     throw new Error('SMTP is not configured.');
   }
 
-  await transporter.sendMail({
+  const { rejected } = await transporter.sendMail({
     from: env.smtpFrom,
     to,
     bcc,
@@ -244,5 +155,6 @@ export const sendEmail = async ({
       : [],
   });
 
-  return { delivered: true, mode: 'smtp' as const };
+  // The mail server can refuse some addresses and still accept the others.
+  return { delivered: true, mode: 'smtp' as const, refused: rejected.length };
 };

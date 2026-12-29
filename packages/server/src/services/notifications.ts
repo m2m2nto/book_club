@@ -9,15 +9,20 @@ import { sendEmail, withOptOutNote } from './email.js';
 const languages: Language[] = ['en', 'fr'];
 
 // Emails every active member who has not opted out, or is listed in `except`,
-// in one message per language with hidden recipients. Returns how many, or null
-// if any message failed: what it is about is already saved, so a failure must
+// in one message per language with hidden recipients. Returns how many the mail
+// server accepted, or null if any message failed: what it is about is already saved, so a failure must
 // not look like a failed save.
 export const notifyMembers = async (
   message: (language: Language) => ClubMessage,
   {
     calendar,
     except = [],
-  }: { calendar?: (language: Language) => string; except?: number[] } = {},
+    adminsOnly = false,
+  }: {
+    calendar?: (language: Language) => string;
+    except?: number[];
+    adminsOnly?: boolean;
+  } = {},
 ) => {
   try {
     const members = await db
@@ -28,6 +33,7 @@ export const notifyMembers = async (
           eq(usersTable.active, true),
           eq(usersTable.emailReminderOptOut, false),
           notInArray(usersTable.id, except),
+          adminsOnly ? eq(usersTable.role, 'admin') : undefined,
         ),
       )
       .all();
@@ -37,21 +43,31 @@ export const notifyMembers = async (
         const bcc = members
           .filter((member) => (member.language ?? 'en') === language)
           .map((member) => member.email);
-        if (!bcc.length) return;
+        if (!bcc.length) return 0;
         const { subject, text } = message(language);
-        await sendEmail({
+        const { refused } = await sendEmail({
           bcc,
           subject,
           text: withOptOutNote(text, language),
           calendar: calendar?.(language),
         });
+        if (refused) {
+          console.error(`[notifications] ${refused} address(es) refused`);
+        }
+        return bcc.length - refused;
       }),
     );
-    const failures = results.filter((result) => result.status === 'rejected');
-    for (const { reason } of failures) {
-      console.error('[notifications] Failed to email members', reason);
+    let emailed = 0;
+    let failed = false;
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
+        emailed += result.value;
+      } else {
+        failed = true;
+        console.error('[notifications] Failed to email members', result.reason);
+      }
     }
-    return failures.length ? null : members.length;
+    return failed ? null : emailed;
   } catch (error) {
     console.error('[notifications] Failed to email members', error);
     return null;

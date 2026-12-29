@@ -38,6 +38,8 @@ export const fr = {
   'Paste it in the group chat.': 'Colle-le dans la discussion de groupe.',
   'Could not copy the message.': 'Impossible de copier le message.',
   'Copy message for the chat': 'Copier le message',
+  'Share message': 'Partager le message',
+  'Could not share the message.': 'Impossible de partager le message.',
   'Email members about this': 'Prévenir les membres par e-mail',
   'Email members the result': 'Envoyer le résultat aux membres par e-mail',
   'Emailed 1 member.': 'E-mail envoyé à 1 membre.',
@@ -105,6 +107,18 @@ export const fr = {
     'M’envoyer les nouvelles du club et les rappels de rencontre par e-mail',
   'You will get club emails.': 'Tu recevras les e-mails du club.',
   'You will not get club emails.': 'Tu ne recevras plus les e-mails du club.',
+  'Remind me the day before a meeting':
+    'M’envoyer un rappel la veille d’une rencontre',
+  'You will get a reminder the day before.': 'Tu recevras un rappel la veille.',
+  'You will not get a reminder the day before.':
+    'Tu ne recevras plus de rappel la veille.',
+  Calendar: 'Calendrier',
+  'See every meeting in your own calendar. When one moves or is cancelled, your calendar follows, sometimes a day later.':
+    'Retrouve toutes les rencontres dans ton propre calendrier. Si l’une d’elles est déplacée ou annulée, il se met à jour, parfois un jour plus tard.',
+  'Subscribe to the calendar': 'S’abonner au calendrier',
+  'Copy calendar link': 'Copier le lien du calendrier',
+  'For Google Calendar, copy the link and add it on a computer under “Other calendars”, “From URL”. The link is yours alone: anyone who has it can see the meetings.':
+    'Pour Google Agenda, copie le lien et ajoute-le sur un ordinateur dans « Autres agendas », « À partir de l’URL ». Ce lien est personnel : toute personne qui l’a peut voir les rencontres.',
   Language: 'Langue',
   'For the app and the emails you get.':
     'Pour l’application et les e-mails que tu reçois.',
@@ -187,6 +201,8 @@ export const fr = {
   'Who’s coming': 'Qui vient ?',
   'No answers yet.': 'Aucune réponse pour l’instant.',
   'Add to calendar': 'Ajouter au calendrier',
+  'On a new date, everyone is asked again if they are coming.':
+    'Avec une nouvelle date, chaque membre devra redire s’il vient.',
   'This meeting was cancelled.': 'Cette rencontre est annulée.',
   'Saved the meeting.': 'Rencontre enregistrée.',
   'Cancel meeting': 'Annuler la rencontre',
