@@ -19,6 +19,7 @@ import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { bookSurveysRouter } from './routes/book-surveys.js';
 import { booksRouter } from './routes/books.js';
+import { calendarRouter } from './routes/calendar.js';
 import { cronRouter } from './routes/cron.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { dateSurveysRouter } from './routes/date-surveys.js';
@@ -100,6 +101,7 @@ export const createApp = () => {
   app.use('/auth', authRouter);
 
   app.use('/api', apiRateLimit);
+  app.use('/api/calendar', calendarRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/books', booksRouter);
   app.use('/api/book-surveys', bookSurveysRouter);

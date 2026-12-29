@@ -131,6 +131,77 @@ export const meetingCancelled = (
       };
 };
 
+// The reminders. Those who already answered are not asked again.
+const reminderText = (
+  opening: string,
+  meeting: MeetingInfo,
+  answered: boolean,
+  siteUrl: string,
+  language: Language,
+) => {
+  const change =
+    language === 'fr'
+      ? 'Un changement ? Modifie ta réponse :'
+      : 'Change of plans? Update your answer:';
+  return [
+    opening,
+    ...meetingDetails(meeting, language),
+    '',
+    answered
+      ? `${change} ${siteUrl}/meetings/${meeting.id}`
+      : rsvpLine(meeting, siteUrl, language),
+  ].join('\n');
+};
+
+export const meetingInAWeek = (
+  meeting: MeetingInfo,
+  answered: boolean,
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const isFrench = language === 'fr';
+  const date = day(meeting.date, language);
+  return {
+    subject: isFrench
+      ? `Dans une semaine : rencontre du club de lecture le ${date}`
+      : `In a week: book club meeting on ${date}`,
+    text: reminderText(
+      isFrench
+        ? 'La prochaine rencontre du club de lecture a lieu dans une semaine.'
+        : 'The next book club meeting is in a week.',
+      meeting,
+      answered,
+      siteUrl,
+      language,
+    ),
+  };
+};
+
+export const meetingTomorrow = (
+  meeting: MeetingInfo,
+  answered: boolean,
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const isFrench = language === 'fr';
+  const subject = isFrench
+    ? 'Demain : rencontre du club de lecture'
+    : 'Tomorrow: book club meeting';
+  const question = isFrench ? 'Est-ce que tu viens ?' : 'Are you coming?';
+  return {
+    subject: answered ? subject : `${subject}. ${question}`,
+    text: reminderText(
+      isFrench
+        ? 'La rencontre du club de lecture a lieu demain.'
+        : 'The book club meeting is tomorrow.',
+      meeting,
+      answered,
+      siteUrl,
+      language,
+    ),
+  };
+};
+
 export const datesAsked = (
   poll: {
     id: number;
@@ -289,5 +360,57 @@ export const votingLastChance = (
           '',
           `Vote by ${until}: ${url}`,
         ].join('\n'),
+      };
+};
+
+// For organizers, the day after a deadline.
+export const datesReady = (
+  poll: { id: number },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/date-surveys/${poll.id}`;
+  return language === 'fr'
+    ? {
+        subject: 'À toi de jouer : confirme la date de la rencontre',
+        text: `Les membres ne peuvent plus répondre sur les dates de la prochaine rencontre.\n\nConfirme une date : ${url}`,
+      }
+    : {
+        subject: 'Your turn: confirm the meeting date',
+        text: `Members can no longer answer about dates for the next meeting.\n\nConfirm a date: ${url}`,
+      };
+};
+
+export const suggestionsReady = (
+  session: { id: number; title: string },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/surveys/${session.id}`;
+  return language === 'fr'
+    ? {
+        subject: `À toi de jouer : ouvre le vote, ${session.title}`,
+        text: `${session.title} : les membres ne peuvent plus proposer de livres.\n\nOuvre le vote : ${url}`,
+      }
+    : {
+        subject: `Your turn: open voting, ${session.title}`,
+        text: `${session.title}: members can no longer suggest books.\n\nOpen voting: ${url}`,
+      };
+};
+
+export const votingReady = (
+  session: { id: number; title: string },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/surveys/${session.id}`;
+  return language === 'fr'
+    ? {
+        subject: `À toi de jouer : clos le vote, ${session.title}`,
+        text: `${session.title} : les membres ne peuvent plus voter.\n\nClos le vote pour voir les livres choisis : ${url}`,
+      }
+    : {
+        subject: `Your turn: close voting, ${session.title}`,
+        text: `${session.title}: members can no longer vote.\n\nClose voting to see the chosen books: ${url}`,
       };
 };

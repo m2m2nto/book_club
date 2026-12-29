@@ -1,11 +1,15 @@
 import cron from 'node-cron';
-import { and, eq, notInArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import {
   datesLastChance,
+  datesReady,
+  meetingInAWeek,
+  meetingTomorrow,
+  suggestionsReady,
   votingLastChance,
+  votingReady,
 } from '../../../shared/src/messages.js';
-import type { Language } from '../../../shared/src/types.js';
 import { db } from '../db/client.js';
 import {
   bookSurveysTable,
@@ -18,14 +22,7 @@ import {
   usersTable,
 } from '../db/schema.js';
 import { env } from '../env.js';
-import {
-  isEmailConfigured,
-  renderOneDayFollowUp,
-  renderRsvpRequest,
-  renderSevenDayReminder,
-  sendEmail,
-  withOptOutNote,
-} from './email.js';
+import { isEmailConfigured, sendEmail, withOptOutNote } from './email.js';
 import { getMeetingBooks } from './meeting-books.js';
 import { notifyMembers } from './notifications.js';
 
@@ -83,140 +80,69 @@ const trySendEmail = async (email: Parameters<typeof sendEmail>[0]) => {
   }
 };
 
+const reminders = [
+  { type: 'seven-day', daysBefore: 7, message: meetingInAWeek },
+  { type: 'one-day', daysBefore: 1, message: meetingTomorrow },
+] as const;
+
 export const sendReminderBatchForDate = async (date: string) => {
-  const sevenDayMeetings = await db
-    .select()
-    .from(meetingsTable)
-    .where(
-      and(
-        eq(meetingsTable.date, addDays(date, 7)),
-        eq(meetingsTable.status, 'scheduled'),
-      ),
-    )
-    .all();
-
-  const oneDayMeetings = await db
-    .select()
-    .from(meetingsTable)
-    .where(
-      and(
-        eq(meetingsTable.date, addDays(date, 1)),
-        eq(meetingsTable.status, 'scheduled'),
-      ),
-    )
-    .all();
-
-  const books = await getMeetingBooks(
-    [...sevenDayMeetings, ...oneDayMeetings].map((meeting) => meeting.id),
-  );
-  const describeBooks = (meetingId: number, language: Language) =>
-    (books.get(meetingId) ?? []).map((book) => book.title).join(', ') ||
-    (language === 'fr' ? 'Rencontre du club de lecture' : 'Book Club Meeting');
-
-  for (const meeting of sevenDayMeetings) {
-    const recipients = await db
-      .select({
-        id: usersTable.id,
-        email: usersTable.email,
-        name: usersTable.name,
-        language: usersTable.language,
-      })
-      .from(usersTable)
+  for (const { type, daysBefore, message } of reminders) {
+    const meetings = await db
+      .select()
+      .from(meetingsTable)
       .where(
         and(
-          eq(usersTable.active, true),
-          eq(usersTable.emailReminderOptOut, false),
+          eq(meetingsTable.date, addDays(date, daysBefore)),
+          eq(meetingsTable.status, 'scheduled'),
         ),
       )
       .all();
+    const books = await getMeetingBooks(meetings.map((meeting) => meeting.id));
 
-    for (const recipient of recipients) {
-      if (await alreadyDelivered(meeting.id, recipient.id, 'seven-day'))
-        continue;
-      const language = recipient.language ?? 'en';
-      const title = describeBooks(meeting.id, language);
-      const reminder = renderSevenDayReminder(
-        {
-          meetingTitle: title,
-          date: meeting.date,
-          time: meeting.time,
-          location: meeting.location,
-          meetingId: meeting.id,
-        },
-        language,
-      );
-      const rsvpRequest = renderRsvpRequest(
-        {
-          meetingTitle: title,
-          date: meeting.date,
-          time: meeting.time,
-          location: meeting.location,
-          meetingId: meeting.id,
-        },
-        language,
-      );
-      const sent = await trySendEmail({
-        to: recipient.email,
-        subject: reminder.subject,
-        text: withOptOutNote(
-          `${reminder.text}\n\n${rsvpRequest.text}`,
-          language,
-        ),
-      });
-      if (sent) await recordDelivery(meeting.id, recipient.id, 'seven-day');
-    }
-  }
+    for (const meeting of meetings) {
+      const recipients = await db
+        .select({
+          id: usersTable.id,
+          email: usersTable.email,
+          language: usersTable.language,
+          answer: rsvpsTable.status,
+        })
+        .from(usersTable)
+        .leftJoin(
+          rsvpsTable,
+          and(
+            eq(rsvpsTable.userId, usersTable.id),
+            eq(rsvpsTable.meetingId, meeting.id),
+          ),
+        )
+        .where(
+          and(
+            eq(usersTable.active, true),
+            eq(usersTable.emailReminderOptOut, false),
+            type === 'one-day'
+              ? eq(usersTable.dayBeforeReminderOptOut, false)
+              : undefined,
+          ),
+        )
+        .all();
 
-  for (const meeting of oneDayMeetings) {
-    const respondedUserIds = (
-      await db
-        .select({ userId: rsvpsTable.userId })
-        .from(rsvpsTable)
-        .where(eq(rsvpsTable.meetingId, meeting.id))
-        .all()
-    ).map((row) => row.userId);
-
-    const recipients = await db
-      .select({
-        id: usersTable.id,
-        email: usersTable.email,
-        name: usersTable.name,
-        language: usersTable.language,
-      })
-      .from(usersTable)
-      .where(
-        respondedUserIds.length
-          ? and(
-              eq(usersTable.active, true),
-              eq(usersTable.emailReminderOptOut, false),
-              notInArray(usersTable.id, respondedUserIds),
-            )
-          : and(
-              eq(usersTable.active, true),
-              eq(usersTable.emailReminderOptOut, false),
-            ),
-      )
-      .all();
-
-    for (const recipient of recipients) {
-      if (await alreadyDelivered(meeting.id, recipient.id, 'one-day')) continue;
-      const language = recipient.language ?? 'en';
-      const reminder = renderOneDayFollowUp(
-        {
-          meetingTitle: describeBooks(meeting.id, language),
-          date: meeting.date,
-          time: meeting.time,
-          location: meeting.location,
-          meetingId: meeting.id,
-        },
-        language,
-      );
-      const sent = await trySendEmail({
-        to: recipient.email,
-        subject: reminder.subject,
-        text: withOptOutNote(reminder.text, language),
-      });
-      if (sent) await recordDelivery(meeting.id, recipient.id, 'one-day');
+      for (const { id, email, language, answer } of recipients) {
+        // Those not coming need no reminder of the day itself.
+        if (type === 'one-day' && answer === 'no') continue;
+        if (await alreadyDelivered(meeting.id, id, type)) continue;
+        const { subject, text } = message(
+          { ...meeting, books: books.get(meeting.id) ?? [] },
+          answer !== null,
+          env.clientUrl,
+          language ?? 'en',
+        );
+        const sent = await trySendEmail({
+          to: email,
+          subject,
+          text: withOptOutNote(text, language ?? 'en'),
+        });
+        if (sent) await recordDelivery(meeting.id, id, type);
+      }
     }
   }
 };
@@ -266,6 +192,38 @@ export const sendLastChanceEmails = async (date: string) => {
   }
 };
 
+// The day after a deadline, tells organizers what is waiting for them. Like the
+// last-chance emails, nothing is recorded.
+export const sendOrganizerAlerts = async (date: string) => {
+  const closedYesterday = ({ closesAt }: { closesAt: string }) =>
+    getLuxembourgDateString(new Date(closesAt)) === addDays(date, -1);
+
+  const polls = await db
+    .select()
+    .from(dateSurveysTable)
+    .where(eq(dateSurveysTable.status, 'open'))
+    .all();
+  for (const poll of polls.filter(closedYesterday)) {
+    await notifyMembers(
+      (language) => datesReady(poll, env.clientUrl, language),
+      { adminsOnly: true },
+    );
+  }
+
+  const sessions = await db
+    .select()
+    .from(bookSurveysTable)
+    .where(inArray(bookSurveysTable.status, ['suggesting', 'open']))
+    .all();
+  for (const session of sessions.filter(closedYesterday)) {
+    const message = session.status === 'open' ? votingReady : suggestionsReady;
+    await notifyMembers(
+      (language) => message(session, env.clientUrl, language),
+      { adminsOnly: true },
+    );
+  }
+};
+
 export const runReminderJob = async () => {
   if (!isEmailConfigured()) {
     console.warn('[reminders] Skipped: SMTP is not configured.');
@@ -275,6 +233,7 @@ export const runReminderJob = async () => {
   const today = getLuxembourgDateString(new Date());
   await sendReminderBatchForDate(today);
   await sendLastChanceEmails(today);
+  await sendOrganizerAlerts(today);
 };
 
 export const startReminderScheduler = () => {

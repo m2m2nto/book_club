@@ -87,6 +87,11 @@ export const MeetingForm = ({
           value={meeting.date}
         />
       </label>
+      {initial && meeting.date !== initial.date && canNotify ? (
+        <p className="text-sm">
+          {t('On a new date, everyone is asked again if they are coming.')}
+        </p>
+      ) : null}
       <TimeAndPlace
         location={meeting.location}
         onChange={change}

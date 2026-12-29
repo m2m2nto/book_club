@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import type { Language } from '../../../shared/src/types.js';
 import { env } from '../env.js';
 
@@ -34,13 +36,13 @@ const luxembourgTime = [
   'END:VTIMEZONE',
 ];
 
-// The meeting as an .ics file. The UID stays the same and the sequence grows,
-// so adding it again after a change updates the event where calendars allow it.
-export const renderCalendar = (
-  meeting: CalendarMeeting,
-  language: Language,
-) => {
-  const club = language === 'fr' ? 'Club de lecture' : 'Book club';
+const clubName = (language: Language) =>
+  language === 'fr' ? 'Club de lecture' : 'Book club';
+
+// The UID stays the same and the sequence grows, so adding the meeting again
+// after a change updates the event where calendars allow it.
+const renderEvent = (meeting: CalendarMeeting, language: Language) => {
+  const club = clubName(language);
   const colon = language === 'fr' ? ' :' : ':';
   const now = new Date();
   const url = `${env.clientUrl}/meetings/${meeting.id}`;
@@ -48,10 +50,6 @@ export const renderCalendar = (
   const start = `${meeting.date}T${meeting.time.slice(0, 5)}00`;
 
   return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Book Club//Meetings//EN',
-    ...luxembourgTime,
     'BEGIN:VEVENT',
     `UID:meeting-${meeting.id}@${new URL(env.clientUrl).hostname}`,
     `SEQUENCE:${Math.floor(now.getTime() / 60_000)}`,
@@ -64,7 +62,44 @@ export const renderCalendar = (
     `DESCRIPTION:${escapeText(url)}`,
     `URL:${url}`,
     'END:VEVENT',
+  ];
+};
+
+const renderFile = (lines: string[]) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Book Club//Meetings//EN',
+    ...lines,
     'END:VCALENDAR',
     '',
   ].join('\r\n');
-};
+
+// One meeting as an .ics file.
+export const renderCalendar = (meeting: CalendarMeeting, language: Language) =>
+  renderFile([...luxembourgTime, ...renderEvent(meeting, language)]);
+
+// All meetings, for calendar apps that ask again from time to time.
+export const renderCalendarFeed = (
+  meetings: CalendarMeeting[],
+  language: Language,
+) =>
+  renderFile([
+    `X-WR-CALNAME:${clubName(language)}`,
+    'REFRESH-INTERVAL;VALUE=DURATION:PT12H',
+    'X-PUBLISHED-TTL:PT12H',
+    ...luxembourgTime,
+    ...meetings.flatMap((meeting) => renderEvent(meeting, language)),
+  ]);
+
+// Calendar apps cannot sign in, so each member's address holds a secret. It is
+// worked out from SESSION_SECRET rather than stored, which keeps it out of
+// database exports.
+export const calendarToken = (userId: number) =>
+  crypto
+    .createHmac('sha256', env.sessionSecret)
+    .update(`calendar:${userId}`)
+    .digest('hex');
+
+export const calendarFeedUrl = (userId: number) =>
+  `${env.clientUrl}/api/calendar/${userId}/${calendarToken(userId)}.ics`;

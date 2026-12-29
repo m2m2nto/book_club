@@ -132,7 +132,7 @@ describe('production behavior', () => {
     env.cronSecret = 'a-long-test-secret';
     const sendSpy = vi
       .spyOn(emailService, 'sendEmail')
-      .mockResolvedValue({ delivered: true, mode: 'smtp' });
+      .mockResolvedValue({ delivered: true, mode: 'smtp', refused: 0 });
     try {
       const app = createApp();
       for (let i = 0; i < 2; i += 1) {

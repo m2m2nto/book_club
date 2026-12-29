@@ -4,7 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { useSave } from './use-save';
 
-export type Settings = { emailsOn: boolean; language: Language };
+export type Settings = {
+  emailsOn: boolean;
+  dayBeforeOn: boolean;
+  language: Language;
+  calendarUrl: string;
+};
 
 export const useSettings = () =>
   useQuery({
