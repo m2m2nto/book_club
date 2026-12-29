@@ -284,7 +284,7 @@ test('pages for members and organizers fit in both languages', async ({
   // Saving a setting shows a pop-up message.
   await check('/settings', undefined, {
     act: async (page) => {
-      await page.getByRole('checkbox').click();
+      await page.getByRole('checkbox').first().click();
       await expect(page.locator('.toast-enter')).toBeVisible();
     },
   });
