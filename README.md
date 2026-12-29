@@ -130,11 +130,12 @@ The app runs at https://clubdelecture-sigma.vercel.app: Vercel project `club_de_
 The Vercel project is not connected to GitHub, so pushing does not deploy. Deploy the current folder, from the branch you want live and with a clean `git status`:
 
 ```bash
+npm run check                           # also runs what the Vercel build skips
 npx vercel@latest deploy --prod --dry   # lists the files; no .env or .db may appear
 npx vercel@latest deploy --prod
 ```
 
-The build runs lint, tests and the client build, then applies new migrations to the production database. It stops at the first failure. `.vercelignore` keeps secrets and local databases out of the upload; without it, `packages/server/.env` would also point the migrations at a local file.
+The build runs lint, tests and the client build, checks that the compiled function starts, then applies new migrations to the production database. It stops at the first failure. `.vercelignore` keeps secrets and local databases out of the upload; without it, `packages/server/.env` would also point the migrations at a local file.
 
 Download an export before deploying a new migration. Going back to an earlier deployment does not undo a migration.
 
@@ -177,7 +178,10 @@ npm run build
 npm run lint
 npm run format:check
 npm test
-npm run e2e
+npm run check:repo      # settings that have to match across files
+npm run check:function  # starts the server as compiled for Vercel
+npm run e2e             # browser tests against the production build
+npm run check           # everything above
 npm run db:migrate
 npm run db:smoke
 ```

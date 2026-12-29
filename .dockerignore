@@ -1,9 +1,9 @@
 node_modules
 .git
 .gitignore
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 packages/client/dist
 packages/server/data
 coverage

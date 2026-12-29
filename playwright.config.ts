@@ -2,6 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // The tests share one database.
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
   use: {
     baseURL: 'http://127.0.0.1:5173',
     headless: true,
@@ -23,9 +26,10 @@ export default defineConfig({
     },
     {
       command:
-        'npm run dev --workspace @book-club/client -- --host 127.0.0.1 --port 5173 --strictPort',
+        'npm run build --workspace @book-club/client && npm exec --workspace @book-club/client -- vite preview --config vite.e2e.config.ts',
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: false,
+      timeout: 120_000,
     },
   ],
 });

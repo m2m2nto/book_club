@@ -54,8 +54,7 @@ describe('production behavior', () => {
       expect(await signIn('wrong-pass!')).toBe(401);
     }
     expect(await signIn('wrong-pass!')).toBe(429);
-    // Checking 46 passwords can take over 5 seconds on a slow Vercel build.
-  }, 20_000);
+  });
 
   it('allows covers from other sites', async () => {
     env.nodeEnv = 'production';
@@ -96,9 +95,10 @@ describe('production behavior', () => {
       .run();
     const app = createApp();
     const call = async (authorization?: string) => {
-      const pending = request(app).get('/api/cron/keep-alive');
-      if (authorization) void pending.set('Authorization', authorization);
-      return (await pending).status;
+      const response = await request(app)
+        .get('/api/cron/keep-alive')
+        .set(authorization ? { Authorization: authorization } : {});
+      return response.status;
     };
 
     expect(await call('Bearer undefined')).toBe(401);

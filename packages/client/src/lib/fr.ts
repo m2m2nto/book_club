@@ -41,7 +41,7 @@ export const fr = {
   'Email members about this': 'Prévenir les membres par e-mail',
   'Email members the result': 'Envoyer le résultat aux membres par e-mail',
   'Emailed 1 member.': 'E-mail envoyé à 1 membre.',
-  'Emailed {count} members.': 'E-mail envoyé à {count} membres.',
+  'Emailed {count} members.': 'Membres prévenus par e-mail : {count}.',
   'Saved, but the email to members failed.':
     'Enregistré, mais l’e-mail aux membres n’est pas parti.',
   'Copy the message into the group chat instead.':

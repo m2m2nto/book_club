@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 
+import { env } from '../env.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { createDatabaseExport } from '../services/export.js';
 
@@ -13,7 +14,7 @@ const exportConfirmationSchema = z.object({
 });
 
 const logAdminExportEvent = (event: 'confirm' | 'download', req: Request) => {
-  if (process.env.NODE_ENV === 'test') {
+  if (env.nodeEnv === 'test') {
     return;
   }
 
