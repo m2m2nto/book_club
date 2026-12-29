@@ -133,6 +133,60 @@ describe('meetings and date surveys', () => {
     expect(response.status).toBe(422);
   });
 
+  it('lets only an admin change or remove the answer of a member', async () => {
+    const adminApp = createApp(adminUser);
+    const memberApp = createApp(memberUser);
+    const create = async (date: string) =>
+      (
+        await request(adminApp)
+          .post('/api/meetings')
+          .send({ date, time: '20:00', location: 'Cafe' })
+      ).body.data.id;
+    const meetingId = await create('2099-12-02');
+    const answerFor = (
+      app: express.Express,
+      userId: number,
+      status: unknown,
+      id = meetingId,
+    ) =>
+      request(app).put(`/api/meetings/${id}/rsvps/${userId}`).send({ status });
+
+    for (const app of [memberApp, createApp(memberTwo)]) {
+      await request(app)
+        .put(`/api/meetings/${meetingId}/rsvp`)
+        .send({ status: 'yes' });
+    }
+
+    expect((await answerFor(memberApp, memberTwo.id, 'no')).status).toBe(403);
+
+    const changed = await answerFor(adminApp, memberUser.id, 'no');
+    expect(changed.status).toBe(200);
+    expect(changed.body.data.rsvpCounts).toEqual({ yes: 1, no: 1, maybe: 0 });
+
+    const removed = await answerFor(adminApp, memberUser.id, null);
+    expect(removed.body.data.rsvps).toMatchObject([
+      { userId: memberTwo.id, status: 'yes' },
+    ]);
+
+    // Also for a member who has not answered.
+    const added = await answerFor(adminApp, memberUser.id, 'maybe');
+    expect(added.body.data.rsvpCounts.maybe).toBe(1);
+
+    expect((await answerFor(adminApp, 999_999, 'yes')).status).toBe(404);
+    expect((await answerFor(adminApp, memberUser.id, 'late')).status).toBe(422);
+    expect((await answerFor(adminApp, memberUser.id, undefined)).status).toBe(
+      422,
+    );
+    const pastId = await create('2020-01-01');
+    expect(
+      (await answerFor(adminApp, memberUser.id, 'no', pastId)).body.error.code,
+    ).toBe('RSVP_CLOSED');
+    await request(adminApp).delete(`/api/meetings/${meetingId}`);
+    expect(
+      (await answerFor(adminApp, memberUser.id, 'no')).body.error.code,
+    ).toBe('MEETING_CANCELLED');
+  });
+
   it('supports date survey voting and meeting confirmation', async () => {
     const adminApp = createApp(adminUser);
     const memberApp = createApp(memberUser);

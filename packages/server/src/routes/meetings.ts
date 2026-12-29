@@ -1,4 +1,4 @@
-import { asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -42,6 +42,12 @@ const createMeetingSchema = z.object({
 });
 const rsvpBodySchema = z.object({
   status: z.enum(['yes', 'no', 'maybe']),
+});
+const memberRsvpParamsSchema = meetingIdParamsSchema.extend({
+  userId: z.coerce.number().int().positive(),
+});
+const memberRsvpBodySchema = z.object({
+  status: rsvpBodySchema.shape.status.nullable(),
 });
 
 // Books no longer planned for a meeting go back to the reading list.
@@ -99,6 +105,52 @@ const mapMeeting = async (meetingId: number) => {
       maybe: rsvps.filter((row) => row.status === 'maybe').length,
     },
   };
+};
+
+const findRsvpProblem = async (meetingId: number) => {
+  const meeting = await db
+    .select()
+    .from(meetingsTable)
+    .where(eq(meetingsTable.id, meetingId))
+    .get();
+  if (!meeting) {
+    return { status: 404, code: 'NOT_FOUND', message: 'Meeting not found.' };
+  }
+  if (meeting.status === 'cancelled') {
+    return {
+      status: 422,
+      code: 'MEETING_CANCELLED',
+      message: 'Cannot RSVP to a cancelled meeting.',
+    };
+  }
+  if (
+    new Date(meeting.date).getTime() <
+    new Date(new Date().toISOString().slice(0, 10)).getTime()
+  ) {
+    return {
+      status: 422,
+      code: 'RSVP_CLOSED',
+      message: 'RSVPs are closed for this meeting.',
+    };
+  }
+  return null;
+};
+
+const saveRsvp = (
+  meetingId: number,
+  userId: number,
+  status: z.infer<typeof rsvpBodySchema>['status'],
+) => {
+  const now = new Date().toISOString();
+  return db
+    .insert(rsvpsTable)
+    .values({ meetingId, userId, status, respondedAt: now })
+    .onConflictDoUpdate({
+      target: [rsvpsTable.meetingId, rsvpsTable.userId],
+      set: { status, respondedAt: now, updatedAt: now },
+    })
+    .returning()
+    .get();
 };
 
 router.get('/', requireAuth, async (_req, res) => {
@@ -408,56 +460,70 @@ router.put('/:id/rsvp', requireAuth, async (req, res) => {
   const id = parsedParams.data.id;
   const { status } = parsedBody.data;
 
-  const meeting = await db
-    .select()
-    .from(meetingsTable)
-    .where(eq(meetingsTable.id, id))
+  const problem = await findRsvpProblem(id);
+  if (problem) {
+    res.status(problem.status).json({
+      data: null,
+      error: { code: problem.code, message: problem.message },
+    });
+    return;
+  }
+
+  const rsvp = await saveRsvp(id, req.user!.id, status);
+  res.json({ data: rsvp, error: null });
+});
+
+// An organizer answers for a member, or removes their answer with null.
+router.put('/:id/rsvps/:userId', requireAdmin, async (req, res) => {
+  const parsedParams = memberRsvpParamsSchema.safeParse(req.params);
+  const parsedBody = memberRsvpBodySchema.safeParse(req.body);
+
+  if (!parsedParams.success || !parsedBody.success) {
+    res.status(422).json({
+      data: null,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Meeting id and valid RSVP status are required.',
+      },
+    });
+    return;
+  }
+
+  const { id, userId } = parsedParams.data;
+  const { status } = parsedBody.data;
+
+  const problem = await findRsvpProblem(id);
+  if (problem) {
+    res.status(problem.status).json({
+      data: null,
+      error: { code: problem.code, message: problem.message },
+    });
+    return;
+  }
+
+  const member = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
     .get();
-  if (!meeting) {
+  if (!member) {
     res.status(404).json({
       data: null,
-      error: { code: 'NOT_FOUND', message: 'Meeting not found.' },
+      error: { code: 'NOT_FOUND', message: 'User not found.' },
     });
     return;
   }
 
-  if (meeting.status === 'cancelled') {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'MEETING_CANCELLED',
-        message: 'Cannot RSVP to a cancelled meeting.',
-      },
-    });
-    return;
+  if (status) {
+    await saveRsvp(id, userId, status);
+  } else {
+    await db
+      .delete(rsvpsTable)
+      .where(and(eq(rsvpsTable.meetingId, id), eq(rsvpsTable.userId, userId)))
+      .run();
   }
 
-  if (
-    new Date(meeting.date).getTime() <
-    new Date(new Date().toISOString().slice(0, 10)).getTime()
-  ) {
-    res.status(422).json({
-      data: null,
-      error: {
-        code: 'RSVP_CLOSED',
-        message: 'RSVPs are closed for this meeting.',
-      },
-    });
-    return;
-  }
-
-  const now = new Date().toISOString();
-  const rsvp = await db
-    .insert(rsvpsTable)
-    .values({ meetingId: id, userId: req.user!.id, status, respondedAt: now })
-    .onConflictDoUpdate({
-      target: [rsvpsTable.meetingId, rsvpsTable.userId],
-      set: { status, respondedAt: now, updatedAt: now },
-    })
-    .returning()
-    .get();
-
-  res.json({ data: rsvp, error: null });
+  res.json({ data: await mapMeeting(id), error: null });
 });
 
 router.get('/:id/rsvps', requireAuth, async (req, res) => {

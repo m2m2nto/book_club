@@ -7,6 +7,7 @@ import { BookRow } from '../components/book-row';
 import { CopyLink } from '../components/copy-link';
 import { CopyMessage } from '../components/copy-message';
 import { MeetingForm } from '../components/meeting-form';
+import { MemberAnswers } from '../components/member-answers';
 import { NotifyCheckbox } from '../components/notify-checkbox';
 import { Page, PageStatus, Section } from '../components/page';
 import { RsvpButtons, rsvpLabels } from '../components/rsvp-buttons';
@@ -28,6 +29,7 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
   const cancelMeeting = useCancelMeeting(meeting.id);
   const [isEditing, setIsEditing] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isChangingAnswers, setIsChangingAnswers] = useState(false);
   const [notify, setNotify] = useState(true);
   // Cancelling a meeting whose day has passed is not news.
   const canNotify = meeting.date >= today();
@@ -53,6 +55,15 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
         }
         plannedBooks={meeting.books}
         submitLabel={t('Save')}
+      />
+    );
+  }
+
+  if (isChangingAnswers) {
+    return (
+      <MemberAnswers
+        meeting={meeting}
+        onClose={() => setIsChangingAnswers(false)}
       />
     );
   }
@@ -122,6 +133,15 @@ const ManageMeeting = ({ meeting }: { meeting: MeetingDetail }) => {
         >
           {t('Edit')}
         </Button>
+        {meeting.date >= today() ? (
+          <Button
+            onClick={() => setIsChangingAnswers(true)}
+            type="button"
+            variant="secondary"
+          >
+            {t('Change answers')}
+          </Button>
+        ) : null}
         <Button
           className="text-[color:var(--color-error-base)]"
           onClick={() => setIsCancelling(true)}

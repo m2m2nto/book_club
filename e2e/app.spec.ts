@@ -207,6 +207,18 @@ test('the club finds a date for two books and a member answers', async ({
   await member.reload();
   await expect(emails).not.toBeChecked();
 
+  // The member says in the chat that they can't come.
+  await admin.goto(meetingUrl);
+  await expect(admin.getByText('Coming (1)')).toBeVisible();
+  await admin.getByRole('button', { name: 'Change answers' }).click();
+  await admin.getByLabel('Member User').selectOption('Not coming');
+  await expect(
+    admin.getByText('Saved the answer for Member User.'),
+  ).toBeVisible();
+  await expect(admin.getByText('Not coming (1)')).toBeVisible();
+  await admin.getByLabel('Member User').selectOption('No answer');
+  await expect(admin.getByText('No answers yet.')).toBeVisible();
+
   // The organizer shares it in the chat, then calls it off.
   await admin.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await admin.goto(meetingUrl);
