@@ -182,16 +182,25 @@
 
 /* The pop-up book. popup-book.tsx sets its size and moves its parts. */
 .popup-film {
+  /* The part of the screen that a phone's address bar never covers. */
+  --popup-screen: 100vh;
   position: relative;
   height: 900vh;
+  transition: background-color 900ms;
+}
+
+@supports (height: 100svh) {
+  .popup-film {
+    --popup-screen: 100svh;
+  }
 }
 
 .popup-stage {
   position: sticky;
   top: 0;
+  /* The whole screen, so nothing shows below when the address bar shrinks. */
   height: 100vh;
-  height: 100svh;
-  transition: background-color 900ms;
+  height: 100lvh;
 }
 
 .popup-view {
@@ -199,7 +208,7 @@
   inset: 0;
   overflow: hidden;
   perspective: 1500px;
-  perspective-origin: 50% 45%;
+  perspective-origin: 50% calc(var(--popup-screen) * 0.45);
 }
 
 .popup-world,
@@ -210,7 +219,9 @@
 
 .popup-world {
   left: 50%;
-  top: 73.5%;
+  top: calc(var(--popup-screen) * 0.735);
+  height: var(--popup-screen);
+  transform-origin: 0 0;
 }
 
 .popup-leaf {
@@ -307,7 +318,7 @@
 
 .popup-turn {
   position: absolute;
-  bottom: 0.9rem;
+  top: calc(var(--popup-screen) - 3.9rem);
   left: 50%;
   display: flex;
   align-items: center;
@@ -372,23 +383,24 @@
 @media (min-width: 760px) {
   .popup-view {
     perspective: 2300px;
-    perspective-origin: 71% 45%;
+    perspective-origin: 71% calc(var(--popup-screen) * 0.45);
   }
 
   .popup-world {
     left: 71%;
-    top: 68%;
+    top: calc(var(--popup-screen) * 0.68);
   }
 
   .popup-caption {
-    inset: 0 auto 0 var(--welcome-edge);
+    inset: 0 auto auto var(--welcome-edge);
+    height: var(--popup-screen);
     align-content: center;
     gap: 1.1rem;
     width: min(39vw, 30rem);
   }
 
   .popup-turn {
-    bottom: 1.4rem;
+    top: calc(var(--popup-screen) - 4.4rem);
     left: var(--welcome-edge);
     transform: none;
   }

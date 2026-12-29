@@ -61,7 +61,7 @@ export const PopupBook = ({ captions }: { captions: ReactNode[] }) => {
     let isNarrow = false;
     const resize = () => {
       const stageWidth = stageElement.clientWidth;
-      const stageHeight = stageElement.clientHeight;
+      const stageHeight = worldElement.offsetHeight;
       isNarrow = stageWidth < 760;
       const width = isNarrow
         ? Math.min(stageWidth * 0.84, stageHeight * 0.52)
@@ -148,12 +148,12 @@ export const PopupBook = ({ captions }: { captions: ReactNode[] }) => {
   }, [last, scenes]);
 
   return (
-    <div className="popup-film" ref={film}>
-      <div
-        className="popup-stage"
-        ref={stage}
-        style={{ background: scenes[page]!.background }}
-      >
+    <div
+      className="popup-film"
+      ref={film}
+      style={{ background: scenes[page]!.background }}
+    >
+      <div className="popup-stage" ref={stage}>
         <div aria-hidden className="popup-view">
           <div className="popup-world" ref={world}>
             {[...scenes, null].map((scene, i) => (
