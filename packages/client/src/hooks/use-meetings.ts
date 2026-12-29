@@ -112,6 +112,17 @@ export const useSaveRsvp = (id: number) =>
     'Could not save your answer.',
   );
 
+// For organizers. No status removes the member's answer.
+export const useSaveMemberRsvp = (id: number, userId: number) =>
+  useSave(
+    (status: RsvpStatus | null) =>
+      apiFetch<MeetingDetail>(
+        `/api/meetings/${id}/rsvps/${userId}`,
+        json('PUT', { status }),
+      ),
+    'Could not save the answer.',
+  );
+
 export const useCreateDatePoll = () =>
   useSave(
     (poll: {

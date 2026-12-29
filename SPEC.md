@@ -180,7 +180,7 @@ Called a book survey in the code and API.
 | M3 | Date surveys | Admin proposes two or more dates. Members select every date that suits them and can change their choice until it closes. |
 | M4 | Confirm a date | Admin closes the date survey with one option and chooses the books, which creates the meeting. |
 | M5 | Meeting detail | Members see date, time, location, books, and who is coming. |
-| M6 | RSVP | Members can answer `yes`, `no`, or `maybe` and change it through the day of the meeting. RSVPs close the next day, or when the meeting is cancelled. |
+| M6 | RSVP | Members can answer `yes`, `no`, or `maybe` and change it through the day of the meeting. RSVPs close the next day, or when the meeting is cancelled. Until then, an admin can set, change, or remove any member's answer from the meeting page, for example when someone says in the group chat that they can't come. The member is not emailed about it. |
 | M7 | Edit and finish | Admin can edit or cancel a meeting. Marking it done sets it to `completed` and its books to `read`, with the meeting date. The recap has no screen. |
 
 ### Notifications
@@ -360,6 +360,7 @@ Meetings
   DELETE /api/meetings/:id       # admin, marks as cancelled; ?notify=true emails members
   PUT    /api/meetings/:id/rsvp
   GET    /api/meetings/:id/rsvps
+  PUT    /api/meetings/:id/rsvps/:userId   # admin, null status removes the answer
 
 Date Surveys
   GET    /api/date-surveys

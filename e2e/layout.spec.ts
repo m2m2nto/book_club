@@ -265,6 +265,19 @@ test('pages for members and organizers fit in both languages', async ({
   // A meeting to come, one that took place, and one that was cancelled.
   await asMember('PUT', `/api/meetings/${meetingId}/rsvp`, { status: 'yes' });
   await check('/meetings/:id', meetingId);
+  await check('/meetings/:id', meetingId, {
+    ...organizer,
+    act: async (page) => {
+      await page
+        .getByRole('button', {
+          name: /^(Change answers|Modifier les réponses)$/,
+        })
+        .click();
+      await expect(page.getByLabel(/^Marie-Antoinette/)).toBeVisible();
+      // Clicking may have scrolled the menu away.
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  });
   const past = await asAdmin('POST', '/api/meetings', {
     date: inDays(-3),
     ...place,

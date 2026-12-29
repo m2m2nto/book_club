@@ -200,6 +200,12 @@ export const fr = {
   'Your answer': 'Ta réponse : tu viens ?',
   'Who’s coming': 'Qui vient ?',
   'No answers yet.': 'Aucune réponse pour l’instant.',
+  'Change answers': 'Modifier les réponses',
+  'Changes are saved at once. Members with no answer get a reminder the day before.':
+    'Les changements sont enregistrés aussitôt. Les membres sans réponse reçoivent un rappel la veille.',
+  'No answer': 'Pas de réponse',
+  'Saved the answer for {name}.': 'Réponse enregistrée pour {name}.',
+  'Could not save the answer.': 'Impossible d’enregistrer la réponse.',
   'Add to calendar': 'Ajouter au calendrier',
   'On a new date, everyone is asked again if they are coming.':
     'Avec une nouvelle date, chaque membre devra redire s’il vient.',
