@@ -72,6 +72,7 @@ npm run dev
 npm run build
 npm run lint
 npm run typecheck
+npm run check
 npm run format:check
 npm test
 npm run db:migrate

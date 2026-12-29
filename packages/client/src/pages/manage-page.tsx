@@ -174,7 +174,7 @@ export const ManagePage = () => {
             />
           ))}
         </ul>
-        <Link className="text-link" to="/manage/meetings/new">
+        <Link className="text-link inline-block" to="/manage/meetings/new">
           {t('Plan a meeting')}
         </Link>
       </Section>

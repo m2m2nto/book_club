@@ -1,15 +1,12 @@
 import { readFile } from 'node:fs/promises';
 
-import {
-  devices,
-  expect,
-  test,
-  type Browser,
-  type Page,
-} from '@playwright/test';
+import { devices, type Browser, type Page } from '@playwright/test';
 
-// Members mostly open the app on a phone.
-test.use({ ...devices['iPhone 13'], defaultBrowserType: undefined });
+import { expect, test } from './fixtures';
+
+// Members mostly open the app on a phone. The browser stays Chromium.
+const { defaultBrowserType: _webkit, ...phone } = devices['iPhone 13'];
+test.use(phone);
 
 test.describe.configure({ mode: 'serial' });
 
@@ -100,10 +97,10 @@ test('admin can add a book', async ({ page }) => {
 });
 
 // The organizer and a member, each on their own phone.
-const openBoth = async (browser: Browser) => {
+const openBoth = async (newContext: Browser['newContext']) => {
   const [admin, member] = await Promise.all(
     [credentials.admin, credentials.member].map(async (user) => {
-      const page = await (await browser.newContext()).newPage();
+      const page = await (await newContext()).newPage();
       await loginAs(page, user.email, user.password);
       return page;
     }),
@@ -111,8 +108,8 @@ const openBoth = async (browser: Browser) => {
   return { admin: admin!, member: member! };
 };
 
-test('the club chooses its reading list', async ({ browser }) => {
-  const { admin, member } = await openBoth(browser);
+test('the club chooses its reading list', async ({ newContext }) => {
+  const { admin, member } = await openBoth(newContext);
   await admin.goto('/');
   await admin.getByRole('link', { name: 'Manage' }).click();
   await admin.getByLabel('Last day to suggest books').fill(inDays(5));
@@ -156,9 +153,9 @@ test('the club chooses its reading list', async ({ browser }) => {
 });
 
 test('the club finds a date for two books and a member answers', async ({
-  browser,
+  newContext,
 }) => {
-  const { admin, member } = await openBoth(browser);
+  const { admin, member } = await openBoth(newContext);
   await admin.goto('/manage/meetings/new');
   await admin.getByLabel('Possible date 1').fill(inDays(20));
   await admin.getByLabel('Possible date 2').fill(inDays(27));

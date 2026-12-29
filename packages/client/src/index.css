@@ -85,6 +85,7 @@ body {
   @apply min-h-screen antialiased;
   color: var(--color-text-primary);
   font-family: var(--font-ui);
+  overflow-wrap: break-word;
 }
 
 #root {
@@ -150,6 +151,11 @@ body {
     border-color: var(--color-accent-primary);
     box-shadow: 0 0 0 2px var(--color-accent-primary);
     outline: none;
+  }
+
+  /* Browsers keep a fieldset as wide as its content, past a phone's edge. */
+  fieldset {
+    min-width: 0;
   }
 
   table {
@@ -596,6 +602,12 @@ body {
     padding: 0;
   }
 
+  .menu a {
+    padding-inline: 0.6rem;
+  }
+}
+
+@media (min-width: 768px) {
   .menu a {
     padding-inline: 1.1rem;
   }

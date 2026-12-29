@@ -47,7 +47,7 @@ export const AppShell = ({
           <Link className={accountActionClass} to="/settings">
             <UserRound
               aria-hidden
-              className="hidden h-4 w-4 min-[390px]:block"
+              className="hidden h-4 w-4 min-[390px]:block sm:hidden md:block"
             />
             {t('Settings')}
           </Link>
@@ -58,7 +58,10 @@ export const AppShell = ({
             onClick={onLogout}
             type="button"
           >
-            <LogOut aria-hidden className="hidden h-4 w-4 min-[390px]:block" />
+            <LogOut
+              aria-hidden
+              className="hidden h-4 w-4 min-[390px]:block sm:hidden md:block"
+            />
             {t('Log out')}
           </button>
         ) : null}
