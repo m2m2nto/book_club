@@ -4,7 +4,7 @@ Status: approved 2026-12-23
 
 Source spec: `SPEC-vercel-migration.md`
 
-Plan and task list are both in this file. `tasks/plan.md` and `tasks/todo.md` belong to earlier work and still have unchecked items.
+Plan and task list are both in this file.
 
 ## Decisions
 

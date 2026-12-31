@@ -4,7 +4,7 @@ A web application for running a small book club.
 
 ## Overview
 
-Book Club Manager is being built to help a club manage its full workflow in one place:
+Book Club Manager helps a club manage its full workflow in one place:
 
 - invite-only member access via email and password
 - book history and current reading pipeline
@@ -15,22 +15,7 @@ Book Club Manager is being built to help a club manage its full workflow in one 
 
 ## Project Status
 
-This project is in active implementation with the core v1 workflows now working end-to-end.
-
-Completed so far:
-
-- finalized product specification
-- finalized implementation plan and task list
-- monorepo workspace scaffolding
-- shared linting and formatting tooling
-- Express server with health endpoint
-- Vite React client shell and protected app layout
-- shared TypeScript domain types and constants
-- Drizzle + SQLite database setup
-- backend/frontend test setup with Vitest
-- Playwright E2E coverage for core admin/member flows
-- security hardening for sessions, CSRF, headers, rate limiting, and route validation
-- working admin flows for user management, books, surveys, meetings, and DB export
+The app is live and in use. `SPEC.md` describes it as built.
 
 ## Tech Stack
 
@@ -127,7 +112,9 @@ The app runs at https://clubdelecture-sigma.vercel.app: Vercel project `club_de_
 
 ### Deploy
 
-The Vercel project is connected to `m2m2nto/book_club` on GitHub. Every push or merge to `main` goes live and applies new migrations to the production database. Vercel does not wait for the GitHub checks, so merge a pull request only once they pass.
+The Vercel project is connected to `m2m2nto/book_club` on GitHub. Every merge to `main` goes live and applies new migrations to the production database. `main` is protected: changes need a pull request, and GitHub allows the merge only once its checks pass.
+
+In Claude Code, `/release` does this for the current branch's pull request. It stops for a database export if there are new migrations, and checks the live site afterwards.
 
 Other branches get a preview that only people signed in to Vercel can open. It has no settings or database, so only the pages load.
 
@@ -196,9 +183,6 @@ npm run db:smoke
 - `.dockerignore` excludes docs, test assets, and local-only folders that are not needed to build or run the production image, reducing Docker build context.
 - The product specification lives in `SPEC.md`.
 - The UX/UI reference spec lives in `UX_UI_SPEC.md`.
-- The implementation plan lives in `tasks/plan.md`.
-- The task checklist lives in `tasks/todo.md`.
-- Launch readiness and rollback notes live in `LAUNCH.md`.
 
 ## License
 
