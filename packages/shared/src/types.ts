@@ -44,4 +44,6 @@ export type SuggestionBrief = {
   openQuestions: string[];
   // How to make a problem happen; null for an idea.
   steps: string | null;
+  // The text of the GitHub issue as the organizer approved it.
+  issueText?: string;
 };

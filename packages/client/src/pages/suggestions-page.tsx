@@ -23,16 +23,25 @@ const listClass = 'divide-y divide-[color:var(--color-border-soft)]';
 const SuggestionRow = ({
   suggestion,
   title,
+  note,
 }: {
   suggestion: ListedSuggestion;
   title: ReactNode;
+  // The question or the reason, for the member's own.
+  note?: string | null;
 }) => (
   <li className="space-y-1 py-3">
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">{title}</div>
       <span className="tag">{t(statusNames[suggestion.status])}</span>
     </div>
-    <p>{suggestion.summary?.[getLanguage()] ?? t('Not sent yet')}</p>
+    <p>
+      {suggestion.summary?.[getLanguage()] ??
+        (suggestion.status === 'draft' ? t('Not sent yet') : null)}
+    </p>
+    {note ? (
+      <p className="whitespace-pre-line break-words font-semibold">{note}</p>
+    ) : null}
   </li>
 );
 
@@ -57,6 +66,12 @@ export const SuggestionsPage = () => {
             {data.own.map((suggestion) => (
               <SuggestionRow
                 key={suggestion.id}
+                note={
+                  suggestion.status === 'declined'
+                    ? (suggestion.declineReason ??
+                      t('We decided not to go ahead with this.'))
+                    : suggestion.question
+                }
                 suggestion={suggestion}
                 title={
                   <Link

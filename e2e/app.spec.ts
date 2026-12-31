@@ -285,6 +285,60 @@ test('a member describes an idea in a chat and sends it', async ({ page }) => {
   ).toContainText('Sent');
 });
 
+test('the organizer asks about a suggestion, then approves it', async ({
+  newContext,
+}) => {
+  const phone = { viewport: { width: 390, height: 844 } };
+  const admin = await (await newContext(phone)).newPage();
+  const member = await (await newContext(phone)).newPage();
+  await loginAs(admin, credentials.admin.email, credentials.admin.password);
+  await loginAs(member, credentials.member.email, credentials.member.password);
+  const title = 'Bring guests to a meeting';
+
+  await admin.getByRole('link', { name: 'Manage' }).click();
+  await admin.getByRole('link', { name: title }).click();
+  await admin.getByText(/^Read the chat/).click();
+  await expect(admin.getByText('I want to bring guests')).toBeVisible();
+  await admin.getByRole('button', { name: 'Ask a question' }).click();
+  await admin
+    .getByLabel('Your question for Member User')
+    .fill('How many at most?');
+  await admin.getByRole('button', { name: 'Send the question' }).click();
+  await expect(admin.getByText('Your question was sent.')).toBeVisible();
+
+  await member.goto('/');
+  await member
+    .getByRole('link', { name: /^A question about your suggestion/ })
+    .click();
+  await expect(member.getByText('How many at most?')).toBeVisible();
+  const send = member.getByRole('button', { name: 'Send to the organizers' });
+  await expect(send).toHaveCount(0);
+  await member.getByLabel('Your reply').fill('Two');
+  await member.getByRole('button', { name: 'Send message' }).click();
+  await send.click();
+  await expect(member.getByText('Suggestion sent. Thank you.')).toBeVisible();
+
+  await admin.goto('/manage');
+  await admin.getByRole('link', { name: title }).click();
+  await admin.getByLabel('Title in English').fill('Guests for Member');
+  const questions: string[] = [];
+  admin.on('dialog', (dialog) => {
+    questions.push(dialog.message());
+    return dialog.accept();
+  });
+  await admin.getByRole('button', { name: 'Approve and publish' }).click();
+  await expect(admin.getByText(/^\/suggestion \d+$/)).toBeVisible();
+  expect(questions).toEqual([
+    'Publish this text on GitHub for anyone to read?',
+    'This text may name someone: Member. Publish it anyway?',
+  ]);
+
+  await member.goto('/suggestions');
+  await expect(
+    member.getByRole('listitem').filter({ hasText: 'Guests for Member' }),
+  ).toHaveCount(2);
+});
+
 test('a member deletes a draft', async ({ page }) => {
   await loginAs(page, credentials.member.email, credentials.member.password);
   await page.goto('/suggestions/new');

@@ -341,6 +341,59 @@ test('pages for members and organizers fit in both languages', async ({
   await check('/suggestions/:id', suggestion.id, own);
   await check('/suggestions');
 
+  // The organizer's side of it, and what the member sees each time.
+  const review = `/api/admin/suggestions/${suggestion.id}`;
+  const chatOpen = {
+    ...organizer,
+    act: async (page: Page) => {
+      await page.locator('summary').click();
+      await expect(page.getByRole('listitem').first()).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  };
+  await check('/manage', undefined, organizer);
+  await check('/manage/suggestions', undefined, organizer);
+  await check('/manage/suggestions/:id', suggestion.id, chatOpen);
+  await check('/manage/suggestions/:id', suggestion.id, {
+    ...organizer,
+    act: async (page) => {
+      await page.getByRole('button', { name: /^(Decline|Refuser)$/ }).click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  });
+  await asAdmin('POST', `${review}/question`, {
+    text: 'Combien d’invités au maximum, anticonstitutionnellement ?',
+  });
+  await check('/manage/suggestions/:id', suggestion.id, organizer);
+  await check('/suggestions/:id', suggestion.id, own);
+  await check('/suggestions');
+  await check('/', undefined, { pages: [member] });
+  await asMember('POST', `${path}/messages`, { text: 'Deux' });
+  await check('/suggestions/:id', suggestion.id, own);
+  await asMember('POST', `${path}/send`, {});
+  await asAdmin('POST', `${review}/approve`, {
+    title: { en: 'Bring guests', fr: 'Venir avec des invités' },
+    summary: { en: 'Say how many.', fr: 'Indique combien.' },
+    text: 'Guests',
+  });
+  await check('/manage/suggestions/:id', suggestion.id, organizer);
+  await check('/suggestions/:id', suggestion.id, own);
+
+  const refused = await asMember('POST', '/api/suggestions', {
+    text: 'Une carte',
+  });
+  await asMember('POST', `/api/suggestions/${refused.id}/messages`, {
+    text: 'Oui',
+  });
+  await asMember('POST', `/api/suggestions/${refused.id}/send`, {});
+  await asAdmin('POST', `/api/admin/suggestions/${refused.id}/decline`, {
+    reason: 'L’adresse s’ouvre déjà dans l’application de cartes du téléphone.',
+  });
+  await check('/manage/suggestions/:id', refused.id, organizer);
+  await check('/manage/suggestions', undefined, organizer);
+  await check('/suggestions/:id', refused.id, own);
+  await check('/suggestions');
+
   // Saving a setting shows a pop-up message.
   await check('/settings', undefined, {
     act: async (page) => {

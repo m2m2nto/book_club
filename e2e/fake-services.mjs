@@ -1,8 +1,9 @@
 // Loaded into the test server by playwright.config.ts, so that no test talks to
-// OpenAI. The first message gets a question, later ones a summary, and "fail"
-// an error the first time.
+// OpenAI or GitHub. The first message gets a question, later ones a summary, and
+// "fail" an error the first time. GitHub accepts every issue.
 const realFetch = globalThis.fetch;
 let hasFailed = false;
+let lastIssue = 0;
 
 const brief = {
   type: 'idea',
@@ -29,6 +30,14 @@ const brief = {
 };
 
 globalThis.fetch = async (url, init) => {
+  if (String(url).startsWith('https://api.github.com/')) {
+    if (init.method === 'GET') return Response.json([]);
+    lastIssue += 1;
+    return Response.json({
+      number: lastIssue,
+      labels: [{ name: 'suggestion' }],
+    });
+  }
   if (!String(url).startsWith('https://api.openai.com/')) {
     return realFetch(url, init);
   }

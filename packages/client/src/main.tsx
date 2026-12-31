@@ -20,6 +20,8 @@ import { LoginPage } from './pages/login-page';
 import { ManagePage } from './pages/manage-page';
 import { MeetingDetailPage } from './pages/meeting-detail-page';
 import { NotFoundPage } from './pages/not-found-page';
+import { ReviewListPage } from './pages/review-list-page';
+import { ReviewPage } from './pages/review-page';
 import { SettingsPage } from './pages/settings-page';
 import { SuggestionPage } from './pages/suggestion-page';
 import { SuggestionsPage } from './pages/suggestions-page';
@@ -82,6 +84,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     <Route
                       path="/manage/meetings/new"
                       element={<PlanMeetingPage />}
+                    />
+                    <Route
+                      path="/manage/suggestions"
+                      element={<ReviewListPage />}
+                    />
+                    <Route
+                      path="/manage/suggestions/:id"
+                      element={<ReviewPage />}
                     />
                     <Route path="/admin/users" element={<AdminUsersPage />} />
                     <Route path="/admin/export" element={<AdminExportPage />} />

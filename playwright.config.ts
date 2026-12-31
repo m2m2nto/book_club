@@ -29,7 +29,7 @@ export default defineConfig({
         OPENAI_API_KEY: 'fake',
         GITHUB_TOKEN: 'fake',
         GITHUB_REPOSITORY: 'fake/fake',
-        NODE_OPTIONS: `--import=${pathToFileURL(path.resolve('e2e/fake-openai.mjs')).href}`,
+        NODE_OPTIONS: `--import=${pathToFileURL(path.resolve('e2e/fake-services.mjs')).href}`,
       },
     },
     {

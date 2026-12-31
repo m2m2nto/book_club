@@ -1,7 +1,9 @@
+import type { SuggestionStatus } from '@book-club/shared';
 import { ArrowUp } from 'lucide-react';
-import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { ChatBubble } from '../components/chat-bubble';
 import { Page, PageStatus } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useToast } from '../components/ui/toast-provider';
@@ -13,35 +15,16 @@ import {
   useSuggestion,
   type Suggestion,
 } from '../hooks/use-suggestions';
-import { getLanguage, t } from '../lib/i18n';
-import { cn } from '../lib/utils';
+import { getLanguage, t, type Text } from '../lib/i18n';
 
-const Bubble = ({
-  author,
-  children,
-}: PropsWithChildren<{
-  author: Suggestion['messages'][number]['author'];
-}>) => (
-  <li
-    className={cn(
-      'max-w-[85%] whitespace-pre-line rounded-[var(--radius-xl)] px-4 py-3',
-      author === 'member'
-        ? 'self-end bg-[color:var(--color-accent-primary)] text-[color:var(--color-text-inverse)]'
-        : author === 'admin'
-          ? 'surface-tint self-start'
-          : 'surface-base self-start',
-    )}
-  >
-    <span className="sr-only">
-      {author === 'member'
-        ? t('You:')
-        : author === 'admin'
-          ? t('Organizer:')
-          : t('Assistant:')}{' '}
-    </span>
-    {children}
-  </li>
-);
+const statusTexts: Record<Exclude<SuggestionStatus, 'draft'>, Text> = {
+  sent: 'This suggestion was sent to the organizers.',
+  question:
+    'An organizer has a question. Answer it below, then check the summary and send it again.',
+  approved: 'The organizers approved this suggestion.',
+  declined: 'The organizers declined this suggestion.',
+  live: 'This suggestion is now in the app.',
+};
 
 const Summary = ({ suggestion }: { suggestion: Suggestion }) => {
   const send = useSendSuggestion(suggestion.id);
@@ -73,7 +56,7 @@ const Summary = ({ suggestion }: { suggestion: Suggestion }) => {
           </div>
         ))}
       </dl>
-      {suggestion.status === 'draft' ? (
+      {suggestion.status === 'draft' || suggestion.status === 'question' ? (
         <Button
           className="w-full"
           disabled={send.isPending}
@@ -151,8 +134,12 @@ const Chat = ({ suggestion }: { suggestion: Suggestion | null }) => {
   const messages = suggestion?.messages ?? [];
   const isUnanswered = messages.at(-1)?.author === 'member';
   const isDraft = !suggestion || suggestion.status === 'draft';
+  // The member can write until they send it, and again when an organizer asks.
+  const isOpen = isDraft || suggestion.status === 'question';
+  // The summary is out of date until the question has an answer.
+  const isAsked = messages.at(-1)?.author === 'admin';
   const isWaiting = sendMessage.isPending;
-  const hasSummary = Boolean(suggestion?.summary) && !isWaiting;
+  const hasSummary = Boolean(suggestion?.summary) && !isWaiting && !isAsked;
 
   useEffect(() => {
     if (hasSummary) {
@@ -179,12 +166,18 @@ const Chat = ({ suggestion }: { suggestion: Suggestion | null }) => {
           )}
         </p>
       ) : (
-        <p>
-          {t('This suggestion was sent to the organizers.')}{' '}
-          <Link className="text-link" to="/suggestions">
+        <div className="space-y-3">
+          <p>{t(statusTexts[suggestion.status as keyof typeof statusTexts])}</p>
+          {suggestion.status === 'declined' ? (
+            <p className="surface-tint whitespace-pre-line break-words p-4">
+              {suggestion.declineReason ??
+                t('We decided not to go ahead with this.')}
+            </p>
+          ) : null}
+          <Link className="text-link inline-block" to="/suggestions">
             {t('All suggestions')}
           </Link>
-        </p>
+        </div>
       )}
       <div className="space-y-4">
         <ul
@@ -193,27 +186,29 @@ const Chat = ({ suggestion }: { suggestion: Suggestion | null }) => {
           className="flex flex-col gap-3"
           ref={list}
         >
-          <Bubble author="assistant">
+          <ChatBubble author="assistant">
             {t('What would you like to change, or what went wrong?')}
-          </Bubble>
+          </ChatBubble>
           {messages.map((message) => (
-            <Bubble author={message.author} key={message.id}>
+            <ChatBubble author={message.author} byYou key={message.id}>
               {message.text}
-            </Bubble>
+            </ChatBubble>
           ))}
           {isWaiting && !isUnanswered ? (
-            <Bubble author="member">{sendMessage.variables}</Bubble>
+            <ChatBubble author="member" byYou>
+              {sendMessage.variables}
+            </ChatBubble>
           ) : null}
         </ul>
         {isWaiting ? (
           <p role="status">{t('Thinking…')}</p>
-        ) : isDraft && isUnanswered ? (
+        ) : isOpen && isUnanswered ? (
           <Unanswered suggestion={suggestion!} />
-        ) : suggestion ? (
+        ) : suggestion && !isAsked ? (
           <Summary suggestion={suggestion} />
         ) : null}
       </div>
-      {isDraft && !isUnanswered ? (
+      {isOpen && !isUnanswered ? (
         <form
           className="sticky bottom-[var(--menu-height)] -mx-5 border-t border-[color:var(--color-border-soft)] bg-[color:var(--color-canvas-default)] px-5 py-3 sm:bottom-0"
           onSubmit={(event) => {
@@ -229,9 +224,11 @@ const Chat = ({ suggestion }: { suggestion: Suggestion | null }) => {
           }}
         >
           <label className="field-shell" htmlFor="message">
-            {suggestion?.summary
-              ? t('Something not right? Say what to change.')
-              : t('Your message')}
+            {isAsked
+              ? t('Your reply')
+              : suggestion?.summary
+                ? t('Something not right? Say what to change.')
+                : t('Your message')}
           </label>
           <div className="flex items-end gap-2">
             <textarea

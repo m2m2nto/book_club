@@ -26,6 +26,7 @@ const member: CurrentUser = {
   language: 'en',
 };
 const emptyHome = {
+  suggestionQuestions: [],
   nextMeeting: null,
   laterMeetings: [],
   datePolls: [],
@@ -173,6 +174,20 @@ describe('Home', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('shows a question about a suggestion', async () => {
+    responses['/api/dashboard'] = {
+      ...emptyHome,
+      suggestionQuestions: [{ id: 7, title: null, opening: 'Bring guests' }],
+    };
+    renderAt('/');
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'A question about your suggestion: Bring guests',
+      }),
+    ).toHaveAttribute('href', '/suggestions/7');
   });
 
   it('asks only for the answers still missing', async () => {

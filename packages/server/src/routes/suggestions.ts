@@ -2,10 +2,13 @@ import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 
+import { suggestionToReview } from '../../../shared/src/messages.js';
 import type { SuggestionBrief } from '../../../shared/src/types.js';
 import { db } from '../db/client.js';
 import { suggestionMessagesTable, suggestionsTable } from '../db/schema.js';
+import { env } from '../env.js';
 import { requireAuth } from '../middleware/auth.js';
+import { notifyMembers } from '../services/notifications.js';
 import {
   areSuggestionsOn,
   askAssistant,
@@ -34,7 +37,7 @@ router.use(requireAuth, (_req, res, next) => {
   else fail(res, 404, 'NOT_FOUND', 'Not found.');
 });
 
-const loadMessages = (suggestionId: number) =>
+export const loadMessages = (suggestionId: number) =>
   db
     .select({
       id: suggestionMessagesTable.id,
@@ -45,6 +48,12 @@ const loadMessages = (suggestionId: number) =>
     .where(eq(suggestionMessagesTable.suggestionId, suggestionId))
     .orderBy(asc(suggestionMessagesTable.id))
     .all();
+
+// The first words of the chat, which stand in for a title until there is one.
+export const openingOf = sql<string>`(
+  select substr(text, 1, 80) from suggestion_messages
+  where suggestion_id = "suggestions"."id" order by id limit 1
+)`;
 
 // Null for anyone else's, so nobody learns that it exists.
 const loadOwn = async (id: unknown, userId: number) => {
@@ -67,15 +76,32 @@ const loadOwn = async (id: unknown, userId: number) => {
 
 type OwnSuggestion = NonNullable<Awaited<ReturnType<typeof loadOwn>>>;
 
-const describe = ({ id, status, brief, messages }: OwnSuggestion) => ({
+const describe = ({
   id,
   status,
+  brief,
+  declineReason,
+  messages,
+}: OwnSuggestion) => ({
+  id,
+  status,
+  declineReason,
   messages,
   // Only what the member checks; the rest is for whoever builds it.
   summary: brief
     ? { type: brief.type, title: brief.title, ...brief.memberSummary }
     : null,
 });
+
+// The member can write until they send it, and again when an organizer asks.
+const isOpen = ({ status }: OwnSuggestion) =>
+  status === 'draft' || status === 'question';
+
+// Each question from an organizer starts a new count.
+const isFull = ({ messages }: OwnSuggestion) =>
+  messages
+    .slice(messages.map(({ author }) => author).lastIndexOf('admin') + 1)
+    .filter(({ author }) => author === 'member').length >= MESSAGES_PER_CHAT;
 
 const isAtDailyLimit = async (userId: number) => {
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -116,7 +142,8 @@ const addMessage = async (
 ) => {
   const now = new Date().toISOString();
   const isCurrent = sql`(
-    (select status from suggestions where id = ${suggestionId}) = 'draft'
+    (select status from suggestions where id = ${suggestionId})
+      in ('draft', 'question')
     and (select max(id) from suggestion_messages
          where suggestion_id = ${suggestionId}) = ${lastId}
   )`;
@@ -143,19 +170,17 @@ const addMessage = async (
 const answer = async (id: number, user: Express.User, res: Response) => {
   const suggestion = await loadOwn(id, user.id);
   if (!suggestion) return notFound(res);
-  const { messages, brief, status } = suggestion;
+  const { messages, brief } = suggestion;
   const last = messages.at(-1);
   let problem: string | null = null;
 
-  if (status === 'draft' && last?.author === 'member') {
+  if (isOpen(suggestion) && last?.author === 'member') {
     try {
       const reply = await askAssistant({
         messages,
         brief,
         language: user.language ?? 'en',
-        mustFinish:
-          messages.filter(({ author }) => author === 'member').length >=
-          MESSAGES_PER_CHAT,
+        mustFinish: isFull(suggestion),
       });
       await addMessage(id, last.id, {
         author: 'assistant',
@@ -185,10 +210,14 @@ router.get('/', async (req, res) => {
       id: suggestionsTable.id,
       status: suggestionsTable.status,
       brief: suggestionsTable.brief,
-      // Stands in for a title until there is one.
-      opening: sql<string>`(
-        select substr(text, 1, 80) from suggestion_messages
-        where suggestion_id = "suggestions"."id" order by id limit 1
+      opening: openingOf,
+      declineReason: suggestionsTable.declineReason,
+      // What an organizer wants to know.
+      question: sql<string | null>`(
+        select text from suggestion_messages
+        where suggestion_id = "suggestions"."id" and author = 'admin'
+          and "suggestions"."status" = 'question'
+        order by id desc limit 1
       )`,
     })
     .from(suggestionsTable)
@@ -265,14 +294,11 @@ router.post('/:id/messages', async (req, res) => {
   if (!body.success) return refuseMessage(res);
   const suggestion = await loadOwn(req.params.id, req.user!.id);
   if (!suggestion) return notFound(res);
-  const { id, messages, status } = suggestion;
-  if (status !== 'draft') {
+  const { id, messages } = suggestion;
+  if (!isOpen(suggestion)) {
     return fail(res, 409, 'CONFLICT', 'This suggestion was already sent.');
   }
-  if (
-    messages.filter(({ author }) => author === 'member').length >=
-    MESSAGES_PER_CHAT
-  ) {
+  if (isFull(suggestion)) {
     return fail(
       res,
       409,
@@ -310,7 +336,7 @@ router.post('/:id/send', async (req, res) => {
   const sent = await db.run(sql`
     update suggestions
     set status = 'sent', sent_at = ${sentAt}, updated_at = ${sentAt}
-    where id = ${suggestion.id} and status = 'draft' and brief is not null
+    where id = ${suggestion.id} and status in ('draft', 'question') and brief is not null
       and (select max(id) from suggestion_messages
            where suggestion_id = ${suggestion.id}) = ${suggestion.messages.at(-1)!.id}
       and ${suggestion.messages.at(-1)!.author} = 'assistant'
@@ -318,6 +344,19 @@ router.post('/:id/send', async (req, res) => {
   if (!sent.rowsAffected) {
     return fail(res, 409, 'CONFLICT', 'This suggestion cannot be sent yet.');
   }
+  await notifyMembers(
+    (language) =>
+      suggestionToReview(
+        {
+          id: suggestion.id,
+          title: suggestion.brief!.title[language],
+          isAnswer: suggestion.status === 'question',
+        },
+        env.clientUrl,
+        language,
+      ),
+    { adminsOnly: true, except: [req.user!.id] },
+  );
   const current = await loadOwn(suggestion.id, req.user!.id);
   res.json({ data: { ...describe(current!), problem: null }, error: null });
 });

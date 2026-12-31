@@ -270,6 +270,8 @@ describe('suggestions', () => {
         id,
         status: 'draft',
         opening: 'My private words',
+        declineReason: null,
+        question: null,
         title: brief.title,
         summary: brief.summary,
       },

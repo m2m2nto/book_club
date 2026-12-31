@@ -16,6 +16,7 @@ import { passportInstance } from './auth/passport.js';
 import { sessionMiddleware } from './auth/session.js';
 import { csrfProtection } from './middleware/csrf.js';
 import { adminRouter } from './routes/admin.js';
+import { adminSuggestionsRouter } from './routes/admin-suggestions.js';
 import { authRouter } from './routes/auth.js';
 import { bookSurveysRouter } from './routes/book-surveys.js';
 import { booksRouter } from './routes/books.js';
@@ -112,6 +113,7 @@ export const createApp = () => {
   app.use('/api/settings', settingsRouter);
   app.use('/api/stats', statsRouter);
   app.use('/api/suggestions', suggestionsRouter);
+  app.use('/api/admin/suggestions', adminSuggestionsRouter);
   app.use('/api/admin', adminRouter);
 
   if (env.nodeEnv === 'production' && fs.existsSync(clientDistPath)) {

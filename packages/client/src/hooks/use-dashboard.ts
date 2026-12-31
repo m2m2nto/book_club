@@ -1,3 +1,4 @@
+import type { Language } from '@book-club/shared';
 import { useQuery } from '@tanstack/react-query';
 
 import { apiFetch } from '../lib/api';
@@ -14,6 +15,12 @@ export type UpcomingMeeting = {
 };
 
 export type DashboardData = {
+  // Suggestions of this member that an organizer asked about.
+  suggestionQuestions: Array<{
+    id: number;
+    title: Record<Language, string> | null;
+    opening: string;
+  }>;
   nextMeeting: UpcomingMeeting | null;
   laterMeetings: UpcomingMeeting[];
   datePolls: Array<{

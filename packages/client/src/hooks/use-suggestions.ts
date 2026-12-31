@@ -14,14 +14,23 @@ export type ListedSuggestion = {
   summary: Translated | null;
 };
 
+export type OwnSuggestion = ListedSuggestion & {
+  opening: string;
+  declineReason: string | null;
+  question: string | null;
+};
+
+export type ChatMessage = {
+  id: number;
+  author: 'member' | 'assistant' | 'admin';
+  text: string;
+};
+
 export type Suggestion = {
   id: number;
   status: SuggestionStatus;
-  messages: Array<{
-    id: number;
-    author: 'member' | 'assistant' | 'admin';
-    text: string;
-  }>;
+  declineReason: string | null;
+  messages: ChatMessage[];
   summary: {
     type: 'idea' | 'problem';
     title: Translated;
@@ -41,7 +50,7 @@ export const useSuggestions = () =>
     queryKey: listKey,
     queryFn: () =>
       apiFetch<{
-        own: Array<ListedSuggestion & { opening: string }>;
+        own: OwnSuggestion[];
         club: ListedSuggestion[];
       }>('/api/suggestions'),
   });

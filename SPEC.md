@@ -195,6 +195,7 @@ Called a book survey in the code and API.
 | N7 | Add to calendar | Every member can add an upcoming meeting to their calendar from its page. Emails about a planned or changed meeting carry the same event as an attachment. Events last 2 hours, as the app does not ask when a meeting ends. |
 | N8 | Organizer alert | The daily job emails admins the day after a date survey, the suggestions, or the vote reaches its deadline, if it still needs them. |
 | N9 | Calendar subscription | Each member has a private calendar address in Settings, with all meetings except cancelled ones. It needs no sign-in, works while the member is active, and changes only if `SESSION_SECRET` does. |
+| N10 | Suggestions | Admins get an email when a suggestion is sent or a question about it is answered. The member who made it gets one for a question and for the decision. |
 
 ### Reminder Emails
 
@@ -217,7 +218,7 @@ Called a book survey in the code and API.
 | D5 | Stats (hidden) | No screen. The API is kept. |
 | D6 | Settings | Each member's own choices. Club emails on or off, the day-before reminder on or off, the calendar subscription, and the language. Saved at once. |
 | D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser, or the language chosen on the welcome page. Names and titles that people typed are not translated. |
-| D8 | Suggestions | In progress, and off until its settings are present. Members describe an idea or a problem with the app to an AI assistant, check its summary, and send it. They see their own suggestions, and the title and summary of approved ones. Organizers cannot see sent ones yet. `SPEC-suggestions.md` has the full behavior and what is still to be built. |
+| D8 | Suggestions | In progress, and off until its settings are present. Members describe an idea or a problem with the app to an AI assistant, check its summary, and send it. They see their own suggestions, and the title and summary of approved ones. In Manage, admins correct the text and approve it, which creates a public GitHub issue, or ask the member a question, or decline with a reason. A question also shows on the member's Home. `SPEC-suggestions.md` has the full behavior and what is still to be built. |
 
 ### Admin Utilities
 
@@ -397,6 +398,13 @@ Suggestions (404 unless set up; only your own)
   POST   /api/suggestions/:id/answer     # asks the assistant again
   POST   /api/suggestions/:id/send
   DELETE /api/suggestions/:id            # drafts
+
+Suggestions (admin; never drafts)
+  GET    /api/admin/suggestions
+  GET    /api/admin/suggestions/:id
+  POST   /api/admin/suggestions/:id/question
+  POST   /api/admin/suggestions/:id/decline
+  POST   /api/admin/suggestions/:id/approve   # with the text to publish
 
 Admin Utilities
   POST   /api/admin/export-db/confirm

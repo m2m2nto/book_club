@@ -1,6 +1,6 @@
 # Spec: Suggestions
 
-Status: approved 2026-12-31. Phase 1, the chat, is built and stays off until its settings are present. Phases 2 and 3 are not built.
+Status: approved 2026-12-31. Phases 1 and 2, the chat and the review, are built and stay off until their settings are present. Phase 3 is not built.
 
 Once built, the behavior moves into `SPEC.md` and this file is deleted.
 
@@ -76,7 +76,7 @@ sent/question ──decline──> declined
 | # | Feature | Behavior |
 |---|---------|----------|
 | G11 | Manage | A Suggestions section lists those waiting for a decision, then links to all sent ones. Drafts are never listed. |
-| G12 | Review page | Shows who sent it, the summary, the chat, and the editable text that will become public: title and summary in English and French, and the brief. |
+| G12 | Review page | Shows who sent it, the summary, the chat, and the editable text that will become public: title and summary in English and French, and the brief. Edits are saved only by approving. |
 | G13 | Ask a question | The question joins the chat, marked as from an organizer. The member answers there, the assistant updates the brief, and the member sends it again. |
 | G14 | Decline | Needs a reason, which the member sees. |
 | G15 | Approve | Asks for confirmation, because the text becomes public. Warns if it contains a member's name or email address. Creates the issue, then marks the suggestion approved. |
@@ -187,10 +187,9 @@ Suggestions
 Suggestions (admin)
   GET    /api/admin/suggestions
   GET    /api/admin/suggestions/:id      # never a draft
-  PATCH  /api/admin/suggestions/:id      # edit the public text before approval
   POST   /api/admin/suggestions/:id/question
   POST   /api/admin/suggestions/:id/decline
-  POST   /api/admin/suggestions/:id/approve
+  POST   /api/admin/suggestions/:id/approve   # with the edited text
 ```
 
 Someone else's suggestion answers 404, not 403.
@@ -252,7 +251,7 @@ No automated test calls OpenAI or GitHub.
 Each phase is its own pull request. The feature stays hidden in production until its settings are added, after phase 3.
 
 1. **Chat (built):** tables, assistant, chat, summary, member lists, limits.
-2. **Review:** Manage, question, decline, approve, issue, emails, Home.
+2. **Review (built):** Manage, question, decline, approve, issue, emails, Home.
 3. **Build:** the `/suggestion` skill, the `/release` step, the daily job.
 
 **Needed from the admin before release:** an OpenAI project with a hard limit, the GitHub token, and both added to Vercel.
