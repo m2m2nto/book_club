@@ -251,6 +251,51 @@ test('the club finds a date for two books and a member answers', async ({
   await expect(admin.getByText(/^Emailed \d+ members?\.$/)).toBeVisible();
 });
 
+test('a member describes an idea in a chat and sends it', async ({ page }) => {
+  await loginAs(page, credentials.member.email, credentials.member.password);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Open suggestions' }).click();
+  await expect(page.getByText('Search the books we have read')).toBeVisible();
+  await page.getByRole('link', { name: 'Make a suggestion' }).click();
+
+  const say = async (text: string) => {
+    await page.getByLabel('Your message').fill(text);
+    await page.getByRole('button', { name: 'Send message' }).click();
+  };
+  await say('I want to bring guests');
+  await expect(
+    page.getByText('Who needs to know about your guests?'),
+  ).toBeVisible();
+
+  await say('Everyone, but fail first');
+  await expect(page.getByRole('alert')).toContainText(
+    'The assistant could not answer.',
+  );
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Bring guests to a meeting' }),
+  ).toBeInViewport();
+
+  await page.getByRole('button', { name: 'Send to the organizers' }).click();
+  await expect(page.getByText('Suggestion sent. Thank you.')).toBeVisible();
+  await expect(page.getByLabel('Your message')).toHaveCount(0);
+  await page.getByRole('link', { name: 'All suggestions' }).click();
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Bring guests' }),
+  ).toContainText('Sent');
+});
+
+test('a member deletes a draft', async ({ page }) => {
+  await loginAs(page, credentials.member.email, credentials.member.password);
+  await page.goto('/suggestions/new');
+  await page.getByLabel('Your message').fill('Never mind this one');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Delete this draft' }).click();
+  await expect(page.getByText('Draft deleted.')).toBeVisible();
+  await expect(page.getByText('Never mind this one')).toHaveCount(0);
+});
+
 test('admin can trigger a reset link and a member can sign in with the new password', async ({
   page,
 }) => {

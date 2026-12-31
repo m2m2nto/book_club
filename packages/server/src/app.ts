@@ -26,6 +26,7 @@ import { dateSurveysRouter } from './routes/date-surveys.js';
 import { meetingsRouter } from './routes/meetings.js';
 import { settingsRouter } from './routes/settings.js';
 import { statsRouter } from './routes/stats.js';
+import { suggestionsRouter } from './routes/suggestions.js';
 import { usersRouter } from './routes/users.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -110,6 +111,7 @@ export const createApp = () => {
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/settings', settingsRouter);
   app.use('/api/stats', statsRouter);
+  app.use('/api/suggestions', suggestionsRouter);
   app.use('/api/admin', adminRouter);
 
   if (env.nodeEnv === 'production' && fs.existsSync(clientDistPath)) {

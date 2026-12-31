@@ -6,6 +6,7 @@ import { db } from '../db/client.js';
 import { usersTable } from '../db/schema.js';
 import { requireAuth } from '../middleware/auth.js';
 import { calendarFeedUrl } from '../services/calendar.js';
+import { areSuggestionsOn } from '../services/suggestion-assistant.js';
 
 const router = Router();
 
@@ -33,6 +34,7 @@ const getSettings = async (userId: number) => {
     dayBeforeOn: !user?.dayBeforeOptedOut,
     language: user?.language ?? 'en',
     calendarUrl: calendarFeedUrl(userId),
+    suggestionsOn: areSuggestionsOn(),
   };
 };
 

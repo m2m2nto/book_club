@@ -9,6 +9,7 @@ export type Settings = {
   dayBeforeOn: boolean;
   language: Language;
   calendarUrl: string;
+  suggestionsOn: boolean;
 };
 
 export const useSettings = () =>

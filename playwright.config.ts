@@ -1,3 +1,6 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
@@ -22,6 +25,11 @@ export default defineConfig({
         ENABLE_TEST_AUTH: 'true',
         CLIENT_URL: 'http://127.0.0.1:5173',
         PORT: '3000',
+        // Turns suggestions on. No request leaves this computer.
+        OPENAI_API_KEY: 'fake',
+        GITHUB_TOKEN: 'fake',
+        GITHUB_REPOSITORY: 'fake/fake',
+        NODE_OPTIONS: `--import=${pathToFileURL(path.resolve('e2e/fake-openai.mjs')).href}`,
       },
     },
     {

@@ -31,7 +31,7 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 - The app is for one small book club, not a multi-club SaaS product.
 - Target club size is fewer than 30 members.
 - The app should be understandable and maintainable by a non-technical club admin.
-- The app must not require paid third-party services.
+- The app must not require paid third-party services. An optional feature may use one, if the app works without it.
 - The core workflow must work without outbound email configured.
 - Prefer manual admin workflows over automation when automation adds setup, infrastructure, or maintenance complexity.
 - Prefer fewer concepts and fewer screens over highly configurable workflows.
@@ -60,7 +60,7 @@ Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 - Must not require paid databases, paid auth providers, paid email providers, or paid hosting.
 - SQLite is the only required persistence layer.
 - Backups are handled by downloading or copying the SQLite database file.
-- v1 must not depend on external paid APIs.
+- v1 must not depend on external paid APIs. Suggestions use one, and are off without it.
 
 ## Commands
 
@@ -217,6 +217,7 @@ Called a book survey in the code and API.
 | D5 | Stats (hidden) | No screen. The API is kept. |
 | D6 | Settings | Each member's own choices. Club emails on or off, the day-before reminder on or off, the calendar subscription, and the language. Saved at once. |
 | D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser, or the language chosen on the welcome page. Names and titles that people typed are not translated. |
+| D8 | Suggestions | In progress, and off until its settings are present. Members describe an idea or a problem with the app to an AI assistant, check its summary, and send it. They see their own suggestions, and the title and summary of approved ones. Organizers cannot see sent ones yet. `SPEC-suggestions.md` has the full behavior and what is still to be built. |
 
 ### Admin Utilities
 
@@ -296,6 +297,15 @@ DateSurveyVote
 RSVP
   id, meetingId, userId, status (yes|no|maybe), respondedAt, updatedAt
   UNIQUE(meetingId, userId)
+
+Suggestion
+  id, userId, status (draft|sent|question|approved|declined|live),
+  brief nullable (JSON), declineReason nullable, issueNumber nullable UNIQUE,
+  decidedByUserId nullable, sentAt nullable, decidedAt nullable,
+  liveAt nullable, createdAt, updatedAt
+
+SuggestionMessage
+  id, suggestionId, author (member|assistant|admin), text, createdAt
 
 ReminderDelivery
   id, meetingId, userId, type (seven-day|one-day), createdAt
@@ -378,6 +388,15 @@ Dashboard and Stats
   PATCH  /api/settings
   GET    /api/stats/club
   GET    /api/stats/me
+
+Suggestions (404 unless set up; only your own)
+  GET    /api/suggestions                # also titles of approved ones
+  POST   /api/suggestions                # first message
+  GET    /api/suggestions/:id
+  POST   /api/suggestions/:id/messages
+  POST   /api/suggestions/:id/answer     # asks the assistant again
+  POST   /api/suggestions/:id/send
+  DELETE /api/suggestions/:id            # drafts
 
 Admin Utilities
   POST   /api/admin/export-db/confirm
@@ -471,7 +490,7 @@ Required coverage areas:
 
 - Adding new kinds of email.
 - Adding more cron jobs, queues, or background workers.
-- Adding third-party integrations beyond Open Library.
+- Adding third-party integrations beyond Open Library, OpenAI and GitHub.
 - Adding new roles beyond `admin` and `user`.
 - Changing the core data model or unique constraints.
 - Changing auth flow or enabling self-registration.
@@ -486,7 +505,7 @@ Required coverage areas:
 - Physically delete user historical activity records when a user is soft-deleted.
 - Require paid services for core functionality.
 - Expose private notes to anyone but their author through the app.
-- Implement chat, file sharing, native mobile, multi-club support, or reading progress tracking in v1.
+- Implement chat between members, file sharing, native mobile, multi-club support, or reading progress tracking in v1.
 
 ## Success Criteria
 
@@ -514,7 +533,7 @@ None for v1 at this time.
 ## Out of Scope for V1
 
 - Third-party SSO providers
-- Chat or messaging
+- Chat or messaging between members
 - File sharing
 - Reading progress tracking
 - Native mobile app

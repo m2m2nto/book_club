@@ -7,6 +7,8 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
+import type { SuggestionBrief } from '../../../shared/src/types.js';
+
 export const usersTable = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   email: text('email').notNull().unique(),
@@ -355,6 +357,59 @@ export const reminderDeliveriesTable = sqliteTable(
       table.meetingId,
       table.userId,
       table.type,
+    ),
+  }),
+);
+
+// An idea or a problem a member described to the assistant. See
+// SPEC-suggestions.md.
+export const suggestionsTable = sqliteTable(
+  'suggestions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => usersTable.id),
+    status: text('status', {
+      enum: ['draft', 'sent', 'question', 'approved', 'declined', 'live'],
+    })
+      .notNull()
+      .default('draft'),
+    // Null until the assistant finds the request clear.
+    brief: text('brief', { mode: 'json' }).$type<SuggestionBrief>(),
+    declineReason: text('decline_reason'),
+    issueNumber: integer('issue_number'),
+    decidedByUserId: integer('decided_by_user_id').references(
+      () => usersTable.id,
+    ),
+    sentAt: text('sent_at'),
+    decidedAt: text('decided_at'),
+    liveAt: text('live_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    userIndex: index('suggestions_user_idx').on(table.userId),
+    issueUnique: uniqueIndex('suggestions_issue_unique').on(table.issueNumber),
+  }),
+);
+
+export const suggestionMessagesTable = sqliteTable(
+  'suggestion_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    suggestionId: integer('suggestion_id')
+      .notNull()
+      .references(() => suggestionsTable.id),
+    author: text('author', {
+      enum: ['member', 'assistant', 'admin'],
+    }).notNull(),
+    text: text('text').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    suggestionIndex: index('suggestion_messages_suggestion_idx').on(
+      table.suggestionId,
     ),
   }),
 );

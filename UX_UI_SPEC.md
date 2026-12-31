@@ -438,6 +438,9 @@ A date poll is a list of dates to tap. A meeting shows its books, the RSVP, and 
 ## 11.6 Manage
 Meetings, the yearly session, members, and backup. Actions that cannot be undone ask first.
 
+## 11.7 Suggestions
+Two lists, the member's own and the club's, below one button. The chat reads like messages: the member's in plum on the right, the assistant's pale on the left, an organizer's in yellow. The message field stays in view. The summary is the only outlined card, and holds the one main action.
+
 ---
 
 ## 12. Feedback, Empty States, and Microcopy

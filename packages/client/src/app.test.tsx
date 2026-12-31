@@ -325,6 +325,20 @@ describe('Settings', () => {
     calendarUrl: 'https://club.example/api/calendar/1/abc.ics',
   };
 
+  it('offers suggestions only when they are set up', async () => {
+    responses['/api/settings'] = settings;
+    const { unmount } = renderAt('/settings');
+    await screen.findByLabelText('Language');
+    expect(screen.queryByRole('link', { name: 'Open suggestions' })).toBeNull();
+    unmount();
+
+    responses['/api/settings'] = { ...settings, suggestionsOn: true };
+    renderAt('/settings');
+    expect(
+      await screen.findByRole('link', { name: 'Open suggestions' }),
+    ).toHaveAttribute('href', '/suggestions');
+  });
+
   it('turns off only the day-before reminder', async () => {
     responses['/api/settings'] = settings;
     renderAt('/settings');
