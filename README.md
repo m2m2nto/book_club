@@ -136,10 +136,10 @@ They are stored in Vercel, for Production only. A change takes effect at the nex
 
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`: set by the Turso integration. `DATABASE_URL` and `DATABASE_AUTH_TOKEN` win if set.
 - `SESSION_SECRET`: changing it signs everyone out and stops calendar subscriptions, which members must then add again.
-- `CRON_SECRET`: protects the daily job, which sends meeting reminders and keeps the database active.
+- `CRON_SECRET`: protects the daily job, which sends meeting reminders, checks on approved suggestions, and keeps the database active.
 - `CLIENT_URL`: the public address, used in email links.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: the club's Gmail account. `SMTP_PASS` is a Google app password. If Gmail answers `535 Username and Password not accepted`, create a new one.
-- `OPENAI_API_KEY`, `GITHUB_TOKEN`, `GITHUB_REPOSITORY`: turn on suggestions, and only when all three are set. Do not set them yet: nothing tells members when their suggestion is live. `OPENAI_MODEL` replaces the default model. See `SPEC-suggestions.md`.
+- `OPENAI_API_KEY`, `GITHUB_TOKEN`, `GITHUB_REPOSITORY`: turn on suggestions, and only when all three are set. See "Suggestions" below. `OPENAI_MODEL` replaces the default model.
 
 Never set `ENABLE_TEST_AUTH`.
 
@@ -151,9 +151,19 @@ If something fails, read the logs within the hour, because the free plan does no
 npx vercel@latest logs --environment production --since 30m
 ```
 
+### Suggestions
+
+To turn them on:
+
+1. At OpenAI, create a project used only for this app, with a hard monthly spending limit, and an API key in it.
+2. On GitHub, signed in as the owner of the repository, create a fine-grained token for this repository only, with Issues set to read and write. If it expires, approving fails until you replace it.
+3. Add both to Vercel, with `GITHUB_REPOSITORY` as `owner/name`, and deploy again.
+
+Approving a suggestion in Manage creates a public issue with the label `suggestion`. In Claude Code, `/suggestion <issue number>` plans it, waits for your OK, and opens a pull request. `/release` puts it live, and the daily job then tells the member.
+
 ### Backups
 
-Download the export from the app regularly, and before every migration. It is a SQLite file with all data except sessions and invite or reset links. It contains member details and password hashes, so keep it private.
+Download the export from the app regularly, and before every migration. It is a SQLite file with all data except sessions and invite or reset links. It contains member details, password hashes and suggestion chats, drafts included, so keep it private.
 
 To look inside one, run the app on a copy of it: `DATABASE_URL=/full/path/to/copy.db npm run dev`.
 

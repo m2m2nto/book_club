@@ -195,7 +195,7 @@ Called a book survey in the code and API.
 | N7 | Add to calendar | Every member can add an upcoming meeting to their calendar from its page. Emails about a planned or changed meeting carry the same event as an attachment. Events last 2 hours, as the app does not ask when a meeting ends. |
 | N8 | Organizer alert | The daily job emails admins the day after a date survey, the suggestions, or the vote reaches its deadline, if it still needs them. |
 | N9 | Calendar subscription | Each member has a private calendar address in Settings, with all meetings except cancelled ones. It needs no sign-in, works while the member is active, and changes only if `SESSION_SECRET` does. |
-| N10 | Suggestions | Admins get an email when a suggestion is sent or a question about it is answered. The member who made it gets one for a question and for the decision. |
+| N10 | Suggestions | Admins get an email when a suggestion is sent or a question about it is answered. The member who made it gets one for a question, for the decision, and when it is live. |
 
 ### Reminder Emails
 
@@ -218,7 +218,36 @@ Called a book survey in the code and API.
 | D5 | Stats (hidden) | No screen. The API is kept. |
 | D6 | Settings | Each member's own choices. Club emails on or off, the day-before reminder on or off, the calendar subscription, and the language. Saved at once. |
 | D7 | Language | English or French, for the app, emails, and calendar events. Members start with their browser's language, saved the first time they open the app signed in; until then their emails are in English. Before signing in, the app follows the browser, or the language chosen on the welcome page. Names and titles that people typed are not translated. |
-| D8 | Suggestions | In progress, and off until its settings are present. Members describe an idea or a problem with the app to an AI assistant, check its summary, and send it. They see their own suggestions, and the title and summary of approved ones. In Manage, admins correct the text and approve it, which creates a public GitHub issue, or ask the member a question, or decline with a reason. A question also shows on the member's Home. `SPEC-suggestions.md` has the full behavior and what is still to be built. |
+| D8 | Suggestions | Members describe an idea or a problem with the app in a chat, from Settings. See below. |
+
+### Suggestions
+
+A member describes an idea or a problem to an AI assistant (OpenAI). An admin approves it, which creates a public GitHub issue, and Claude builds from that issue. Absent, with its pages and API, unless `OPENAI_API_KEY`, `GITHUB_TOKEN` and `GITHUB_REPOSITORY` are all set.
+
+```text
+draft ──send──> sent ──approve──> approved ──issue completed──> live
+                │  ▲                 │
+           ask  ▼  │ answer          └──issue closed otherwise──> declined
+              question
+
+sent or question ──decline──> declined
+```
+
+| # | Feature | Behavior |
+|---|---------|-------------------|
+| G1 | Chat | The page first says that messages go to OpenAI and that organizers can read the chat once it is sent. The assistant answers in the member's language and asks one short question at a time. It has no tools or club data and is not told the member's name. If it fails, the message is saved and the member can try again. |
+| G2 | Summary | When the request is clear, the member sees a summary to correct or send. Only the member can send it. |
+| G3 | Drafts | Saved after every message. In the app, only their author can see, continue or delete them; for anyone else they do not exist (`404`). |
+| G4 | Lists | Members see their own suggestions, with any question or reason. They also see everyone's approved and live ones: title, one-line summary and status, never the author, chat or brief. |
+| G5 | Review | Manage lists those waiting for a decision and links to all sent ones. The admin sees who sent it and the chat, and can edit the titles, summaries and text that become public. Edits are saved only by approving. |
+| G6 | Question | Joins the chat. The member answers, checks the new summary and sends it again. Until then it also shows on their Home. |
+| G7 | Decline | Needs a reason, which the member sees. |
+| G8 | Approve | Asks for confirmation, and again if the text contains a member's name or an email address. The issue has the English title and summary, the text, the label `suggestion` and a hidden marker. The author and the chat are never added. If GitHub fails, the suggestion stays sent, and trying again uses the issue already made, if any. |
+| G9 | Build | The admin runs `/suggestion <issue number>` in Claude Code. Claude checks where the issue came from, shows a plan, and changes nothing before the admin's OK. Then it builds, checks and opens a pull request that closes the issue. It never merges. |
+| G10 | Live | The daily job checks the issues of approved suggestions, also without SMTP. Closed as completed becomes live. Closed any other way becomes declined. A GitHub error is logged and tried again the next day. |
+| G11 | Limits | 2,000 characters per message. 20 messages from the member per chat, counted again after each question; the last one always gets a summary. 40 messages per member in 24 hours, not counting deleted drafts. Monthly spending is limited in the OpenAI project; once reached, suggestions are paused. |
+
+The assistant's instructions, with a short description of the app, are in `packages/server/src/services/suggestion-assistant.ts`. Update them when what the app can do changes.
 
 ### Admin Utilities
 
@@ -474,6 +503,7 @@ Required coverage areas:
 - user creation, invite links, and password reset
 - yearly session suggestions, voting, closing, and tie-breaking
 - date surveys
+- suggestions: every change of status, who can see what, limits, and failures of OpenAI and GitHub, which no automated test calls
 - ratings, public comments, and private notes
 - RSVP creation and updates
 - reminder recipients and duplicate protection

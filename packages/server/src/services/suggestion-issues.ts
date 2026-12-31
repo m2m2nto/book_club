@@ -112,3 +112,10 @@ export const publishIssue = async ({
 
 export const issueUrl = (issueNumber: number) =>
   `https://github.com/${env.githubRepository}/issues/${issueNumber}`;
+
+// Merging a pull request that closes the issue closes it as completed.
+export const getIssueOutcome = async (issueNumber: number) => {
+  const issue = await github<Issue>(`/issues/${issueNumber}`);
+  if (issue.state === 'open') return 'open';
+  return issue.state_reason === 'completed' ? 'completed' : 'abandoned';
+};

@@ -46,7 +46,7 @@ export const env = {
   smtpUser: process.env.SMTP_USER,
   smtpPass: process.env.SMTP_PASS,
   smtpFrom: process.env.SMTP_FROM,
-  // All but the model are needed to turn suggestions on. See SPEC-suggestions.md.
+  // All but the model are needed to turn suggestions on. See SPEC.md.
   openaiApiKey: process.env.OPENAI_API_KEY || undefined,
   openaiModel: process.env.OPENAI_MODEL || 'gpt-6.1-terra',
   githubToken: process.env.GITHUB_TOKEN || undefined,

@@ -25,6 +25,7 @@ import { env } from '../env.js';
 import { isEmailConfigured, sendEmail, withOptOutNote } from './email.js';
 import { getMeetingBooks } from './meeting-books.js';
 import { notifyMembers } from './notifications.js';
+import { updateApprovedSuggestions } from './suggestion-job.js';
 
 export const getLuxembourgDateString = (date: Date) => {
   return new Intl.DateTimeFormat('en-CA', {
@@ -240,9 +241,14 @@ export const startReminderScheduler = () => {
   cron.schedule(
     '0 8 * * *',
     () => {
-      runReminderJob().catch((error) => {
-        console.error('[reminders] Job failed', error);
-      });
+      runReminderJob()
+        .catch((error) => {
+          console.error('[reminders] Job failed', error);
+        })
+        .then(updateApprovedSuggestions)
+        .catch((error) => {
+          console.error('[suggestions] Job failed', error);
+        });
     },
     {
       timezone: 'Europe/Luxembourg',

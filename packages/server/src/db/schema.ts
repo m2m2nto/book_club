@@ -361,8 +361,7 @@ export const reminderDeliveriesTable = sqliteTable(
   }),
 );
 
-// An idea or a problem a member described to the assistant. See
-// SPEC-suggestions.md.
+// An idea or a problem a member described to the assistant. See SPEC.md.
 export const suggestionsTable = sqliteTable(
   'suggestions',
   {

@@ -486,3 +486,20 @@ export const suggestionDeclined = (
         text: `The organizers declined your suggestion “${title}”.\n\n${reason ?? 'We decided not to go ahead with this.'}\n\n${url}`,
       };
 };
+
+export const suggestionLive = (
+  { id, title }: AppSuggestion,
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/suggestions/${id}`;
+  return language === 'fr'
+    ? {
+        subject: `Ta suggestion est en ligne : ${title}`,
+        text: `Ta suggestion « ${title} » est maintenant dans l’application. Merci !\n\n${url}`,
+      }
+    : {
+        subject: `Your suggestion is live: ${title}`,
+        text: `Your suggestion “${title}” is now in the app. Thank you!\n\n${url}`,
+      };
+};
