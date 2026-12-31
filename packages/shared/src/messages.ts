@@ -311,6 +311,38 @@ export const booksChosen = (
   };
 };
 
+export const orderStarted = (
+  order: {
+    id: number;
+    title: string;
+    closesAt: string;
+    coordinator: { name: string };
+    books: Array<{ title: string; author: string }>;
+  },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const isFrench = language === 'fr';
+  const until = deadline(order.closesAt, language);
+  const url = `${siteUrl}/orders/${order.id}`;
+  return {
+    subject: isFrench
+      ? `Commande de livres : ${order.title}`
+      : `Book order: ${order.title}`,
+    text: [
+      isFrench
+        ? `${order.title} : quels livres veux-tu commander ?`
+        : `${order.title}: which books do you want to order?`,
+      ...order.books.map((book) => `- ${book.title}, ${book.author}`),
+      isFrench
+        ? `Qui passe la commande : ${order.coordinator.name}`
+        : `Who places the order: ${order.coordinator.name}`,
+      '',
+      `${isFrench ? `Choisis jusqu’au ${until} :` : `Choose by ${until}:`} ${url}`,
+    ].join('\n'),
+  };
+};
+
 export const datesLastChance = (
   poll: { id: number; closesAt: string },
   siteUrl: string,

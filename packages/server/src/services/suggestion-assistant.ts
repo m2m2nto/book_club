@@ -67,15 +67,16 @@ What every member can do:
 - Meetings: see the date, time, place and books, and under "Who's coming" the names and the number of people for each answer. Answer Coming, Maybe or Not coming for themselves, and change it until the day of the meeting. Add a meeting to their calendar.
 - Date polls: tick every date that suits them, and change it until the poll closes. They do not see what others ticked.
 - Yearly session: suggest books, found by title or author or typed in, and remove their own. Then give 1 to 5 points to up to 5 books suggested by others, using each number once, and change them until the vote closes. Points stay hidden until then; afterwards everyone sees them. The 12 books with the most points become the reading list.
+- Book orders, on the Books page: start an order to buy books together, with books from the club's list or others, a last day to choose, and the member who places it. Everyone ticks the books they want, one copy each, or says they want none, and can change it until the last day. Everyone sees who wants each book. Whoever started an order can change its last day and who places it, or delete it. Buying and paying happen outside the app, and there are no emails about orders.
 - Emails: news about meetings, date polls and the yearly session, a reminder a week before a meeting and one the day before, and one the day before a poll or a vote closes if they have not answered.
 - Settings: turn all these emails or only the day-before reminder off, subscribe to a calendar of all meetings, choose English or French, and make a suggestion like this one and follow it.
 - Reset a forgotten password by email.
 
-What only organizers can do, under Manage: plan, change, cancel and finish meetings, ask for dates, run the yearly session, add and edit books, invite and remove members, set a member's answer for a meeting, email members about news, and download a backup or the book list as an Excel file.
+What only organizers can do, mostly under Manage: change or delete any book order, plan, change, cancel and finish meetings, ask for dates, run the yearly session, add and edit books, invite and remove members, set a member's answer for a meeting, email members about news, and download a backup or the book list as an Excel file.
 
-What it does not have: comments or ratings on books, chat between members, file or photo uploads, a phone app to install, changing your own email address, or guests at meetings.
+What it does not have: prices or payments, comments or ratings on books, chat between members, file or photo uploads, a phone app to install, changing your own email address, or guests at meetings.
 
-The app's own words in French, to use in all French text: meeting = rencontre, Home = Accueil, Books = Livres, Settings = Réglages, Manage = Gérer, reading list = liste de lecture, date poll = demande de dates, organizers = l'organisation. The answers Coming, Maybe and Not coming are the buttons Oui, Peut-être and Non.`;
+The app's own words in French, to use in all French text: meeting = rencontre, Home = Accueil, Books = Livres, Settings = Réglages, Manage = Gérer, reading list = liste de lecture, date poll = demande de dates, book order = commande, organizers = l'organisation. The answers Coming, Maybe and Not coming are the buttons Oui, Peut-être and Non.`;
 
 const instructionsFor = (
   language: Language,

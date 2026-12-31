@@ -433,6 +433,48 @@ export const fr = {
   'This is no longer open.': 'Ce n’est plus ouvert.',
   'See the meeting': 'Voir la rencontre',
 
+  // Orders
+  Orders: 'Commandes',
+  'Start an order': 'Lancer une commande',
+  'Start the order': 'Lancer la commande',
+  'No order is open. Start one to buy books together.':
+    'Aucune commande en cours. Lances-en une pour acheter des livres ensemble.',
+  'Closed orders': 'Commandes closes',
+  'Open until {date} · {name} places the order':
+    'Ouverte jusqu’au {date} · {name} passe la commande',
+  'Closed on {date} · {name} places the order':
+    'Close depuis le {date} · {name} passe la commande',
+  'Choose the books. Members then say which ones they want, one copy each.':
+    'Choisis les livres. Les membres indiquent ensuite ceux qu’ils veulent, un exemplaire par personne.',
+  'Books already read': 'Livres déjà lus',
+  'Add another book': 'Ajouter un autre livre',
+  'Last day to choose': 'Dernier jour pour choisir',
+  'Who places the order?': 'Qui passe la commande ?',
+  'Books chosen: {count}': 'Livres choisis : {count}',
+  'Choose at least one book above.': 'Choisis au moins un livre ci-dessus.',
+  'Tick the books you want until {date}, one copy each. {name} places the order.':
+    'Coche les livres que tu veux jusqu’au {date}, un exemplaire de chaque. {name} passe la commande.',
+  'Choices closed on {date}. {name} places the order.':
+    'Les choix sont clos depuis le {date}. {name} passe la commande.',
+  'Copies: {count}': 'Exemplaires : {count}',
+  'Nobody yet': 'Personne pour l’instant',
+  'Save my choice': 'Enregistrer mon choix',
+  'Your choice is saved': 'Ton choix est enregistré',
+  'Saved your choice.': 'Ton choix est enregistré.',
+  'Nothing for me': 'Rien pour moi',
+  'You said you want nothing from this order.':
+    'Tu as indiqué ne rien vouloir dans cette commande.',
+  'Change this order': 'Modifier cette commande',
+  'Saved the order.': 'Commande enregistrée.',
+  'Delete the order': 'Supprimer la commande',
+  'Delete “{title}” and everyone’s choices?':
+    'Supprimer « {title} » et les choix de tout le monde ?',
+  'Which books do you want? {title}': 'Quels livres veux-tu ? {title}',
+  'Change your books: {title}': 'Modifier tes livres : {title}',
+  'Could not start the order.': 'Impossible de lancer la commande.',
+  'Could not save the order.': 'Impossible d’enregistrer la commande.',
+  'Could not delete the order.': 'Impossible de supprimer la commande.',
+
   // Yearly session
   '0 points': '0 point',
   '1 point': '1 point',
@@ -669,6 +711,19 @@ export const serverMessages: Record<string, string> = {
   'This survey is closed.': 'Les réponses sont closes.',
   'Selected option must belong to the survey.':
     'Cette date n’est plus proposée.',
+  'Order not found.': 'Commande introuvable.',
+  'Invalid order id.': 'Commande introuvable.',
+  'A name, a last day, a coordinator, and at least one book are required.':
+    'Il faut un nom, un dernier jour, une personne qui passe la commande et au moins un livre.',
+  'Each book can be listed only once.':
+    'Chaque livre ne peut figurer qu’une seule fois.',
+  'The last day cannot be in the past.':
+    'Le dernier jour ne peut pas être passé.',
+  'The coordinator must be a member.':
+    'La personne qui passe la commande doit faire partie du club.',
+  'Only the person who started this order or an organizer can change it.':
+    'Seules la personne qui a lancé cette commande et l’organisation peuvent la modifier.',
+  'This order is closed.': 'Cette commande est close.',
   'Yearly session not found.': 'Session introuvable.',
   'A title and a deadline are required.': 'Il faut un nom et un dernier jour.',
   'Finish the current session before starting another.':

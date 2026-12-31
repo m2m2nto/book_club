@@ -30,6 +30,7 @@ const emptyHome = {
   nextMeeting: null,
   laterMeetings: [],
   datePolls: [],
+  orders: [],
   session: null,
   laterBooks: [],
 };

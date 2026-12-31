@@ -251,6 +251,67 @@ test('the club finds a date for two books and a member answers', async ({
   await expect(admin.getByText(/^Emailed \d+ members?\.$/)).toBeVisible();
 });
 
+test('a member starts a book order and the organizer coordinates it', async ({
+  newContext,
+}) => {
+  const { admin, member } = await openBoth(newContext);
+  await member.getByRole('link', { name: 'Books' }).click();
+  await member.getByRole('link', { name: 'Start an order' }).click();
+  await expect(
+    member.getByText('Choose at least one book above.'),
+  ).toBeVisible();
+  await member.getByLabel(/Kindred/).check();
+  await member.getByRole('button', { name: 'Add another book' }).click();
+  await member.getByLabel('Title', { exact: true }).fill('Circe');
+  await member.getByLabel('Author', { exact: true }).fill('Madeline Miller');
+  await member.getByRole('button', { name: 'Add book' }).click();
+  await expect(member.getByLabel(/Circe/)).toBeChecked();
+  await member.getByLabel('Name', { exact: true }).fill('Spring order');
+  await member.getByLabel('Last day to choose').fill(inDays(5));
+  await member.getByLabel('Who places the order?').selectOption('Admin User');
+  await member.getByRole('button', { name: 'Start the order' }).click();
+  await member.waitForURL(/\/orders\/\d+$/);
+  await expect(member.getByText(/Admin User places the order/)).toBeVisible();
+  await member.getByLabel(/Circe/).check();
+  await member.getByRole('button', { name: 'Save my choice' }).click();
+  await expect(
+    member.getByRole('button', { name: 'Your choice is saved' }),
+  ).toBeVisible();
+
+  // The coordinator answers too, and sees who wants each book.
+  await admin.goto('/');
+  await admin.getByRole('link', { name: /which books do you want/i }).click();
+  await admin.getByLabel(/Circe/).check();
+  await admin.getByRole('button', { name: 'Save my choice' }).click();
+  await expect(admin.getByText('Copies: 2')).toBeVisible();
+  await expect(admin.getByText('Admin User, Member User')).toBeVisible();
+  await expect(admin.getByText('Nobody yet')).toBeVisible();
+
+  // The member changes their mind.
+  await member.goto('/');
+  await member.getByRole('link', { name: 'Change your books' }).click();
+  await member.getByRole('button', { name: 'Nothing for me' }).click();
+  await expect(
+    member.getByText('You said you want nothing from this order.'),
+  ).toBeVisible();
+  await expect(member.getByText('Copies: 1')).toBeVisible();
+
+  // A book typed in for an order is not on the club's list.
+  await member.getByRole('link', { name: 'Books' }).click();
+  await expect(
+    member.getByRole('link', { name: /Spring order/ }),
+  ).toBeVisible();
+  await expect(member.getByRole('link', { name: /Circe/ })).toHaveCount(0);
+
+  await member.getByRole('link', { name: /Spring order/ }).click();
+  member.once('dialog', (dialog) => dialog.accept());
+  await member.getByRole('button', { name: 'Delete the order' }).click();
+  await member.waitForURL('**/books');
+  await expect(member.getByRole('link', { name: /Spring order/ })).toHaveCount(
+    0,
+  );
+});
+
 test('a member describes an idea in a chat and sends it', async ({ page }) => {
   await loginAs(page, credentials.member.email, credentials.member.password);
   await page.getByRole('link', { name: 'Settings' }).click();

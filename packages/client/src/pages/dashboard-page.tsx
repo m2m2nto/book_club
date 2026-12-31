@@ -17,6 +17,7 @@ type Prompt = { to: string; title: string; date?: string };
 const getPrompts = ({
   session,
   datePolls,
+  orders,
   suggestionQuestions,
 }: DashboardData) => {
   const waiting: Prompt[] = [];
@@ -48,6 +49,15 @@ const getPrompts = ({
         ? t('Change the dates that suit you')
         : t('Which dates suit you for the next meeting?'),
       date: formatDeadline(poll.closesAt),
+    });
+  }
+  for (const { id, title, closesAt, answered: hasAnswered } of orders) {
+    (hasAnswered ? answered : waiting).push({
+      to: `/orders/${id}`,
+      title: hasAnswered
+        ? t('Change your books: {title}', { title })
+        : t('Which books do you want? {title}', { title }),
+      date: formatDeadline(closesAt),
     });
   }
   for (const { id, title, opening } of suggestionQuestions) {

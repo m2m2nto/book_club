@@ -308,6 +308,73 @@ test('pages for members and organizers fit in both languages', async ({
 
   await check('/books');
   await check('/books/:id', bookIds[0]);
+
+  // A book order: started, answered, and closed.
+  await asAdmin('POST', '/api/books', {
+    title: 'Un livre déjà lu',
+    author: 'Une autrice',
+    status: 'read',
+    dateRead: inDays(-30),
+  });
+  await check('/orders/new');
+  await check('/orders/new', undefined, {
+    act: async (page) => {
+      await page.locator('main summary').click();
+      await page
+        .getByRole('button', {
+          name: /^(Add another book|Ajouter un autre livre)$/,
+        })
+        .click();
+      await page.getByRole('checkbox').first().check();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  });
+  const orderMembers: Array<{ id: number; name: string }> = await (
+    await member.request.get('/api/orders/members')
+  )
+    .json()
+    .then(({ data }) => data);
+  const soon = Date.now() + 20_000;
+  const startOrder = async (deadline: string) =>
+    await asMember('POST', '/api/orders', {
+      title: 'Commande de printemps, anticonstitutionnellement parlant',
+      closesAt: deadline,
+      coordinatorUserId: orderMembers.find(({ name }) =>
+        name.startsWith('Admin'),
+      )!.id,
+      books: [
+        {
+          title: 'Donaudampfschifffahrtsgesellschaft',
+          author: 'Éric-Emmanuel Schmitt',
+        },
+        { title: 'Les Impatientes', author: 'Djaïli Amadou Amal' },
+      ],
+    });
+  const order = await startOrder(closesAt);
+  const closing = await startOrder(new Date(soon).toISOString());
+  for (const save of [asAdmin, asMember]) {
+    await save('PUT', `/api/orders/${closing.id}/choices`, {
+      bookIds: [closing.books[0].id],
+    });
+  }
+  await check('/orders/:id', order.id);
+  await check('/', undefined, { pages: [member] });
+  await asAdmin('PUT', `/api/orders/${order.id}/choices`, {
+    bookIds: [order.books[0].id],
+  });
+  await asMember('PUT', `/api/orders/${order.id}/choices`, { bookIds: [] });
+  await check('/orders/:id', order.id);
+  await check('/', undefined, { pages: [member] });
+  await expect
+    .poll(() => Date.now(), { timeout: 30_000 })
+    .toBeGreaterThan(soon);
+  await check('/orders/:id', closing.id);
+  await check('/books', undefined, {
+    act: async (page) => {
+      await page.locator('main summary').click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  });
   await check('/manage/meetings/new', undefined, organizer);
   await check('/admin/users', undefined, organizer);
   await check('/admin/export', undefined, organizer);

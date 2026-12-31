@@ -49,7 +49,7 @@ Tokens live in `packages/client/src/index.css`. Do not write colours in componen
 | Panels and forms | `--color-canvas-subtle` | pale lilac `#f6eef8` |
 | "For organizers" panels | `--color-surface-tint` | pale yellow `#fff3c4` |
 | Meetings, sign-in | `--color-field-pink` | `#ff9db5` |
-| Questions: votes and date polls | `--color-field-sun` | `#ffd84d` |
+| Questions: votes, date polls and orders | `--color-field-sun` | `#ffd84d` |
 | Everything else | `--color-field-sky` | `#8fd3f0` |
 
 Yellow also marks the current menu item, and tags. Red and green are only for errors and success. Text on a colour field is always plum.
@@ -424,16 +424,19 @@ The one page made to impress: a pop-up book that turns its pages as visitors scr
 Only the form, with a way to reset the password.
 
 ## 11.2 Home
-In this order: what needs an answer (including a question about the member's suggestion), the next meeting with its covers and RSVP, later meetings, books for later. Answered votes and polls shrink to a link for changing them.
+In this order: what needs an answer (including a question about the member's suggestion), the next meeting with its covers and RSVP, later meetings, books for later. Answered votes, polls and orders shrink to a link for changing them.
 
 ## 11.3 Books pages
-The reading list first, then books read by year. Covers in a grid, with the title, author, month, and proposer below. The year, pages, and description are on the book's own page.
+The reading list first, then book orders, then books read by year. Covers in a grid, with the title, author, month, and proposer below. The year, pages, and description are on the book's own page.
 
 ## 11.4 Yearly session
 One page that changes with the stage: suggesting, voting, settling a tie, result. Members vote by choosing points under a cover; a book with points turns plum. Giving a number to another book moves it. While voting, the count ("2 of 5 books chosen") and the save button stay in view.
 
 ## 11.5 Dates and meetings
 A date poll is a list of dates to tap. A meeting shows its books, the RSVP, and who is coming by name.
+
+## 11.5a Book orders
+One list of books to tick, with the number of copies and the names under each, so choosing and seeing who wants what are the same page. "Nothing for me" sits beside the save button. After the deadline the list stays without the boxes. Changing the order is in one box at the end, only for those who can.
 
 ## 11.6 Manage
 Meetings, the yearly session, suggestions to decide on, members, and backup. Actions that cannot be undone ask first.

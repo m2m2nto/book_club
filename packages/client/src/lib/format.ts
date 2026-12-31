@@ -43,6 +43,14 @@ export const formatDeadline = (moment: string) => {
 export const endOfDay = (date: string) =>
   new Date(`${date}T23:59:00`).toISOString();
 
+// The day a deadline was chosen as, for a date field.
+export const dayOf = (moment: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(moment));
+
 export const isPast = (moment: string) =>
   new Date(moment).getTime() < Date.now();
 

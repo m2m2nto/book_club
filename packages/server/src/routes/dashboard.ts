@@ -9,6 +9,8 @@ import {
   dateSurveysTable,
   dateSurveyVotesTable,
   meetingsTable,
+  orderAnswersTable,
+  ordersTable,
   rsvpsTable,
   suggestionsTable,
 } from '../db/schema.js';
@@ -67,6 +69,24 @@ router.get('/', requireAuth, async (req, res) => {
     .selectDistinct({ id: dateSurveyVotesTable.dateSurveyId })
     .from(dateSurveyVotesTable)
     .where(eq(dateSurveyVotesTable.userId, userId))
+    .all();
+
+  const orders = await db
+    .select({
+      id: ordersTable.id,
+      title: ordersTable.title,
+      closesAt: ordersTable.closesAt,
+      answer: orderAnswersTable.id,
+    })
+    .from(ordersTable)
+    .leftJoin(
+      orderAnswersTable,
+      and(
+        eq(orderAnswersTable.orderId, ordersTable.id),
+        eq(orderAnswersTable.userId, userId),
+      ),
+    )
+    .orderBy(asc(ordersTable.closesAt))
     .all();
 
   const session = await db
@@ -141,6 +161,12 @@ router.get('/', requireAuth, async (req, res) => {
         .map((poll) => ({
           ...poll,
           answered: answeredPolls.some((answer) => answer.id === poll.id),
+        })),
+      orders: orders
+        .filter((order) => new Date(order.closesAt).getTime() > Date.now())
+        .map(({ answer, ...order }) => ({
+          ...order,
+          answered: answer !== null,
         })),
       session: session ? { ...session, voted: voted > 0 } : null,
       laterBooks,

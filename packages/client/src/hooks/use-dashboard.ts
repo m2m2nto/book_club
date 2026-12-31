@@ -29,6 +29,12 @@ export type DashboardData = {
     closesAt: string;
     answered: boolean;
   }>;
+  orders: Array<{
+    id: number;
+    title: string;
+    closesAt: string;
+    answered: boolean;
+  }>;
   session: {
     id: number;
     title: string;

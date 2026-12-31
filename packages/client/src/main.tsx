@@ -26,6 +26,8 @@ import { SettingsPage } from './pages/settings-page';
 import { SuggestionPage } from './pages/suggestion-page';
 import { SuggestionsPage } from './pages/suggestions-page';
 import { SurveyDetailPage } from './pages/survey-detail-page';
+import { OrderPage } from './pages/order-page';
+import { StartOrderPage } from './pages/start-order-page';
 import { PlanMeetingPage } from './pages/plan-meeting-page';
 import { ResetPasswordPage } from './pages/reset-password-page';
 
@@ -65,6 +67,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     path="/date-surveys/:id"
                     element={<DateSurveyDetailPage />}
                   />
+                  <Route path="/orders/new" element={<StartOrderPage />} />
+                  <Route path="/orders/:id" element={<OrderPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/suggestions" element={<SuggestionsPage />} />
                   <Route path="/suggestions/new" element={<SuggestionPage />} />
