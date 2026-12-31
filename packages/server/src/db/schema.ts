@@ -413,6 +413,83 @@ export const suggestionMessagesTable = sqliteTable(
   }),
 );
 
+// Books that members buy together. See SPEC.md.
+export const ordersTable = sqliteTable('orders', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  title: text('title').notNull(),
+  closesAt: text('closes_at').notNull(),
+  createdByUserId: integer('created_by_user_id')
+    .notNull()
+    .references(() => usersTable.id),
+  coordinatorUserId: integer('coordinator_user_id')
+    .notNull()
+    .references(() => usersTable.id),
+  createdAt: text('created_at')
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+// A copy of the book's details, as an order can hold books that are not on the
+// club's list.
+export const orderBooksTable = sqliteTable(
+  'order_books',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orderId: integer('order_id')
+      .notNull()
+      .references(() => ordersTable.id),
+    title: text('title').notNull(),
+    author: text('author').notNull(),
+    coverUrl: text('cover_url'),
+  },
+  (table) => ({
+    orderIndex: index('order_books_order_idx').on(table.orderId),
+  }),
+);
+
+export const orderChoicesTable = sqliteTable(
+  'order_choices',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orderId: integer('order_id')
+      .notNull()
+      .references(() => ordersTable.id),
+    orderBookId: integer('order_book_id')
+      .notNull()
+      .references(() => orderBooksTable.id),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => usersTable.id),
+  },
+  (table) => ({
+    choiceUnique: uniqueIndex('order_choice_unique').on(
+      table.orderId,
+      table.orderBookId,
+      table.userId,
+    ),
+  }),
+);
+
+// Who has answered, including those who want nothing.
+export const orderAnswersTable = sqliteTable(
+  'order_answers',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    orderId: integer('order_id')
+      .notNull()
+      .references(() => ordersTable.id),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => usersTable.id),
+  },
+  (table) => ({
+    answerUnique: uniqueIndex('order_answer_unique').on(
+      table.orderId,
+      table.userId,
+    ),
+  }),
+);
+
 export const sessionsTable = sqliteTable('sessions', {
   sid: text('sid').primaryKey(),
   sess: text('sess').notNull(),

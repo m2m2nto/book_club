@@ -13,6 +13,10 @@ import {
   dateSurveysTable,
   meetingBooksTable,
   meetingsTable,
+  orderAnswersTable,
+  orderBooksTable,
+  orderChoicesTable,
+  ordersTable,
   ratingsTable,
   reminderDeliveriesTable,
   rsvpsTable,
@@ -32,6 +36,10 @@ export const resetDatabase = async () => {
     throw new Error(`Refusing to erase non-test database: ${databaseLocation}`);
   }
 
+  await db.delete(orderChoicesTable).run();
+  await db.delete(orderAnswersTable).run();
+  await db.delete(orderBooksTable).run();
+  await db.delete(ordersTable).run();
   await db.delete(suggestionMessagesTable).run();
   await db.delete(suggestionsTable).run();
   await db.delete(reminderDeliveriesTable).run();

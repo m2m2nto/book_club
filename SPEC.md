@@ -12,6 +12,7 @@ The product goal is not to create a polished SaaS platform. The goal is to give 
 - When and where is the next meeting?
 - Who is coming?
 - What have we already read?
+- Who wants which books ordered?
 
 ### Usage story
 
@@ -22,7 +23,7 @@ Marta is a member, not the organizer. She opens the app a few times a month, usu
 3. **Any time.** Home shows the next meeting, its books, and what comes later. Members answer Coming, Maybe, or Not coming.
 4. **Afterwards.** The admin marks the meeting as done and its books move to the books read.
 
-Members have two pages, Home and Books. Admins also have Manage. Settings, next to Log out, holds each person's own choices. The app is in English and French. Votes and date polls appear on Home when they need an answer.
+Members have two pages, Home and Books. Admins also have Manage. Settings, next to Log out, holds each person's own choices. The app is in English and French. Votes, date polls and book orders appear on Home when they need an answer.
 
 Visual and interaction standards for future UI work live in `UX_UI_SPEC.md`.
 
@@ -182,6 +183,20 @@ Called a book survey in the code and API.
 | M6 | RSVP | Members can answer `yes`, `no`, or `maybe` and change it through the day of the meeting. RSVPs close the next day, or when the meeting is cancelled. Until then, an admin can set, change, or remove any member's answer from the meeting page, for example when someone says in the group chat that they can't come. The member is not emailed about it. |
 | M7 | Edit and finish | Admin can edit or cancel a meeting. Marking it done sets it to `completed` and its books to `read`, with the meeting date. The recap has no screen. |
 
+### Book Orders
+
+Members buy books together. The app collects who wants what; buying and paying happen outside it.
+
+| # | Feature | Behavior |
+|---|---------|-------------------|
+| O1 | Start an order | Any member can start one, with a name, 1 to 100 books, the last day to choose, and a coordinator: the active member who places the order, themselves unless they choose another. Several orders can run at once. |
+| O2 | Books | Picked from the reading list and the books read, or found in Open Library or typed in. The order keeps its own copy of the title, author and cover, so a book added there does not join the club's list. |
+| O3 | Choose | Until the deadline, every member can tick the books they want, one copy each, or answer "Nothing for me", and change it. |
+| O4 | Who wants what | Every member sees the coordinator and, for each book, the number of copies and the names, also after the deadline. |
+| O5 | Correct | Whoever started the order, or an admin, can change the deadline, also to reopen it, and the coordinator, or delete the order with its choices after confirming. The books cannot be changed. |
+| O6 | Find it | Books lists the open orders, with closed ones folded. Home asks for an answer while an order is open. |
+| O7 | Tell members | There are no emails about orders. Whoever can correct an order can copy a ready-made text for the group chat. |
+
 ### Notifications
 
 | # | Feature | Behavior |
@@ -328,6 +343,20 @@ RSVP
   id, meetingId, userId, status (yes|no|maybe), respondedAt, updatedAt
   UNIQUE(meetingId, userId)
 
+Order
+  id, title, closesAt, createdByUserId, coordinatorUserId, createdAt
+
+OrderBook
+  id, orderId, title, author, coverUrl nullable
+
+OrderChoice
+  id, orderId, orderBookId, userId
+  UNIQUE(orderId, orderBookId, userId)
+
+OrderAnswer                      # also for those who want nothing
+  id, orderId, userId
+  UNIQUE(orderId, userId)
+
 Suggestion
   id, userId, status (draft|sent|question|approved|declined|live),
   brief nullable (JSON), declineReason nullable, issueNumber nullable UNIQUE,
@@ -407,6 +436,15 @@ Date Surveys
   POST   /api/date-surveys             # admin
   POST   /api/date-surveys/:id/vote
   PATCH  /api/date-surveys/:id/close   # admin, creates the meeting
+
+Orders
+  GET    /api/orders
+  GET    /api/orders/members           # id and name of active members
+  GET    /api/orders/:id
+  POST   /api/orders
+  PATCH  /api/orders/:id               # who started it, or admin
+  DELETE /api/orders/:id               # who started it, or admin
+  PUT    /api/orders/:id/choices       # replaces earlier ones; none = nothing for me
 
 Admin actions that members may hear about take `notify: true` in the body.
 The answer then has `emailed`: how many members, or null if it failed.
@@ -494,7 +532,7 @@ Conventions:
 | Backend unit | Vitest | Services, utilities, vote logic, password utilities |
 | Backend integration | Vitest + supertest | API routes with SQLite test database |
 | Frontend unit | Vitest + React Testing Library | Components, hooks, forms, permission-based rendering |
-| E2E | Playwright | Critical flows on a phone: login, invite and reset links, add book, yearly session, date survey, RSVP |
+| E2E | Playwright | Critical flows on a phone: login, invite and reset links, add book, yearly session, date survey, RSVP, book order |
 
 Required coverage areas:
 
@@ -503,6 +541,7 @@ Required coverage areas:
 - user creation, invite links, and password reset
 - yearly session suggestions, voting, closing, and tie-breaking
 - date surveys
+- book orders: who can start, choose, correct and delete, and the deadline
 - suggestions: every change of status, who can see what, limits, and failures of OpenAI and GitHub, which no automated test calls
 - ratings, public comments, and private notes
 - RSVP creation and updates
