@@ -17,6 +17,8 @@ import {
   reminderDeliveriesTable,
   rsvpsTable,
   sessionsTable,
+  suggestionMessagesTable,
+  suggestionsTable,
   usersTable,
 } from './schema.js';
 
@@ -30,6 +32,8 @@ export const resetDatabase = async () => {
     throw new Error(`Refusing to erase non-test database: ${databaseLocation}`);
   }
 
+  await db.delete(suggestionMessagesTable).run();
+  await db.delete(suggestionsTable).run();
   await db.delete(reminderDeliveriesTable).run();
   await db.delete(authTokensTable).run();
   await db.delete(rsvpsTable).run();

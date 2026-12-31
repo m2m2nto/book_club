@@ -58,6 +58,9 @@ export const fr = {
   'Could not cancel the meeting.': 'Impossible d’annuler la rencontre.',
   'Could not save your answer.': 'Impossible d’enregistrer ta réponse.',
   'Could not ask for dates.': 'Impossible de demander les dates.',
+  'Could not send your message.': 'Impossible d’envoyer ton message.',
+  'Could not send your suggestion.': 'Impossible d’envoyer ta suggestion.',
+  'Could not delete the draft.': 'Impossible de supprimer le brouillon.',
   'Could not save your dates.': 'Impossible d’enregistrer tes dates.',
   'Could not confirm the date.': 'Impossible de confirmer la date.',
   'Could not save your choice.': 'Impossible d’enregistrer ton choix.',
@@ -182,6 +185,129 @@ export const fr = {
   Language: 'Langue',
   'For the app and the emails you get.':
     'Pour l’application et les e-mails que tu reçois.',
+  'Something missing, or not working? Tell us in a short chat.':
+    'Il manque quelque chose, ou ça ne marche pas ? Dis-le-nous dans une courte discussion.',
+  'Open suggestions': 'Voir les suggestions',
+
+  // Suggestions
+  Suggestions: 'Suggestions',
+  'Tell us what would make the app better.':
+    'Dis-nous ce qui rendrait l’application meilleure.',
+  'Make a suggestion': 'Faire une suggestion',
+  Yours: 'Les tiennes',
+  'From the club': 'Celles du club',
+  'You have not made a suggestion yet.':
+    'Tu n’as pas encore fait de suggestion.',
+  'Approved suggestions will appear here.':
+    'Les suggestions acceptées s’afficheront ici.',
+  Draft: 'Brouillon',
+  Sent: 'Envoyée',
+  'Question for you': 'Question pour toi',
+  Approved: 'Acceptée',
+  Declined: 'Refusée',
+  Live: 'En ligne',
+  'Not sent yet': 'Pas encore envoyée',
+  'New suggestion': 'Nouvelle suggestion',
+  Suggestion: 'Suggestion',
+  'You are chatting with an AI assistant. Messages go to OpenAI, and organizers can read them once you send your suggestion. Please leave out private details.':
+    'Tu discutes avec un assistant IA. Les messages passent par OpenAI, et l’organisation peut les lire une fois ta suggestion envoyée. N’écris rien de privé.',
+  'What would you like to change, or what went wrong?':
+    'Qu’aimerais-tu changer, ou qu’est-ce qui n’a pas marché ?',
+  'You:': 'Toi :',
+  'Assistant:': 'Assistant :',
+  'Organizer:': 'Organisation :',
+  Chat: 'Discussion',
+  'Thinking…': 'Réflexion…',
+  'The assistant has not answered yet.': 'L’assistant n’a pas encore répondu.',
+  'Try again': 'Réessayer',
+  Idea: 'Idée',
+  Problem: 'Problème',
+  'What you want': 'Ce que tu veux',
+  Why: 'Pourquoi',
+  'You’ll know it works when': 'Tu sauras que ça marche quand',
+  'Send to the organizers': 'Envoyer à l’organisation',
+  'Your message': 'Ton message',
+  'Something not right? Say what to change.':
+    'Quelque chose à corriger ? Dis-le ici.',
+  'Send message': 'Envoyer le message',
+  'Delete this draft': 'Supprimer ce brouillon',
+  'Delete this draft and its messages?':
+    'Supprimer ce brouillon et ses messages ?',
+  'Draft deleted.': 'Brouillon supprimé.',
+  'Suggestion sent. Thank you.': 'Suggestion envoyée. Merci.',
+  'This suggestion was sent to the organizers.':
+    'Cette suggestion a été envoyée à l’organisation.',
+  'All suggestions': 'Toutes les suggestions',
+  'Member:': 'Membre :',
+  'Your reply': 'Ta réponse',
+  'An organizer has a question. Answer it below, then check the summary and send it again.':
+    'L’organisation a une question. Réponds ci-dessous, puis vérifie le résumé et renvoie-le.',
+  'The organizers approved this suggestion.':
+    'L’organisation a accepté cette suggestion.',
+  'The organizers declined this suggestion.':
+    'L’organisation n’a pas retenu cette suggestion.',
+  'This suggestion is now in the app.':
+    'Cette suggestion est maintenant dans l’application.',
+  'We decided not to go ahead with this.':
+    'Nous avons décidé de ne pas la réaliser.',
+  'A question about your suggestion: {title}':
+    'Une question sur ta suggestion : {title}',
+  'To decide': 'À décider',
+  'Question asked': 'Question posée',
+  'Idea from {name}, sent {date}': 'Idée de {name}, envoyée le {date}',
+  'Problem from {name}, sent {date}':
+    'Problème signalé par {name}, envoyé le {date}',
+  'Nobody has sent a suggestion yet.':
+    'Personne n’a encore envoyé de suggestion.',
+  'No suggestion is waiting for you.':
+    'Aucune suggestion n’attend ta décision.',
+  'Could not send your question.': 'Impossible d’envoyer ta question.',
+  'Could not decline the suggestion.': 'Impossible de refuser la suggestion.',
+  'Could not approve the suggestion.': 'Impossible d’accepter la suggestion.',
+  'Publish it anyway?': 'Publier quand même ?',
+  'Your decision': 'Ta décision',
+  'Your question for {name}': 'Ta question pour {name}',
+  'Your question was sent.': 'Ta question est envoyée.',
+  'Send the question': 'Envoyer la question',
+  'Why not? {name} will read this.': 'Pourquoi ? {name} lira ta réponse.',
+  'Suggestion declined.': 'Suggestion refusée.',
+  'Decline the suggestion': 'Refuser la suggestion',
+  'Approving publishes the English title and summary and the text above on GitHub, where anyone can read them. The chat and the member’s name stay here.':
+    'Si tu acceptes, le titre et le résumé en anglais ainsi que le texte ci-dessus sont publiés sur GitHub, où tout le monde peut les lire. La discussion et le nom du membre restent ici.',
+  'You can approve it once {name} has answered.':
+    'Tu pourras l’accepter quand {name} aura répondu.',
+  'Publish this text on GitHub for anyone to read?':
+    'Publier ce texte sur GitHub, où tout le monde pourra le lire ?',
+  'Suggestion approved.': 'Suggestion acceptée.',
+  'Publishing…': 'Publication…',
+  'Approve and publish': 'Accepter et publier',
+  'Ask a question': 'Poser une question',
+  Decline: 'Refuser',
+  'What members will see': 'Ce que les membres verront',
+  'Shown to everyone once approved, without a name.':
+    'Visible par tous une fois la suggestion acceptée, sans nom.',
+  'Title in English': 'Titre en anglais',
+  'Title in French': 'Titre en français',
+  'Summary in English': 'Résumé en anglais',
+  'Summary in French': 'Résumé en français',
+  'What Claude will build from': 'Ce que Claude va réaliser',
+  'Correct anything that is wrong or missing before you approve. Keep it in English.':
+    'Corrige ce qui est faux ou manque avant d’accepter. Garde le texte en anglais.',
+  'Start building': 'Lancer la réalisation',
+  'In Claude Code, run:': 'Dans Claude Code, lance :',
+  'Command copied.': 'Commande copiée.',
+  'Could not copy the command.': 'Impossible de copier la commande.',
+  Copy: 'Copier',
+  'Claude shows you a plan first and waits for your OK. It never merges.':
+    'Claude te montre d’abord un plan et attend ton accord. Il ne fusionne jamais.',
+  'What happens next': 'La suite',
+  'You agree to the plan. Claude opens a pull request.':
+    'Tu acceptes le plan. Claude ouvre une pull request.',
+  'You review it, then run /release.': 'Tu la relis, puis tu lances /release.',
+  '{name} is told that it is live, by the next day.':
+    '{name} apprend que c’est en ligne, au plus tard le lendemain.',
+  'See the issue on GitHub': 'Voir l’issue sur GitHub',
+  'Read the chat ({count})': 'Lire la discussion ({count})',
 
   // Home
   'Until {date}': 'Jusqu’au {date}',
@@ -457,6 +583,28 @@ export const fr = {
 // What the server answers, in English, when something is not possible.
 // Anything missing here is shown in English.
 export const serverMessages: Record<string, string> = {
+  'This suggestion does not exist.': 'Cette suggestion n’existe pas.',
+  'You have reached today’s limit. Your draft is saved.':
+    'Tu as atteint la limite du jour. Ton brouillon est enregistré.',
+  'Suggestions are paused until next month. Your draft is saved.':
+    'Les suggestions sont en pause jusqu’au mois prochain. Ton brouillon est enregistré.',
+  'The assistant could not answer. Your message is saved.':
+    'L’assistant n’a pas pu répondre. Ton message est enregistré.',
+  'Write a message of up to 2,000 characters.':
+    'Écris un message de 2 000 caractères au maximum.',
+  'This suggestion was already sent.': 'Cette suggestion est déjà envoyée.',
+  'This chat is full. Send the summary, or start a new suggestion.':
+    'Cette discussion est complète. Envoie le résumé, ou commence une nouvelle suggestion.',
+  'Give a reason.': 'Il faut une raison.',
+  'This suggestion is not waiting for a decision.':
+    'Cette suggestion n’attend pas de décision.',
+  'Fill in both titles, both summaries and the text.':
+    'Remplis les deux titres, les deux résumés et le texte.',
+  'GitHub did not accept it, so it is not approved. Try again, or check the GitHub token.':
+    'GitHub ne l’a pas acceptée, elle n’est donc pas validée. Réessaie, ou vérifie le jeton GitHub.',
+  'Wait for the answer first.': 'Attends d’abord la réponse.',
+  'This suggestion cannot be sent yet.':
+    'Cette suggestion ne peut pas encore être envoyée.',
   'Request failed.': 'La demande a échoué.',
   'Failed to fetch CSRF token.': 'La demande a échoué.',
   'Internal server error.': 'Une erreur est survenue sur le serveur.',
@@ -551,6 +699,10 @@ export const serverMessages: Record<string, string> = {
 
 // The same, for answers that contain a title or a number.
 export const serverPatterns: Array<[RegExp, string]> = [
+  [
+    /^This text may name someone: (.+)\.$/,
+    'Ce texte nomme peut-être quelqu’un : $1.',
+  ],
   [
     /^“(.+)” is already planned for another meeting\.$/,
     '« $1 » est déjà prévu pour une autre rencontre.',

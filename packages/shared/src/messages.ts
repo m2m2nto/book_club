@@ -414,3 +414,92 @@ export const votingReady = (
         text: `${session.title}: members can no longer vote.\n\nClose voting to see the chosen books: ${url}`,
       };
 };
+
+// About suggestions for the app. The first is for organizers, the others only
+// for the member who made it.
+type AppSuggestion = { id: number; title: string };
+
+export const suggestionToReview = (
+  { id, title, isAnswer }: AppSuggestion & { isAnswer: boolean },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/manage/suggestions/${id}`;
+  return language === 'fr'
+    ? {
+        subject: `${isAnswer ? 'Réponse à ta question' : 'Nouvelle suggestion'} : ${title}`,
+        text: `${isAnswer ? 'Un membre a répondu à une question sur sa suggestion' : 'Un membre a une suggestion pour l’application'} : ${title}\n\nÀ toi de décider : ${url}`,
+      }
+    : {
+        subject: `${isAnswer ? 'Question answered' : 'New suggestion'}: ${title}`,
+        text: `${isAnswer ? 'A member answered a question about their suggestion' : 'A member has a suggestion for the app'}: ${title}\n\nDecide what to do: ${url}`,
+      };
+};
+
+export const suggestionQuestion = (
+  { id, title, question }: AppSuggestion & { question: string },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/suggestions/${id}`;
+  return language === 'fr'
+    ? {
+        subject: `Une question sur ta suggestion : ${title}`,
+        text: `L’organisation a une question sur ta suggestion « ${title} » :\n\n${question}\n\nRéponds ici : ${url}`,
+      }
+    : {
+        subject: `A question about your suggestion: ${title}`,
+        text: `The organizers have a question about your suggestion “${title}”:\n\n${question}\n\nAnswer here: ${url}`,
+      };
+};
+
+export const suggestionApproved = (
+  { id, title }: AppSuggestion,
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/suggestions/${id}`;
+  return language === 'fr'
+    ? {
+        subject: `Ta suggestion est acceptée : ${title}`,
+        text: `L’organisation a accepté ta suggestion « ${title} ». Tu recevras un e-mail quand elle sera en ligne.\n\n${url}`,
+      }
+    : {
+        subject: `Your suggestion is approved: ${title}`,
+        text: `The organizers approved your suggestion “${title}”. You will get an email when it is live.\n\n${url}`,
+      };
+};
+
+export const suggestionDeclined = (
+  { id, title, reason }: AppSuggestion & { reason: string | null },
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/suggestions/${id}`;
+  return language === 'fr'
+    ? {
+        subject: `Ta suggestion n’est pas retenue : ${title}`,
+        text: `L’organisation n’a pas retenu ta suggestion « ${title} ».\n\n${reason ?? 'Nous avons décidé de ne pas la réaliser.'}\n\n${url}`,
+      }
+    : {
+        subject: `Your suggestion was declined: ${title}`,
+        text: `The organizers declined your suggestion “${title}”.\n\n${reason ?? 'We decided not to go ahead with this.'}\n\n${url}`,
+      };
+};
+
+export const suggestionLive = (
+  { id, title }: AppSuggestion,
+  siteUrl: string,
+  language: Language,
+): ClubMessage => {
+  const url = `${siteUrl}/suggestions/${id}`;
+  return language === 'fr'
+    ? {
+        subject: `Ta suggestion est en ligne : ${title}`,
+        text: `Ta suggestion « ${title} » est maintenant dans l’application. Merci !\n\n${url}`,
+      }
+    : {
+        subject: `Your suggestion is live: ${title}`,
+        text: `Your suggestion “${title}” is now in the app. Thank you!\n\n${url}`,
+      };
+};

@@ -6,6 +6,8 @@ import { Page, PageStatus, Section } from '../components/page';
 import { Button } from '../components/ui/button';
 import { useBooks } from '../hooks/use-books';
 import { useDatePolls, useMeetings } from '../hooks/use-meetings';
+import { useSentSuggestions } from '../hooks/use-review';
+import { useSettings } from '../hooks/use-settings';
 import {
   useSessions,
   useStartSession,
@@ -19,6 +21,7 @@ import {
   today,
 } from '../lib/format';
 import { t, type Text } from '../lib/i18n';
+import { SentSuggestions } from './review-list-page';
 
 const sessionStages: Record<SessionStatus, Text> = {
   suggesting: 'Collecting suggestions',
@@ -129,6 +132,26 @@ const StartSession = () => {
   );
 };
 
+const SuggestionsSection = () => {
+  const isOn = useSettings().data?.suggestionsOn ?? false;
+  const { data } = useSentSuggestions(isOn);
+  if (!isOn || !data) return null;
+  const waiting = data.filter(({ status }) => status === 'sent');
+
+  return (
+    <Section title={t('Suggestions')}>
+      {waiting.length ? (
+        <SentSuggestions suggestions={waiting} />
+      ) : (
+        <p>{t('No suggestion is waiting for you.')}</p>
+      )}
+      <Link className="text-link inline-block" to="/manage/suggestions">
+        {t('All suggestions')}
+      </Link>
+    </Section>
+  );
+};
+
 export const ManagePage = () => {
   const sessions = useSessions();
   const meetings = useMeetings();
@@ -204,6 +227,8 @@ export const ManagePage = () => {
           </ul>
         ) : null}
       </Section>
+
+      <SuggestionsSection />
 
       <Section title={t('Club')}>
         <ul className={listClass}>

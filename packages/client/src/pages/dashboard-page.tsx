@@ -9,12 +9,16 @@ import { RsvpButtons } from '../components/rsvp-buttons';
 import { useAuth } from '../hooks/use-auth';
 import { useDashboard, type DashboardData } from '../hooks/use-dashboard';
 import { capitalize, formatDate, formatDeadline, isPast } from '../lib/format';
-import { t } from '../lib/i18n';
+import { getLanguage, t } from '../lib/i18n';
 
-type Prompt = { to: string; title: string; date: string };
+type Prompt = { to: string; title: string; date?: string };
 
 // What the club needs from this member now, and answers they can still change.
-const getPrompts = ({ session, datePolls }: DashboardData) => {
+const getPrompts = ({
+  session,
+  datePolls,
+  suggestionQuestions,
+}: DashboardData) => {
   const waiting: Prompt[] = [];
   const answered: Prompt[] = [];
 
@@ -46,6 +50,14 @@ const getPrompts = ({ session, datePolls }: DashboardData) => {
       date: formatDeadline(poll.closesAt),
     });
   }
+  for (const { id, title, opening } of suggestionQuestions) {
+    waiting.push({
+      to: `/suggestions/${id}`,
+      title: t('A question about your suggestion: {title}', {
+        title: title?.[getLanguage()] ?? opening,
+      }),
+    });
+  }
   return { waiting, answered };
 };
 
@@ -70,9 +82,11 @@ export const DashboardPage = () => {
               <span className="block text-lg font-bold leading-tight">
                 {prompt.title}
               </span>
-              <span className="block">
-                {t('Until {date}', { date: prompt.date })}
-              </span>
+              {prompt.date ? (
+                <span className="block">
+                  {t('Until {date}', { date: prompt.date })}
+                </span>
+              ) : null}
             </span>
             <ArrowRight
               aria-hidden
@@ -197,7 +211,7 @@ export const DashboardPage = () => {
               <Link className="text-link" to={prompt.to}>
                 {prompt.title}
               </Link>{' '}
-              ({t('until {date}', { date: prompt.date })})
+              ({t('until {date}', { date: prompt.date! })})
             </li>
           ))}
         </ul>

@@ -25,6 +25,9 @@ export default defineConfig({
       CLIENT_URL: 'http://localhost:5173',
       SMTP_HOST: '',
       CRON_SECRET: '',
+      OPENAI_API_KEY: '',
+      GITHUB_TOKEN: '',
+      GITHUB_REPOSITORY: '',
     },
   },
 });

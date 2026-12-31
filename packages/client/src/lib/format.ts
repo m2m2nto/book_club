@@ -23,6 +23,9 @@ export const capitalize = (text: string) =>
 export const formatDate = (date: string) =>
   describe(new Date(`${date}T12:00:00`));
 
+// The day of a moment, such as when something was sent.
+export const formatDay = (moment: string) => describe(new Date(moment));
+
 // '2027-01' or '2027-01-13' → 'January 2027'
 export const formatMonth = (date: string) =>
   datePart(new Date(`${date.slice(0, 7)}-01T12:00:00`), {

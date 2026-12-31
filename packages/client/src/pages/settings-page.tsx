@@ -1,5 +1,6 @@
 import type { Language } from '@book-club/shared';
 import { CalendarPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { CopyLink } from '../components/copy-link';
 import { NotifyCheckbox } from '../components/notify-checkbox';
@@ -106,6 +107,16 @@ export const SettingsPage = () => {
         </select>
         <p className="text-sm">{t('For the app and the emails you get.')}</p>
       </Section>
+      {settings.suggestionsOn ? (
+        <Section title={t('Suggestions')}>
+          <p>
+            {t('Something missing, or not working? Tell us in a short chat.')}
+          </p>
+          <Link className="text-link inline-block" to="/suggestions">
+            {t('Open suggestions')}
+          </Link>
+        </Section>
+      ) : null}
     </Page>
   );
 };

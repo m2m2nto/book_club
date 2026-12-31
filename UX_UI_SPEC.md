@@ -424,7 +424,7 @@ The one page made to impress: a pop-up book that turns its pages as visitors scr
 Only the form, with a way to reset the password.
 
 ## 11.2 Home
-In this order: what needs an answer, the next meeting with its covers and RSVP, later meetings, books for later. Answered votes and polls shrink to a link for changing them.
+In this order: what needs an answer (including a question about the member's suggestion), the next meeting with its covers and RSVP, later meetings, books for later. Answered votes and polls shrink to a link for changing them.
 
 ## 11.3 Books pages
 The reading list first, then books read by year. Covers in a grid, with the title, author, month, and proposer below. The year, pages, and description are on the book's own page.
@@ -436,7 +436,12 @@ One page that changes with the stage: suggesting, voting, settling a tie, result
 A date poll is a list of dates to tap. A meeting shows its books, the RSVP, and who is coming by name.
 
 ## 11.6 Manage
-Meetings, the yearly session, members, and backup. Actions that cannot be undone ask first.
+Meetings, the yearly session, suggestions to decide on, members, and backup. Actions that cannot be undone ask first.
+
+## 11.7 Suggestions
+Two lists, the member's own and the club's, below one button. The chat reads like messages: the member's in plum on the right, the assistant's pale on the left, an organizer's in yellow. The message field stays in view. The summary is the only outlined card, and holds the one main action.
+
+An organizer reviews one on a single page: the chat, folded; the text that will become public, in editable fields; then the decision, in a yellow box. Asking and declining open a form there. After approval, the page shows the command to copy.
 
 ---
 

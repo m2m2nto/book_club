@@ -10,10 +10,13 @@ import {
   dateSurveyVotesTable,
   meetingsTable,
   rsvpsTable,
+  suggestionsTable,
 } from '../db/schema.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getMeetingBooks } from '../services/meeting-books.js';
 import { getLuxembourgDateString } from '../services/reminders.js';
+import { areSuggestionsOn } from '../services/suggestion-assistant.js';
+import { openingOf } from './suggestions.js';
 
 const router = Router();
 
@@ -105,8 +108,32 @@ router.get('/', requireAuth, async (req, res) => {
     )
     .all();
 
+  // This member's suggestions for the app that an organizer asked about.
+  const questions = areSuggestionsOn()
+    ? await db
+        .select({
+          id: suggestionsTable.id,
+          brief: suggestionsTable.brief,
+          opening: openingOf,
+        })
+        .from(suggestionsTable)
+        .where(
+          and(
+            eq(suggestionsTable.userId, userId),
+            eq(suggestionsTable.status, 'question'),
+          ),
+        )
+        .orderBy(asc(suggestionsTable.id))
+        .all()
+    : [];
+
   res.json({
     data: {
+      suggestionQuestions: questions.map(({ id, brief, opening }) => ({
+        id,
+        title: brief?.title ?? null,
+        opening,
+      })),
       nextMeeting: meetings[0] ?? null,
       laterMeetings: meetings.slice(1),
       datePolls: openPolls

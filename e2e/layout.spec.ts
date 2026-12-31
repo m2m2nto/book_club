@@ -38,6 +38,8 @@ const measure = (language: string) => {
     if (!box.width || !box.height || style.visibility === 'hidden') continue;
     // The drawn book on the welcome page is cropped on purpose.
     if (element.closest('.popup-view')) continue;
+    // Only for screen readers, so one pixel wide.
+    if (element.matches('.sr-only')) continue;
 
     if (box.left < -1 || box.right > width + 1) {
       problems.add(`${name(element)} is past the edge of the screen`);
@@ -309,6 +311,88 @@ test('pages for members and organizers fit in both languages', async ({
   await check('/manage/meetings/new', undefined, organizer);
   await check('/admin/users', undefined, organizer);
   await check('/admin/export', undefined, organizer);
+
+  // A suggestion from the first message until it is sent. Only its author can
+  // open it.
+  await check('/suggestions');
+  await check('/suggestions/new');
+  const own = {
+    pages: [member],
+    // The page opens at the newest message, which can scroll the menu away.
+    act: async (page: Page) => {
+      await expect(page.getByRole('listitem').nth(1)).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  };
+  const suggestion = await asMember('POST', '/api/suggestions', {
+    text: 'Pouvoir venir avec des invités, anticonstitutionnellement parlant. '
+      .repeat(4)
+      .trim(),
+  });
+  const path = `/api/suggestions/${suggestion.id}`;
+  await check('/suggestions/:id', suggestion.id, own);
+  const failed = await asMember('POST', `${path}/messages`, { text: 'fail' });
+  expect(failed.problem).not.toBeNull();
+  await check('/suggestions/:id', suggestion.id, own);
+  await check('/suggestions');
+  await asMember('POST', `${path}/answer`, {});
+  await check('/suggestions/:id', suggestion.id, own);
+  await asMember('POST', `${path}/send`, {});
+  await check('/suggestions/:id', suggestion.id, own);
+  await check('/suggestions');
+
+  // The organizer's side of it, and what the member sees each time.
+  const review = `/api/admin/suggestions/${suggestion.id}`;
+  const chatOpen = {
+    ...organizer,
+    act: async (page: Page) => {
+      await page.locator('summary').click();
+      await expect(page.getByRole('listitem').first()).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  };
+  await check('/manage', undefined, organizer);
+  await check('/manage/suggestions', undefined, organizer);
+  await check('/manage/suggestions/:id', suggestion.id, chatOpen);
+  await check('/manage/suggestions/:id', suggestion.id, {
+    ...organizer,
+    act: async (page) => {
+      await page.getByRole('button', { name: /^(Decline|Refuser)$/ }).click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  });
+  await asAdmin('POST', `${review}/question`, {
+    text: 'Combien d’invités au maximum, anticonstitutionnellement ?',
+  });
+  await check('/manage/suggestions/:id', suggestion.id, organizer);
+  await check('/suggestions/:id', suggestion.id, own);
+  await check('/suggestions');
+  await check('/', undefined, { pages: [member] });
+  await asMember('POST', `${path}/messages`, { text: 'Deux' });
+  await check('/suggestions/:id', suggestion.id, own);
+  await asMember('POST', `${path}/send`, {});
+  await asAdmin('POST', `${review}/approve`, {
+    title: { en: 'Bring guests', fr: 'Venir avec des invités' },
+    summary: { en: 'Say how many.', fr: 'Indique combien.' },
+    text: 'Guests',
+  });
+  await check('/manage/suggestions/:id', suggestion.id, organizer);
+  await check('/suggestions/:id', suggestion.id, own);
+
+  const refused = await asMember('POST', '/api/suggestions', {
+    text: 'Une carte',
+  });
+  await asMember('POST', `/api/suggestions/${refused.id}/messages`, {
+    text: 'Oui',
+  });
+  await asMember('POST', `/api/suggestions/${refused.id}/send`, {});
+  await asAdmin('POST', `/api/admin/suggestions/${refused.id}/decline`, {
+    reason: 'L’adresse s’ouvre déjà dans l’application de cartes du téléphone.',
+  });
+  await check('/manage/suggestions/:id', refused.id, organizer);
+  await check('/manage/suggestions', undefined, organizer);
+  await check('/suggestions/:id', refused.id, own);
+  await check('/suggestions');
 
   // Saving a setting shows a pop-up message.
   await check('/settings', undefined, {

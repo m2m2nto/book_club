@@ -20,7 +20,11 @@ import { LoginPage } from './pages/login-page';
 import { ManagePage } from './pages/manage-page';
 import { MeetingDetailPage } from './pages/meeting-detail-page';
 import { NotFoundPage } from './pages/not-found-page';
+import { ReviewListPage } from './pages/review-list-page';
+import { ReviewPage } from './pages/review-page';
 import { SettingsPage } from './pages/settings-page';
+import { SuggestionPage } from './pages/suggestion-page';
+import { SuggestionsPage } from './pages/suggestions-page';
 import { SurveyDetailPage } from './pages/survey-detail-page';
 import { PlanMeetingPage } from './pages/plan-meeting-page';
 import { ResetPasswordPage } from './pages/reset-password-page';
@@ -62,6 +66,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     element={<DateSurveyDetailPage />}
                   />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/suggestions" element={<SuggestionsPage />} />
+                  <Route path="/suggestions/new" element={<SuggestionPage />} />
+                  <Route path="/suggestions/:id" element={<SuggestionPage />} />
                   {/* Pages that no longer exist, in case someone saved a link. */}
                   {['/wishlist', '/surveys', '/meetings', '/stats'].map(
                     (path) => (
@@ -77,6 +84,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     <Route
                       path="/manage/meetings/new"
                       element={<PlanMeetingPage />}
+                    />
+                    <Route
+                      path="/manage/suggestions"
+                      element={<ReviewListPage />}
+                    />
+                    <Route
+                      path="/manage/suggestions/:id"
+                      element={<ReviewPage />}
                     />
                     <Route path="/admin/users" element={<AdminUsersPage />} />
                     <Route path="/admin/export" element={<AdminExportPage />} />
