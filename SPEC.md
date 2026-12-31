@@ -96,9 +96,7 @@ book-club/
   package.json              # workspace root
   SPEC.md                   # living product specification
   UX_UI_SPEC.md             # visual and interaction guidance
-  tasks/
-    plan.md                 # implementation plan
-    todo.md                 # task checklist
+  tasks/                    # plans of larger changes
   packages/
     client/                 # React frontend
       src/

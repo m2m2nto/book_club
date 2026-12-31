@@ -11,5 +11,7 @@ test-results/
 *.db
 *.db-*
 .DS_Store
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/skills/
 .vercel/

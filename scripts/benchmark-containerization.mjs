@@ -92,7 +92,6 @@ const checks = [
       has(files.dockerignore, /tasks/) &&
       has(files.dockerignore, /SPEC\.md/) &&
       has(files.dockerignore, /UX_UI_SPEC\.md/) &&
-      has(files.dockerignore, /LAUNCH\.md/) &&
       has(files.dockerignore, /scripts/),
   },
 ];

@@ -15,5 +15,4 @@ scripts
 playwright.config.ts
 SPEC.md
 UX_UI_SPEC.md
-LAUNCH.md
 npm-debug.log*
